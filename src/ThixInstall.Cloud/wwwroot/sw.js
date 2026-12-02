@@ -5,7 +5,7 @@
    - The icons of the apps are kept (they rarely change).
    - The API (/api, except the icons), downloads of bundles, every change (POST) and the sign-in are never touched.
    - Signing out clears the copies (pwa.js sends "ti-clear"). */
-const VERSION = 'thixinstall-v2';
+const VERSION = 'thixinstall-v3';
 const PAGES = 'ti-pages';
 const IMAGES = 'ti-images';
 const SHELL = [

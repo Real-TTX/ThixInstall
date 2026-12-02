@@ -121,6 +121,7 @@ tests/ThixInstall.Tests  desktop tests (see above); tests/ThixInstall.Cloud.Test
   does not apply; cards keep their distance; the about page opens from the version bottom left. Colours only from
   `Themes/Theme.axaml` via `DynamicResource` (light and dark; accent teal #0F7B6C). Icon-only buttons get
   `AutomationProperties.Name`. Several instances of a control on one page must work (no static state in controls).
+- **Cloud look:** the web pages use MatUi 0.13.0 (`wwwroot/matui`, copied). The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12).
 - **Avalonia:** ControlThemes cannot contain descendant selectors – put those styles on the page (`UserControl.Styles`).
 - **Platforms:** one code base; differences behind `OperatingSystem.IsWindows()/IsMacOS()` or Windows/macOS-only types.
   macOS cannot be checked from the Windows machine: CI builds and tests it, the owner tries it on a Mac (casks from the
