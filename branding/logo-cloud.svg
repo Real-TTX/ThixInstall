@@ -1,22 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!--
-    ThixInstall.Cloud icon (PWA, 48 px and larger): the box and arrow of the app icon with a cloud badge bottom right,
-    so the web app and the desktop app are told apart on a home screen. Maskable: everything important sits inside
-    the safe zone (centre circle of 80 %).
-  -->
+  <!-- ThixInstall: ein Pfeil fällt in eine geöffnete Box. Icon system (Matthix.Apps proposals/icon-system): main colour #0F7B6C. -->
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#36C7A8"/>
-      <stop offset="1" stop-color="#0B7566"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#56A48F"/>
+      <stop offset="1" stop-color="#0E685B"/>
     </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E5F4F0"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#022721" flood-opacity="0.4"/>
+    </filter>
   </defs>
-  <rect x="0" y="0" width="256" height="256" fill="url(#tile)"/>
-  <path d="M70 140 L90 115 H166 L186 140 Z" fill="#FFFFFF" fill-opacity="0.42" stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="8" stroke-linejoin="round"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="128" y1="54" x2="128" y2="128"/>
-    <polyline points="97,99 128,130 159,99"/>
-  </g>
-  <rect x="64" y="136" width="128" height="72" rx="16" fill="#FFFFFF"/>
-  <line x1="104" y1="166" x2="150" y2="166" stroke="#13917C" stroke-width="11" stroke-linecap="round"/>
-  <path d="M154 210h40a20 20 0 0 0 2-39.9 27 27 0 0 0-51.8 6A17 17 0 0 0 154 210z" fill="#0A4F45" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"/>
+  <rect width="256" height="256" fill="url(#tile)"/>
+  <path d="M62 132L84 108H172L194 132Z" fill="#FFFFFF" fill-opacity="0.4" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M128 48V128M102 102L128 128L154 102" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M58 128H198V186Q198 206 178 206H78Q58 206 58 186Z" fill="url(#paper)" filter="url(#lift)"/>
+  <rect x="102" y="156" width="52" height="12" rx="6" fill="#055A4F" fill-opacity="0.4"/>
 </svg>
