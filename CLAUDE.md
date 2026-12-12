@@ -31,7 +31,7 @@ Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own lo
 - Run the desktop app on its own data: `THIXINSTALL_DATA_DIR=<folder>` (own instance, the agent runs inside the app, never
   meets the installed service). `ThixInstall.exe --agent-console` runs the agent with its pipe in a console (the service
   path without installing it). Installing apps for real changes the computer: test with scripts, not with installers.
-- Icons: `cd tools && npm install && node render-icons.js` renders `branding/*.svg` (installed Edge, headless) into
+- Icons: `cd tools && npm install && node render-icons.js` renders `branding/*.svg` (Playwright's headless shell) into
   `branding/png`, `src/ThixInstall/Assets`, `src/ThixInstall.Cloud/wwwroot/img`. `node tools/avalonia-icons.js` turns
   MatDesign's icon sprite into `src/ThixInstall/Themes/Icons.axaml` (never edit that file by hand; add icons in the script).
 - The Windows publish (win-x64) is a **trimmed** single file (`TrimMode=partial`, about 35 MB; the trim warnings of our own

@@ -17,6 +17,6 @@ Petrol **#0A4F45**, Verlauf der Kachel **#36C7A8 → #0B7566**, Etikett der Box 
 cd tools && npm install && node render-icons.js
 ```
 
-Das Skript rendert mit dem installierten Microsoft Edge (headless) und schreibt zusätzlich
+Das Skript rendert mit Playwrights Headless-Shell (nie Edge oder Chrome unter Windows) und schreibt zusätzlich
 `src/ThixInstall/Assets/*` (thixinstall.ico, Tray-Icons, Logos) und `src/ThixInstall.Cloud/wwwroot/img/*` (favicon.ico, PWA-Icons).
 Die macOS-Varianten `png/thixinstall-mac-*.png` halten Apples Rand um die Kachel ein; `scripts/package-macos.sh` baut daraus das `.icns`.
