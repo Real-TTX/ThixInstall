@@ -203,7 +203,7 @@ jobs:
     needs: [version, windows, macos]
     runs-on: ubuntu-latest
     steps:
-      # installer.json: the install options (SETUP-08) go into the manifest as "installer" (ThixLauncher reads them)
+      # installer.json: the install options (SETUP-08) go into the manifest as "installer" (MatLauncher reads them)
       - uses: actions/checkout@v4
         with:
           path: source

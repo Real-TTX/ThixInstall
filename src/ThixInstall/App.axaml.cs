@@ -103,7 +103,7 @@ public partial class App : Application
 
         if (OperatingSystem.IsMacOS() && setup.Action == SetupAction.Configure)
         {
-            // macOS: ThixLauncher (or an administrator) places the bundle and then calls "ThixInstall --configure <options>"
+            // macOS: MatLauncher (or an administrator) places the bundle and then calls "ThixInstall --configure <options>"
             InstallerOptions.Apply(setup.Choices, ExecutablePath, Log.Info);
             EndProcess(0);
             return;
