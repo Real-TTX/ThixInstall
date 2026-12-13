@@ -86,7 +86,7 @@ dafür einmal nach Administratorrechten. Still und mit Auto-Enrollment:
 ThixInstallSetup.exe --install --quiet --cloud https://install.example.com --enroll-key <Registrierungsschlüssel>
 ```
 
-**Ohne Fenster** (ThixLauncher, Administratoren) – die Optionen des Setups als Argumente (MatDesign SETUP-05/08; was angeboten
+**Ohne Fenster** (MatLauncher, Administratoren) – die Optionen des Setups als Argumente (MatDesign SETUP-05/08; was angeboten
 wird, steht in `src/ThixInstall.Core/installer.json` und im Update-Manifest unter `installer`):
 
 ```

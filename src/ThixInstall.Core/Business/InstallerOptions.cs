@@ -8,7 +8,7 @@ namespace ThixInstall.Core.Business;
 /// The install options of ThixInstall itself (SETUP-08 of MatDesign) – one contract for every Thix app:
 /// <list type="bullet">
 /// <item><see cref="Config"/>: what the setup offers, from <c>installer.json</c> (embedded; CI puts the same file into the update manifest as
-/// <c>"installer"</c>, where ThixLauncher reads it).</item>
+/// <c>"installer"</c>, where MatLauncher reads it).</item>
 /// <item><see cref="Parse"/>: the command line of SETUP-05 – <c>--quiet</c> or <c>--install</c> (install), <c>--update</c>, <c>--configure</c>
 /// (only apply), <c>--uninstall</c>, <c>--start</c>, and the options <c>--desktop-shortcut=yes|no</c>, <c>--autostart=yes|no</c>,
 /// <c>--automatic-updates=yes|no</c>, <c>--file-types=none|default</c> (ThixInstall opens no file types). The older switches of the setup

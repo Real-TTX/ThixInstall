@@ -85,7 +85,7 @@ public partial class SetupWindow : ThemedWindow
         }
         else
         {
-            // the questions and their defaults from installer.json (SETUP-08): what ThixLauncher asks before a quiet install
+            // the questions and their defaults from installer.json (SETUP-08): what MatLauncher asks before a quiet install
             var config = InstallerOptions.Config;
             AutostartRow.IsVisible = config.Autostart is not null;
             AutostartToggle.IsChecked = config.Autostart?.Default == true;

@@ -10,7 +10,7 @@ public sealed record ThixAppManifest(string Version, IReadOnlyDictionary<string,
 
 /// <summary>
 /// A Thix app (<see cref="InstallMethod.ThixApp"/>): the update manifest its CI publishes in the rolling release of its channel,
-/// <c>https://github.com/&lt;repository&gt;/releases/download/release-channel/&lt;manifest&gt;</c> (the same file ThixLauncher and the app itself
+/// <c>https://github.com/&lt;repository&gt;/releases/download/release-channel/&lt;manifest&gt;</c> (the same file MatLauncher and the app itself
 /// read). It names the version, the package of every platform ("win-x64": the setup, "osx-arm64"/"osx-x64": the zipped bundle) with its
 /// SHA-256 and - since SETUP-08 - the block "installer": what the setup offers. Windows on Arm takes the x64 setup.
 /// </summary>
