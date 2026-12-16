@@ -17,7 +17,7 @@ public sealed class ProblemReportDialog : ThemedWindow
     private ProblemReportDialog(IReadOnlyList<ProblemReport> reports)
     {
         var report = reports[^1];
-        Title = report.IsHang ? "ThixInstall hat nicht reagiert" : "ThixInstall wurde unerwartet beendet";
+        Title = report.IsHang ? T("ThixInstall hat nicht reagiert", "ThixInstall stopped responding") : T("ThixInstall wurde unerwartet beendet", "ThixInstall quit unexpectedly");
         Width = 640;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -40,8 +40,8 @@ public sealed class ProblemReportDialog : ThemedWindow
         var others = reports.Count - 1;
         var intro = new TextBlock
         {
-            Text = $"Am {report.Time:dd.MM.yyyy} um {report.Time:HH:mm} Uhr. Der Bericht unten hilft, die Ursache zu finden – kopiere ihn oder öffne den Protokollordner." +
-                   (others > 0 ? $" Dazu {(others == 1 ? "ein weiterer Bericht" : $"{others} weitere Berichte")} seit dem letzten Start." : ""),
+            Text = F("Am {0:dd.MM.yyyy} um {0:HH:mm} Uhr. Der Bericht unten hilft, die Ursache zu finden – kopiere ihn oder öffne den Protokollordner.", "On {0:d} at {0:t}. The report below helps to find the cause – copy it or open the log folder.", report.Time) +
+                   (others > 0 ? F(" Dazu {0} seit dem letzten Start.", " Also {0} since the last start.", others == 1 ? T("ein weiterer Bericht", "one more report") : F("{0} weitere Berichte", "{0} more reports", others)) : ""),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Ui.Brush("TextMutedBrush"),
             Margin = new Thickness(0, 0, 0, 12),
@@ -59,9 +59,9 @@ public sealed class ProblemReportDialog : ThemedWindow
             Margin = new Thickness(0, 0, 0, 18),
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(details, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
-        AutomationProperties.SetName(details, "Bericht");
+        AutomationProperties.SetName(details, T("Bericht", "Report"));
 
-        var copy = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.Copy"), Text = "Bericht kopieren" }, Theme = Ui.Theme("PrimaryButton") };
+        var copy = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.Copy"), Text = T("Bericht kopieren", "Copy report") }, Theme = Ui.Theme("PrimaryButton") };
         copy.Click += async (_, _) =>
         {
             if (Clipboard is { } clipboard)
@@ -69,13 +69,13 @@ public sealed class ProblemReportDialog : ThemedWindow
                 await clipboard.SetTextAsync(report.Text);
             }
 
-            ((IconLabel)copy.Content!).Text = "Kopiert";
+            ((IconLabel)copy.Content!).Text = T("Kopiert", "Copied");
         };
 
-        var folder = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.External"), Text = "Protokollordner öffnen" } };
+        var folder = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.External"), Text = T("Protokollordner öffnen", "Open log folder") } };
         folder.Click += (_, _) => Ui.OpenExternal(AppPaths.LogDirectory);
 
-        var close = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.Close"), Text = "Schließen" }, IsCancel = true, IsDefault = true };
+        var close = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.Close"), Text = T("Schließen", "Close") }, IsCancel = true, IsDefault = true };
         close.Click += (_, _) => Close();
 
         Content = new StackPanel

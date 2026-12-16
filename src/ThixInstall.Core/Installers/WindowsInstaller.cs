@@ -23,7 +23,7 @@ internal static partial class WindowsInstaller
 
     public static async Task<JobOutcome> InstallAsync(PackageDto package, bool isUpdate, JobContext context)
     {
-        var plan = package.Install ?? throw new Models.BusinessException($"{package.Name} gibt es nicht für Windows.");
+        var plan = package.Install ?? throw new Models.BusinessException(F("{0} gibt es nicht für Windows.", "{0} is not available for Windows.", package.Name));
         if (plan.Method == InstallMethod.MicrosoftStore)
         {
             return await StoreAsync(isUpdate ? "upgrade" : "install", plan.PackageId, context);
@@ -34,8 +34,8 @@ internal static partial class WindowsInstaller
         if (routes.Count == 0)
         {
             return JobOutcome.Fail(context, PackageManagers.Winget is null && InstallRoutes.WingetIdOf(plan) is not null
-                ? "winget (App-Installer) ist auf diesem Gerät nicht installiert."
-                : $"Für {package.Name} ist kein Installer bekannt.");
+                ? T("winget (App-Installer) ist auf diesem Gerät nicht installiert.", "winget (App Installer) is not installed on this device.")
+                : F("Für {0} ist kein Installer bekannt.", "No installer is known for {0}.", package.Name));
         }
 
         var verb = isUpdate ? "upgrade" : "install";
@@ -57,15 +57,15 @@ internal static partial class WindowsInstaller
 
         if (installed?.QuietUninstallCommand is { Length: > 0 } quiet)
         {
-            context.Step("Deinstalliere mit dem Befehl des Herstellers");
+            context.Step(T("Deinstalliere mit dem Befehl des Herstellers", "Uninstalling with the vendor's command"));
             return await RunCommandLineAsync(quiet, context);
         }
 
         var productCode = ProductCode(installed) ?? package.Detection?.ProductCode ?? plan?.ProductCode;
         if (productCode is not null)
         {
-            context.Step($"Deinstalliere das MSI-Paket {productCode}");
-            context.Report("Deinstalliere …");
+            context.Step(F("Deinstalliere das MSI-Paket {0}", "Uninstalling the MSI package {0}", productCode));
+            context.Report(T("Deinstalliere …", "Uninstalling …"));
             var result = await ProcessRunner.RunAsync("msiexec.exe", ["/x", productCode, "/qn", "/norestart"], InstallTimeout, context.Cancellation);
             return Outcome(result, context, SuccessCodes);
         }
@@ -88,13 +88,13 @@ internal static partial class WindowsInstaller
 
         if (installed?.UninstallCommand is { Length: > 0 } command && SilentSwitchFor(command) is { } silent)
         {
-            context.Step("Deinstalliere still mit dem Deinstallationsprogramm");
+            context.Step(T("Deinstalliere still mit dem Deinstallationsprogramm", "Uninstalling silently with the uninstaller"));
             return await RunCommandLineAsync(command + " " + silent, context);
         }
 
         return JobOutcome.Fail(context, installed is null
-            ? $"{package.Name} ist nicht installiert."
-            : $"Für {package.Name} ist keine stille Deinstallation bekannt – bitte unter „Installierte Apps“ entfernen.");
+            ? F("{0} ist nicht installiert.", "{0} is not installed.", package.Name)
+            : F("Für {0} ist keine stille Deinstallation bekannt – bitte unter „Installierte Apps“ entfernen.", "No silent uninstallation is known for {0} – please remove it under “Installed apps”.", package.Name));
     }
 
     private static async Task<JobOutcome> InstallDownloadAsync(PackageDto package, InstallPlan plan, bool isUpdate, JobContext context)
@@ -103,7 +103,7 @@ internal static partial class WindowsInstaller
         try
         {
             file = await Downloads.FetchAsync(plan, context);
-            context.Report($"Installiere {package.Name} …");
+            context.Report(F("Installiere {0} …", "Installing {0} …", package.Name));
             // a Thix app: its setup with the install options (SETUP-08), the same command line for every Thix app
             var isThixApp = plan.Method == InstallMethod.ThixApp;
             var arguments = isThixApp ? string.Join(' ', ThixAppSetup.WindowsArguments(package.Installer, plan.Choices, isUpdate)) : plan.SilentArguments ?? "";
@@ -116,7 +116,7 @@ internal static partial class WindowsInstaller
                         rawArguments: $"/i {Elevation.Quote(file)} {DefaultIfEmpty(arguments, "/qn /norestart")}");
                     break;
                 case InstallerKind.Msix:
-                    context.Step(Elevation.IsLocalSystem ? "Stelle das MSIX-Paket für alle Benutzer bereit" : "Installiere das MSIX-Paket");
+                    context.Step(Elevation.IsLocalSystem ? T("Stelle das MSIX-Paket für alle Benutzer bereit", "Provisioning the MSIX package for all users") : T("Installiere das MSIX-Paket", "Installing the MSIX package"));
                     var command = Elevation.IsLocalSystem
                         ? $"Add-AppxProvisionedPackage -Online -PackagePath '{file.Replace("'", "''")}' -SkipLicense | Out-String"
                         : $"Add-AppxPackage -Path '{file.Replace("'", "''")}' -ForceApplicationShutdown";
@@ -146,13 +146,13 @@ internal static partial class WindowsInstaller
     {
         if (string.IsNullOrWhiteSpace(packageId))
         {
-            return JobOutcome.Fail(context, "Für dieses Paket ist keine winget-Id hinterlegt.");
+            return JobOutcome.Fail(context, T("Für dieses Paket ist keine winget-Id hinterlegt.", "No winget ID is set for this package."));
         }
 
         var winget = PackageManagers.Winget;
         if (winget is null)
         {
-            return JobOutcome.Fail(context, "winget (App-Installer) ist auf diesem Gerät nicht installiert.");
+            return JobOutcome.Fail(context, T("winget (App-Installer) ist auf diesem Gerät nicht installiert.", "winget (App Installer) is not installed on this device."));
         }
 
         var arguments = new List<string> { verb, "--id", packageId, "--exact", "--silent", "--disable-interactivity", "--accept-source-agreements" };
@@ -162,7 +162,7 @@ internal static partial class WindowsInstaller
         }
 
         context.Step($"winget {string.Join(' ', arguments)}");
-        context.Report(verb switch { "uninstall" => "Deinstalliere mit winget …", "upgrade" => "Aktualisiere mit winget …", _ => "Installiere mit winget …" });
+        context.Report(verb switch { "uninstall" => T("Deinstalliere mit winget …", "Uninstalling with winget …"), "upgrade" => T("Aktualisiere mit winget …", "Updating with winget …"), _ => T("Installiere mit winget …", "Installing with winget …") });
         var result = await ProcessRunner.RunAsync(winget, arguments, InstallTimeout, context.Cancellation);
         return Outcome(result, context, [.. SuccessCodes, .. WingetNothingToDo]);
     }
@@ -171,7 +171,7 @@ internal static partial class WindowsInstaller
     {
         if (string.IsNullOrWhiteSpace(packageId))
         {
-            return JobOutcome.Fail(context, "Für dieses Paket ist keine Chocolatey-Id hinterlegt.");
+            return JobOutcome.Fail(context, T("Für dieses Paket ist keine Chocolatey-Id hinterlegt.", "No Chocolatey ID is set for this package."));
         }
 
         var choco = PackageManagers.Chocolatey;
@@ -183,13 +183,14 @@ internal static partial class WindowsInstaller
         if (choco is null)
         {
             return JobOutcome.Fail(context, Elevation.IsElevated
-                ? "Chocolatey konnte nicht installiert werden (Ausgabe oben)."
-                : "Chocolatey ist auf diesem Gerät nicht installiert – ThixInstall kann es nur mit Administratorrechten nachinstallieren (installiert läuft ThixInstall als Dienst und kann das).");
+                ? T("Chocolatey konnte nicht installiert werden (Ausgabe oben).", "Chocolatey could not be installed (output above).")
+                : T("Chocolatey ist auf diesem Gerät nicht installiert – ThixInstall kann es nur mit Administratorrechten nachinstallieren (installiert läuft ThixInstall als Dienst und kann das).",
+                    "Chocolatey is not installed on this device – ThixInstall can only add it with administrator rights (once installed, ThixInstall runs as a service and can do that)."));
         }
 
         string[] arguments = [verb, packageId, "-y", "--no-progress"];
         context.Step($"choco {string.Join(' ', arguments)}");
-        context.Report(verb == "uninstall" ? "Deinstalliere mit Chocolatey …" : "Installiere mit Chocolatey …");
+        context.Report(verb == "uninstall" ? T("Deinstalliere mit Chocolatey …", "Uninstalling with Chocolatey …") : T("Installiere mit Chocolatey …", "Installing with Chocolatey …"));
         var result = await ProcessRunner.RunAsync(choco, arguments, InstallTimeout, context.Cancellation);
         return Outcome(result, context, SuccessCodes);
     }
@@ -205,15 +206,15 @@ internal static partial class WindowsInstaller
             return null;
         }
 
-        context.Step("Chocolatey fehlt: installiere es (community.chocolatey.org/install.ps1)");
-        context.Report("Installiere Chocolatey …");
+        context.Step(T("Chocolatey fehlt: installiere es (community.chocolatey.org/install.ps1)", "Chocolatey is missing: installing it (community.chocolatey.org/install.ps1)"));
+        context.Report(T("Installiere Chocolatey …", "Installing Chocolatey …"));
         const string command = "Set-ExecutionPolicy Bypass -Scope Process -Force; " +
                                "[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; " +
                                "iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))";
         var result = await ProcessRunner.RunAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command],
             TimeSpan.FromMinutes(10), context.Cancellation);
         var output = result.Output.Trim();
-        context.Step($"Installation von Chocolatey beendet (Code {result.ExitCode?.ToString() ?? "–"})" +
+        context.Step(F("Installation von Chocolatey beendet (Code {0})", "Installation of Chocolatey finished (code {0})", result.ExitCode?.ToString() ?? "–") +
                      (output.Length == 0 ? "" : ":" + Environment.NewLine + (output.Length > 2000 ? "…" + output[^2000..] : output)));
         return PackageManagers.Chocolatey;
     }
@@ -226,18 +227,19 @@ internal static partial class WindowsInstaller
     {
         if (string.IsNullOrWhiteSpace(storeId))
         {
-            return JobOutcome.Fail(context, "Für diese App ist keine Store-Id hinterlegt.");
+            return JobOutcome.Fail(context, T("Für diese App ist keine Store-Id hinterlegt.", "No Store ID is set for this app."));
         }
 
         if (Elevation.IsLocalSystem)
         {
-            return JobOutcome.Fail(context, "Apps aus dem Microsoft Store installiert ThixInstall beim angemeldeten Benutzer – dafür muss die ThixInstall-App laufen.");
+            return JobOutcome.Fail(context, T("Apps aus dem Microsoft Store installiert ThixInstall beim angemeldeten Benutzer – dafür muss die ThixInstall-App laufen.",
+                "ThixInstall installs apps from the Microsoft Store for the signed-in user – the ThixInstall app has to be running for that."));
         }
 
         var winget = PackageManagers.Winget;
         if (winget is null)
         {
-            return JobOutcome.Fail(context, "winget (App-Installer) ist auf diesem Gerät nicht installiert.");
+            return JobOutcome.Fail(context, T("winget (App-Installer) ist auf diesem Gerät nicht installiert.", "winget (App Installer) is not installed on this device."));
         }
 
         var arguments = new List<string> { verb, "--id", storeId, "--source", "msstore", "--exact", "--silent", "--disable-interactivity", "--accept-source-agreements" };
@@ -247,7 +249,12 @@ internal static partial class WindowsInstaller
         }
 
         context.Step($"winget {string.Join(' ', arguments)}");
-        context.Report(verb switch { "uninstall" => "Deinstalliere aus dem Microsoft Store …", "upgrade" => "Aktualisiere aus dem Microsoft Store …", _ => "Installiere aus dem Microsoft Store …" });
+        context.Report(verb switch
+        {
+            "uninstall" => T("Deinstalliere aus dem Microsoft Store …", "Uninstalling from the Microsoft Store …"),
+            "upgrade" => T("Aktualisiere aus dem Microsoft Store …", "Updating from the Microsoft Store …"),
+            _ => T("Installiere aus dem Microsoft Store …", "Installing from the Microsoft Store …"),
+        });
         var result = await ProcessRunner.RunAsync(winget, arguments, InstallTimeout, context.Cancellation);
         return Outcome(result, context, [.. SuccessCodes, .. WingetNothingToDo]);
     }
@@ -255,7 +262,7 @@ internal static partial class WindowsInstaller
     /// <summary>A command line of an uninstall entry ("C:\…\uninst.exe" /S) through cmd, which understands its quoting.</summary>
     private static async Task<JobOutcome> RunCommandLineAsync(string commandLine, JobContext context)
     {
-        context.Report("Deinstalliere …");
+        context.Report(T("Deinstalliere …", "Uninstalling …"));
         var result = await ProcessRunner.RunAsync("cmd.exe", null, InstallTimeout, context.Cancellation, rawArguments: $"/d /s /c \"{commandLine}\"");
         return Outcome(result, context, SuccessCodes);
     }
@@ -264,16 +271,18 @@ internal static partial class WindowsInstaller
     {
         if (result.Cancelled)
         {
-            return new JobOutcome(false, null, context.Combine(result.Output), "Abgebrochen.", Cancelled: true);
+            return new JobOutcome(false, null, context.Combine(result.Output), T("Abgebrochen.", "Canceled."), Cancelled: true);
         }
 
         if (result.Succeeded(successCodes))
         {
-            var message = result.ExitCode is 3010 or 1641 ? "Erfolgreich – ein Neustart wird benötigt." : null;
+            var message = result.ExitCode is 3010 or 1641 ? T("Erfolgreich – ein Neustart wird benötigt.", "Succeeded – a restart is needed.") : null;
             return new JobOutcome(true, result.ExitCode, context.Combine(result.Output), message);
         }
 
-        var reason = result.TimedOut ? "Zeitüberschreitung." : result.ExitCode is { } code ? $"Fehlercode {code} (0x{code:X8})." : "Das Programm konnte nicht gestartet werden.";
+        var reason = result.TimedOut ? T("Zeitüberschreitung.", "Timeout.")
+            : result.ExitCode is { } code ? F("Fehlercode {0} (0x{0:X8}).", "Error code {0} (0x{0:X8}).", code)
+            : T("Das Programm konnte nicht gestartet werden.", "The program could not be started.");
         return new JobOutcome(false, result.ExitCode, context.Combine(result.Output), reason);
     }
 

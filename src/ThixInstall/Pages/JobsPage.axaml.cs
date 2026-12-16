@@ -44,7 +44,7 @@ public partial class JobsPage : UserControl, ISearchablePage
         };
     }
 
-    public string SearchHint => "Aufträge suchen";
+    public string SearchHint => T("Aufträge suchen", "Search jobs");
 
     public void SetSearch(string text)
     {
@@ -110,8 +110,8 @@ public partial class JobsPage : UserControl, ISearchablePage
         Rows.ItemsSource = list;
         var open = _all.Count(row => !row.Job.IsFinished);
         var failed = _all.Count(row => row.Job.State == ActionState.Failed);
-        Summary.Text = _all.Count == 0 ? "Was ThixInstall auf diesem Gerät installiert, aktualisiert und ausführt."
-            : $"{open} offen · {failed} fehlgeschlagen · {_all.Count} insgesamt";
+        Summary.Text = _all.Count == 0 ? T("Was ThixInstall auf diesem Gerät installiert, aktualisiert und ausführt.", "What ThixInstall installs, updates and runs on this device.")
+            : F("{0} offen · {1} fehlgeschlagen · {2} insgesamt", "{0} open · {1} failed · {2} in total", open, failed, _all.Count);
         EmptyState.IsVisible = list.Count == 0;
         ListScroller.IsVisible = list.Count > 0;
 
@@ -144,7 +144,7 @@ public partial class JobsPage : UserControl, ISearchablePage
         DetailDuration.Text = job.StartedAt is { } started ? Duration((job.FinishedAt ?? DateTimeOffset.Now) - started) : "–";
         DetailExit.Text = job.ExitCode?.ToString() ?? "–";
         DetailVersion.Text = job.InstalledVersion ?? job.Package?.LatestVersion ?? "–";
-        DetailOutput.Text = string.IsNullOrWhiteSpace(job.Output) ? (job.IsFinished ? "(keine Ausgabe)" : "…") : job.Output;
+        DetailOutput.Text = string.IsNullOrWhiteSpace(job.Output) ? (job.IsFinished ? T("(keine Ausgabe)", "(no output)") : "…") : job.Output;
         CancelButton.IsVisible = !job.IsFinished;
         RetryButton.IsVisible = job.IsFinished && job.State != ActionState.Succeeded && (job.Package is not null || job.Script is not null);
         CopyButton.IsEnabled = !string.IsNullOrWhiteSpace(job.Output);
@@ -206,7 +206,7 @@ public partial class JobsPage : UserControl, ISearchablePage
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard && DetailOutput.Text is { } text)
         {
             await clipboard.SetTextAsync(text);
-            Message.Show("Die Ausgabe ist in der Zwischenablage.", InfoSeverity.Success);
+            Message.Show(T("Die Ausgabe ist in der Zwischenablage.", "The output is on the clipboard."), InfoSeverity.Success);
         }
     }
 }

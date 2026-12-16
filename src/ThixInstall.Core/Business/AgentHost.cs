@@ -118,7 +118,7 @@ public static class AgentHost
         }
         catch (Exception exception) when (exception is CloudException or HttpRequestException or TaskCanceledException)
         {
-            throw new BusinessException($"Die Cloud ist nicht erreichbar: {exception.Message}");
+            throw new BusinessException(F("Die Cloud ist nicht erreichbar: {0}", "The Cloud cannot be reached: {0}", exception.Message));
         }
 
         CloudService.Kick();
@@ -136,10 +136,10 @@ public static class AgentHost
             {
                 AccessPolicy.EnsureUserMayInstall(caller);
                 var package = (request.PackageId is { } id ? CatalogService.FindPackage(id) : null)
-                              ?? throw new BusinessException("Diese App gibt es im Katalog nicht (mehr).");
+                              ?? throw new BusinessException(T("Diese App gibt es im Katalog nicht (mehr).", "This app is not in the catalog (anymore)."));
                 if (package.Install is null)
                 {
-                    throw new BusinessException($"{package.Name} gibt es nicht für dieses System.");
+                    throw new BusinessException(F("{0} gibt es nicht für dieses System.", "{0} is not available for this system.", package.Name));
                 }
 
                 return JobService.Enqueue(JobService.NewJob(request.Kind, ActionOrigin.Device, package: package, requestedBy: requestedBy));
@@ -149,7 +149,7 @@ public static class AgentHost
             {
                 AccessPolicy.EnsureScriptsAllowed();
                 var script = (request.ScriptId is { } id ? CatalogService.FindScript(id) : null)
-                             ?? throw new BusinessException("Dieses Skript gibt es im Katalog nicht (mehr).");
+                             ?? throw new BusinessException(T("Dieses Skript gibt es im Katalog nicht (mehr).", "This script is not in the catalog (anymore)."));
                 if (script.Context == ScriptContext.System)
                 {
                     AccessPolicy.EnsureUserMayInstall(caller);
@@ -166,21 +166,21 @@ public static class AgentHost
                 return JobService.Enqueue(JobService.NewJob(ActionKind.Refresh, ActionOrigin.Device, requestedBy: requestedBy));
 
             default:
-                throw new BusinessException("Diese Art von Auftrag gibt es nicht.");
+                throw new BusinessException(T("Diese Art von Auftrag gibt es nicht.", "This kind of job does not exist."));
         }
     }
 
     public static void Cancel(Guid jobId, AgentCaller caller)
     {
-        var job = JobService.All().FirstOrDefault(candidate => candidate.Id == jobId) ?? throw new BusinessException("Diesen Auftrag gibt es nicht mehr.");
+        var job = JobService.All().FirstOrDefault(candidate => candidate.Id == jobId) ?? throw new BusinessException(T("Diesen Auftrag gibt es nicht mehr.", "This job no longer exists."));
         if (job.Origin != ActionOrigin.Device && !caller.IsAdministrator && AccessPolicy.IsConfigurationLocked)
         {
-            throw new BusinessException("Aufträge der Cloud darf hier nur ein Administrator abbrechen.");
+            throw new BusinessException(T("Aufträge der Cloud darf hier nur ein Administrator abbrechen.", "Only an administrator can cancel jobs of the Cloud here."));
         }
 
         if (!JobService.Cancel(jobId))
         {
-            throw new BusinessException("Der Auftrag ist schon beendet.");
+            throw new BusinessException(T("Der Auftrag ist schon beendet.", "The job has already ended."));
         }
     }
 
@@ -190,7 +190,7 @@ public static class AgentHost
         var connection = CloudService.Connection;
         if (connection is { IsConnected: true, IsManaged: true } && !caller.IsAdministrator)
         {
-            throw new BusinessException("Dieses Gerät wird über ein Profil verwaltet: nur ein Administrator kann die Verbindung ändern.");
+            throw new BusinessException(T("Dieses Gerät wird über ein Profil verwaltet: nur ein Administrator kann die Verbindung ändern.", "This device is managed by a profile: only an administrator can change the connection."));
         }
 
         var info = await CloudService.ConnectAsync(request);
@@ -203,7 +203,7 @@ public static class AgentHost
         AccessPolicy.EnsureConfigurationEditable();
         if (CloudService.Connection.IsManaged && !caller.IsAdministrator)
         {
-            throw new BusinessException("Dieses Gerät wird über ein Profil verwaltet: nur ein Administrator kann es von der Cloud trennen.");
+            throw new BusinessException(T("Dieses Gerät wird über ein Profil verwaltet: nur ein Administrator kann es von der Cloud trennen.", "This device is managed by a profile: only an administrator can disconnect it from the Cloud."));
         }
 
         await CloudService.DisconnectAsync();
@@ -217,7 +217,7 @@ public static class AgentHost
         {
             if (!sync && CloudService.Connection.IsManaged && !caller.IsAdministrator)
             {
-                throw new BusinessException("Dieses Gerät wird über ein Profil verwaltet: Sync kann nur ein Administrator ausschalten.");
+                throw new BusinessException(T("Dieses Gerät wird über ein Profil verwaltet: Sync kann nur ein Administrator ausschalten.", "This device is managed by a profile: only an administrator can turn off Sync."));
             }
 
             await CloudService.SetSyncAsync(sync);
@@ -294,7 +294,7 @@ public static class AgentHost
                 SettingsStore.UpdateAgent(current => current with { LastAutoUpdate = DateTimeOffset.Now });
                 foreach (var package in CatalogService.AppsWithUpdates())
                 {
-                    JobService.Enqueue(JobService.NewJob(ActionKind.Update, ActionOrigin.Device, package: package, requestedBy: "Automatische Updates"));
+                    JobService.Enqueue(JobService.NewJob(ActionKind.Update, ActionOrigin.Device, package: package, requestedBy: T("Automatische Updates", "Automatic updates")));
                 }
             }
 

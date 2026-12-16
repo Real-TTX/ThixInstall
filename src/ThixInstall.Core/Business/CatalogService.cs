@@ -114,8 +114,8 @@ public static class CatalogService
         if (catalog is null)
         {
             return CatalogSnapshot.Empty(CloudService.Connection.IsConnected
-                ? "Der Katalog wird geladen …"
-                : "Verbinde ThixInstall mit deiner ThixInstall.Cloud, um Apps aus dem Katalog zu installieren.");
+                ? T("Der Katalog wird geladen …", "Loading the catalog …")
+                : T("Verbinde ThixInstall mit deiner ThixInstall.Cloud, um Apps aus dem Katalog zu installieren.", "Connect ThixInstall to your ThixInstall.Cloud to install apps from the catalog."));
         }
 
         var entries = InventoryService.Entries;

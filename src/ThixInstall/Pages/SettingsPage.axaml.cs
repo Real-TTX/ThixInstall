@@ -81,16 +81,16 @@ public partial class SettingsPage : UserControl
                 AccountText.Text = status.UserName;
                 DeviceText.Text = status.DeviceName;
                 ProfileText.Text = status.ProfileName ?? "–";
-                StateText.Text = status.CloudMessage + (status.LastSync is { } last ? $" · zuletzt {Ui.FormatTime(last)}" : "");
+                StateText.Text = status.CloudMessage + (status.LastSync is { } last ? F(" · zuletzt {0}", " · last {0}", Ui.FormatTime(last)) : "");
                 SyncSwitch.IsChecked = status.SyncEnabled;
                 SyncSwitch.IsEnabled = !locked;
                 DisconnectButton.IsEnabled = !locked;
             }
 
-            SelfUpdateTitle.Text = status.AvailableUpdate is { } update ? $"Version {update} ist verfügbar" : $"ThixInstall {status.AgentVersion}";
-            SelfUpdateText.Text = status.AreUpdatesDisabled ? "Updates wurden von einem Administrator deaktiviert."
+            SelfUpdateTitle.Text = status.AvailableUpdate is { } update ? F("Version {0} ist verfügbar", "Version {0} is available", update) : $"ThixInstall {status.AgentVersion}";
+            SelfUpdateText.Text = status.AreUpdatesDisabled ? T("Updates wurden von einem Administrator deaktiviert.", "Updates were turned off by an administrator.")
                 : status.UpdateMessage is { } message ? message + (status.LastUpdateCheck is { } checkedAt ? $" ({Ui.FormatTime(checkedAt)})" : "")
-                : "Noch nicht geprüft.";
+                : T("Noch nicht geprüft.", "Not checked yet.");
             InstallUpdateButton.IsVisible = status.AvailableUpdate is not null && !status.AreUpdatesDisabled;
             CheckUpdateButton.IsEnabled = !status.AreUpdatesDisabled;
             CheckUpdatesSwitch.IsChecked = status.CheckForUpdates;
@@ -100,29 +100,29 @@ public partial class SettingsPage : UserControl
             AutoAppsSwitch.IsEnabled = !locked;
 
             AgentText.Text = status.IsService
-                ? $"Windows-Dienst „ThixInstall Agent“ · {status.AgentVersion}"
-                : $"Im Programm · {status.AgentVersion}";
+                ? F("Windows-Dienst „ThixInstall Agent“ · {0}", "Windows service “ThixInstall Agent” · {0}", status.AgentVersion)
+                : F("Im Programm · {0}", "In the app · {0}", status.AgentVersion);
             RightsText.Text = status.IsElevated
-                ? "Administrator – Apps werden für alle Benutzer installiert."
-                : "Benutzer – Installationen für den ganzen Computer fragen nach einem Administrator.";
+                ? T("Administrator – Apps werden für alle Benutzer installiert.", "Administrator – apps are installed for all users.")
+                : T("Benutzer – Installationen für den ganzen Computer fragen nach einem Administrator.", "User – installs for the whole computer ask for an administrator.");
             ManagersText.Text = PackageManagerText();
             var policies = new List<string>();
             if (status.IsConfigurationLocked)
             {
-                policies.Add("Einstellungen gesperrt");
+                policies.Add(T("Einstellungen gesperrt", "Settings locked"));
             }
 
             if (status.IsCloudDisabled)
             {
-                policies.Add("Cloud deaktiviert");
+                policies.Add(T("Cloud deaktiviert", "Cloud turned off"));
             }
 
             if (status.AreUpdatesDisabled)
             {
-                policies.Add("Updates deaktiviert");
+                policies.Add(T("Updates deaktiviert", "Updates turned off"));
             }
 
-            PoliciesText.Text = policies.Count == 0 ? "Keine" : string.Join(" · ", policies);
+            PoliciesText.Text = policies.Count == 0 ? T("Keine", "None") : string.Join(" · ", policies);
         }
         finally
         {
@@ -134,13 +134,13 @@ public partial class SettingsPage : UserControl
     {
         if (OperatingSystem.IsMacOS())
         {
-            return Core.Platform.PackageManagers.Brew is { } brew ? $"Homebrew ({brew})" : "Homebrew nicht installiert – Casks kommen aus dem Cloud-Cache.";
+            return Core.Platform.PackageManagers.Brew is { } brew ? $"Homebrew ({brew})" : T("Homebrew nicht installiert – Casks kommen aus dem Cloud-Cache.", "Homebrew not installed – casks come from the Cloud cache.");
         }
 
         var parts = new List<string>
         {
-            Core.Platform.PackageManagers.Winget is not null ? "winget" : "winget fehlt",
-            Core.Platform.PackageManagers.Chocolatey is not null ? "Chocolatey" : "Chocolatey nicht installiert",
+            Core.Platform.PackageManagers.Winget is not null ? "winget" : T("winget fehlt", "winget missing"),
+            Core.Platform.PackageManagers.Chocolatey is not null ? "Chocolatey" : T("Chocolatey nicht installiert", "Chocolatey not installed"),
         };
         return string.Join(" · ", parts);
     }
@@ -191,13 +191,13 @@ public partial class SettingsPage : UserControl
             ? new ConnectRequest(KeyServerBox.Text ?? "", null, null, KeyBox.Text, DeviceNameBox.Text, ConnectSyncSwitch.IsChecked == true)
             : new ConnectRequest(ServerBox.Text ?? "", UserBox.Text, PasswordBox.Text, null, DeviceNameBox.Text, ConnectSyncSwitch.IsChecked == true);
         ConnectButton.IsEnabled = false;
-        ConnectLabel.Text = "Verbinde …";
+        ConnectLabel.Text = T("Verbinde …", "Connecting …");
         try
         {
             FormField.ShowError(this, null, "");
             var info = await AgentClient.ConnectAsync(request);
             PasswordBox.Text = "";
-            PageMessage.Show($"Verbunden mit {info.UserDisplayName} als „{info.Name}“.", InfoSeverity.Success);
+            PageMessage.Show(F("Verbunden mit {0} als „{1}“.", "Connected to {0} as “{1}”.", info.UserDisplayName, info.Name), InfoSeverity.Success);
             await AgentMonitor.RefreshNowAsync();
         }
         catch (BusinessException exception)
@@ -210,15 +210,16 @@ public partial class SettingsPage : UserControl
         finally
         {
             ConnectButton.IsEnabled = true;
-            ConnectLabel.Text = "Verbinden";
+            ConnectLabel.Text = T("Verbinden", "Connect");
         }
     }
 
     private async void OnDisconnectClick(object? sender, RoutedEventArgs e)
     {
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), "Von der Cloud trennen?",
-                "Das Gerät verlässt die Cloud: der Katalog verschwindet hier, die Cloud kann keine Aufträge mehr senden. Installierte Apps bleiben.",
-                "Trennen", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), T("Von der Cloud trennen?", "Disconnect from the Cloud?"),
+                T("Das Gerät verlässt die Cloud: der Katalog verschwindet hier, die Cloud kann keine Aufträge mehr senden. Installierte Apps bleiben.",
+                    "The device leaves the Cloud: the catalog disappears here and the Cloud can no longer send jobs. Installed apps stay."),
+                T("Trennen", "Disconnect"), isDestructive: true))
         {
             return;
         }
@@ -226,7 +227,7 @@ public partial class SettingsPage : UserControl
         try
         {
             await AgentClient.DisconnectAsync();
-            PageMessage.Show("Die Verbindung zur Cloud ist getrennt.", InfoSeverity.Info);
+            PageMessage.Show(T("Die Verbindung zur Cloud ist getrennt.", "Disconnected from the Cloud."), InfoSeverity.Info);
         }
         catch (BusinessException exception)
         {
@@ -269,7 +270,7 @@ public partial class SettingsPage : UserControl
         InstallUpdateButton.IsEnabled = false;
         try
         {
-            PageMessage.Show("Das Update wird geladen – ThixInstall startet danach neu.", InfoSeverity.Info);
+            PageMessage.Show(T("Das Update wird geladen – ThixInstall startet danach neu.", "Downloading the update – ThixInstall restarts afterwards."), InfoSeverity.Info);
             // Asked for in the window: the window comes back after the update (before the agent starts it: on Windows it ends this app).
             UpdateService.ShowWindowAfterUpdate();
             await AgentClient.InstallUpdateAsync();

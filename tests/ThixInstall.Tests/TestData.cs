@@ -31,6 +31,7 @@ internal sealed class TestData : IDisposable
         CatalogService.ResetForTests();
         InventoryService.UseReaderForTests(() => _installed.ToList());
         AgentClient.UseInProcess();
+        CoreLanguage.ResetForTests();
     }
 
     public string Folder { get; }
@@ -45,6 +46,7 @@ internal sealed class TestData : IDisposable
     public void Dispose()
     {
         CloudService.Stop();
+        CoreLanguage.ResetForTests();
         JobService.ResetForTests();
         CloudClient.HandlerForTests = null;
         AccessPolicy.UsePolicyReaderForTests(null);

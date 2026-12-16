@@ -16,17 +16,19 @@ internal static class Downloads
 
         if (context.CloudUrl is null && !Uri.IsWellFormedUriString(plan.DownloadUrl, UriKind.Absolute))
         {
-            throw new Models.BusinessException("Keine Cloud verbunden – der Installer kann nicht geladen werden.");
+            throw new Models.BusinessException(T("Keine Cloud verbunden – der Installer kann nicht geladen werden.", "No Cloud connected – the installer cannot be downloaded."));
         }
 
         var name = SafeFileName(plan.FileName ?? Path.GetFileName(plan.DownloadUrl.Split('?')[0]), plan.InstallerKind);
         var folder = Path.Combine(AppPaths.DownloadDirectory, Guid.NewGuid().ToString("N")[..12]);
         var target = Path.Combine(folder, name);
-        context.Report("Lade herunter …", 0);
-        context.Step($"Lade {name} aus der Cloud{(plan.Size is { } size ? $" ({size / 1024.0 / 1024.0:0.0} MB)" : "")}");
+        context.Report(T("Lade herunter …", "Downloading …"), 0);
+        context.Step(plan.Size is { } size
+            ? F("Lade {0} aus der Cloud ({1:0.0} MB)", "Downloading {0} from the Cloud ({1:0.0} MB)", name, size / 1024.0 / 1024.0)
+            : F("Lade {0} aus der Cloud", "Downloading {0} from the Cloud", name));
         using var client = CloudClient.Create(context.CloudUrl ?? plan.DownloadUrl, context.Token);
-        await client.DownloadAsync(plan.DownloadUrl, target, plan.Sha256, new Progress<double>(fraction => context.Report("Lade herunter …", fraction)), context.Cancellation);
-        context.Step(string.IsNullOrWhiteSpace(plan.Sha256) ? "Heruntergeladen (keine Prüfsumme bekannt)" : "Heruntergeladen, Prüfsumme stimmt");
+        await client.DownloadAsync(plan.DownloadUrl, target, plan.Sha256, new Progress<double>(fraction => context.Report(T("Lade herunter …", "Downloading …"), fraction)), context.Cancellation);
+        context.Step(string.IsNullOrWhiteSpace(plan.Sha256) ? T("Heruntergeladen (keine Prüfsumme bekannt)", "Downloaded (no checksum known)") : T("Heruntergeladen, Prüfsumme stimmt", "Downloaded, checksum matches"));
         return target;
     }
 

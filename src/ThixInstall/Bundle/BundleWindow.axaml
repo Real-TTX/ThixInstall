@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="using:ThixInstall"
                     xmlns:controls="using:ThixInstall.Controls"
+                    xmlns:mat="using:MatDesktop"
                     x:Class="ThixInstall.Bundle.BundleWindow"
                     Title="ThixInstall" Width="600" Height="640" MinWidth="440" MinHeight="420"
                     WindowStartupLocation="CenterScreen">
@@ -18,7 +19,7 @@
           <TextBlock FontSize="22" FontWeight="SemiBold">
             <Run Text="Thix" /><Run Text="Install" Foreground="{DynamicResource AccentBrush}" />
           </TextBlock>
-          <TextBlock x:Name="BundleName" Theme="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Text="Paket wird geladen …" />
+          <TextBlock x:Name="BundleName" Theme="{StaticResource MutedText}" TextTrimming="CharacterEllipsis" Text="{mat:T 'Paket wird geladen …', 'Loading the bundle …'}" />
         </StackPanel>
       </Grid>
     </Border>
@@ -30,10 +31,10 @@
         <DockPanel>
           <controls:ActionBar DockPanel.Dock="Right">
             <Button x:Name="DoneButton" Theme="{StaticResource PrimaryButton}" Click="OnDoneClick" IsVisible="False" IsDefault="True">
-              <controls:IconLabel Icon="{StaticResource Icon.Check}" Text="Fertig" />
+              <controls:IconLabel Icon="{StaticResource Icon.Check}" Text="{mat:T Fertig, Done}" />
             </Button>
             <Button x:Name="CancelButton" Click="OnCancelClick" IsCancel="True">
-              <controls:IconLabel Icon="{StaticResource Icon.Stop}" Text="Abbrechen" />
+              <controls:IconLabel Icon="{StaticResource Icon.Stop}" Text="{mat:T Abbrechen, Cancel}" />
             </Button>
           </controls:ActionBar>
           <TextBlock x:Name="SummaryText" VerticalAlignment="Center" Theme="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,12,0" />

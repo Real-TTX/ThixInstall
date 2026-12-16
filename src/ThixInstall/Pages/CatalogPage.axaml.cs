@@ -22,7 +22,7 @@ public sealed record CatalogGroup(string Name, IReadOnlyList<AppTileViewModel> I
 /// </summary>
 public partial class CatalogPage : UserControl, ISearchablePage
 {
-    private const string AllCategories = "Alle Kategorien";
+    private static string AllCategories => T("Alle Kategorien", "All categories");
 
     private readonly Dictionary<long, AppTileViewModel> _tiles = [];
     private CatalogSnapshot _snapshot = CatalogSnapshot.Empty("");
@@ -44,7 +44,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
         UpdateActions();
     }
 
-    public string SearchHint => "Apps suchen";
+    public string SearchHint => T("Apps suchen", "Search apps");
 
     public void SetSearch(string text)
     {
@@ -160,9 +160,9 @@ public partial class CatalogPage : UserControl, ISearchablePage
         var installed = _snapshot.Apps.Count(app => app.IsInstalled);
         var updates = _snapshot.Apps.Count(app => app.IsUpdateAvailable);
         Summary.Text = _snapshot.Apps.Count == 0
-            ? "Apps aus dem Katalog deiner ThixInstall.Cloud – still installiert, aktuell gehalten."
-            : $"{_snapshot.Apps.Count} Apps · {installed} installiert · {updates} {(updates == 1 ? "Update" : "Updates")}" +
-              (_snapshot.LoadedAt is { } loaded ? $" · Stand {Ui.FormatTime(loaded)}" : "");
+            ? T("Apps aus dem Katalog deiner ThixInstall.Cloud – still installiert, aktuell gehalten.", "Apps from the catalog of your ThixInstall.Cloud – installed silently, kept up to date.")
+            : F("{0} Apps · {1} installiert · {2} {3}", "{0} apps · {1} installed · {2} {3}", _snapshot.Apps.Count, installed, updates, updates == 1 ? T("Update", "update") : T("Updates", "updates")) +
+              (_snapshot.LoadedAt is { } loaded ? F(" · Stand {0}", " · as of {0}", Ui.FormatTime(loaded)) : "");
 
         var empty = list.Count == 0;
         EmptyState.IsVisible = empty;
@@ -171,8 +171,8 @@ public partial class CatalogPage : UserControl, ISearchablePage
         var notConnected = _snapshot.Apps.Count == 0 && AgentMonitor.Status?.ServerUrl is null;
         ConnectButton.IsVisible = notConnected;
         EmptyText.Text = _snapshot.Apps.Count == 0
-            ? _snapshot.Message ?? "Der Katalog ist leer."
-            : "Keine App passt zu Suche und Filter.";
+            ? _snapshot.Message ?? T("Der Katalog ist leer.", "The catalog is empty.")
+            : T("Keine App passt zu Suche und Filter.", "No app matches the search and filter.");
         UpdateActions();
     }
 
@@ -191,9 +191,9 @@ public partial class CatalogPage : UserControl, ISearchablePage
         var toInstall = selected.Count(tile => !tile.IsInstalled && !tile.IsBusy);
         var toUpdate = selected.Count(tile => tile.IsUpdateAvailable && !tile.IsBusy);
         var toRemove = selected.Count(tile => tile.IsInstalled && !tile.IsBusy);
-        InstallLabel.Text = toInstall > 1 ? $"{toInstall} Apps installieren" : "Installieren";
-        UpdateLabel.Text = toUpdate > 1 ? $"{toUpdate} Apps aktualisieren" : "Aktualisieren";
-        UninstallLabel.Text = toRemove > 1 ? $"{toRemove} Apps deinstallieren" : "Deinstallieren";
+        InstallLabel.Text = toInstall > 1 ? F("{0} Apps installieren", "Install {0} apps", toInstall) : T("Installieren", "Install");
+        UpdateLabel.Text = toUpdate > 1 ? F("{0} Apps aktualisieren", "Update {0} apps", toUpdate) : T("Aktualisieren", "Update");
+        UninstallLabel.Text = toRemove > 1 ? F("{0} Apps deinstallieren", "Uninstall {0} apps", toRemove) : T("Deinstallieren", "Uninstall");
         InstallButton.IsEnabled = toInstall > 0;
         UpdateButton.IsVisible = toUpdate > 0;
         UninstallButton.IsVisible = toRemove > 0;
@@ -229,8 +229,8 @@ public partial class CatalogPage : UserControl, ISearchablePage
         }
 
         var names = string.Join(", ", apps.Select(tile => tile.Name));
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), apps.Count == 1 ? $"{apps[0].Name} deinstallieren?" : $"{apps.Count} Apps deinstallieren?",
-                $"{names} wird von diesem Gerät entfernt.", "Deinstallieren", isDestructive: true))
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), apps.Count == 1 ? F("{0} deinstallieren?", "Uninstall {0}?", apps[0].Name) : F("{0} Apps deinstallieren?", "Uninstall {0} apps?", apps.Count),
+                F("{0} wird von diesem Gerät entfernt.", "{0} will be removed from this device.", names), T("Deinstallieren", "Uninstall"), isDestructive: true))
         {
             return;
         }
@@ -258,7 +258,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
         Groups.IsVisible = tiles;
         Rows.IsVisible = !tiles;
         ViewLabel.Icon = Ui.Icon(tiles ? "Icon.List" : "Icon.Grid");
-        ViewLabel.Text = tiles ? "Liste" : "Kacheln";
+        ViewLabel.Text = tiles ? T("Liste", "List") : T("Kacheln", "Tiles");
     }
 
     private void OnConnectClick(object? sender, RoutedEventArgs e) => App.Instance.MainWindow?.ShowSettings(SettingsPage.CloudTab);
@@ -280,7 +280,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
                 queued++;
             }
 
-            Message.Show(queued == 1 ? $"„{apps[0].Name}“ ist eingeplant – den Fortschritt zeigt „Aufträge“." : $"{queued} Aufträge sind eingeplant – den Fortschritt zeigt „Aufträge“.", InfoSeverity.Success);
+            Message.Show(queued == 1 ? F("„{0}“ ist eingeplant – den Fortschritt zeigt „Aufträge“.", "“{0}” is scheduled – “Jobs” shows the progress.", apps[0].Name) : F("{0} Aufträge sind eingeplant – den Fortschritt zeigt „Aufträge“.", "{0} jobs are scheduled – “Jobs” shows the progress.", queued), InfoSeverity.Success);
         }
         catch (Core.Models.BusinessException exception)
         {

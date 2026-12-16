@@ -144,7 +144,7 @@ internal sealed class CloudClient : IDisposable
         if (!string.IsNullOrWhiteSpace(sha256) && !string.Equals(actual, sha256.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(target);
-            throw new CloudException(HttpStatusCode.OK, "Die heruntergeladene Datei ist beschädigt (Prüfsumme stimmt nicht).");
+            throw new CloudException(HttpStatusCode.OK, T("Die heruntergeladene Datei ist beschädigt (Prüfsumme stimmt nicht).", "The downloaded file is damaged (checksum does not match)."));
         }
     }
 
@@ -166,7 +166,7 @@ internal sealed class CloudClient : IDisposable
         }
 
         return await response.Content.ReadFromJsonAsync<T>(ApiContract.Json, timeout.Token)
-               ?? throw new CloudException(response.StatusCode, "Die Cloud hat eine leere Antwort geschickt.");
+               ?? throw new CloudException(response.StatusCode, CoreLanguage.T("Die Cloud hat eine leere Antwort geschickt.", "The Cloud sent an empty answer."));
     }
 
     private static async Task ThrowIfFailedAsync(HttpResponseMessage response, CancellationToken cancellationToken)
@@ -190,12 +190,12 @@ internal sealed class CloudClient : IDisposable
 
         var message = error?.Message ?? response.StatusCode switch
         {
-            HttpStatusCode.Unauthorized => "Anmeldung abgelehnt.",
-            HttpStatusCode.Forbidden => "Keine Berechtigung.",
-            HttpStatusCode.NotFound => "Nicht gefunden – ist das eine ThixInstall.Cloud?",
-            HttpStatusCode.Conflict => "Der Auftrag wurde inzwischen abgebrochen.",
-            HttpStatusCode.TooManyRequests => "Zu viele Versuche – bitte kurz warten.",
-            _ => $"Die Cloud antwortet mit Fehler {(int)response.StatusCode}.",
+            HttpStatusCode.Unauthorized => T("Anmeldung abgelehnt.", "Sign-in refused."),
+            HttpStatusCode.Forbidden => T("Keine Berechtigung.", "No permission."),
+            HttpStatusCode.NotFound => T("Nicht gefunden – ist das eine ThixInstall.Cloud?", "Not found – is this a ThixInstall.Cloud?"),
+            HttpStatusCode.Conflict => T("Der Auftrag wurde inzwischen abgebrochen.", "The job has been cancelled in the meantime."),
+            HttpStatusCode.TooManyRequests => T("Zu viele Versuche – bitte kurz warten.", "Too many attempts – please wait a moment."),
+            _ => F("Die Cloud antwortet mit Fehler {0}.", "The Cloud answers with error {0}.", (int)response.StatusCode),
         };
         throw new CloudException(response.StatusCode, message, error?.Field);
     }

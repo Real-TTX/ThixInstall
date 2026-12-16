@@ -70,7 +70,7 @@ public static class BundleService
         {
             return packed.Os == AppInfo.Os
                 ? packed
-                : throw new BusinessException($"Dieses Paket ist für {(packed.Os == TargetOs.MacOS ? "macOS" : "Windows")} gedacht.");
+                : throw new BusinessException(F("Dieses Paket ist für {0} gedacht.", "This package is meant for {0}.", packed.Os == TargetOs.MacOS ? "macOS" : "Windows"));
         }
 
         try
@@ -79,7 +79,7 @@ public static class BundleService
             var bundle = await client.GetBundleAsync(ticket.Token, AppInfo.Architecture, cancellationToken);
             if (bundle.Os != AppInfo.Os)
             {
-                throw new BusinessException($"Dieses Paket ist für {(bundle.Os == TargetOs.MacOS ? "macOS" : "Windows")} gedacht.");
+                throw new BusinessException(F("Dieses Paket ist für {0} gedacht.", "This package is meant for {0}.", bundle.Os == TargetOs.MacOS ? "macOS" : "Windows"));
             }
 
             return bundle;
@@ -87,12 +87,12 @@ public static class BundleService
         catch (CloudException exception)
         {
             throw new BusinessException(exception.StatusCode == System.Net.HttpStatusCode.NotFound
-                ? "Dieses Paket gibt es in der Cloud nicht (mehr)."
+                ? T("Dieses Paket gibt es in der Cloud nicht (mehr).", "This package is not in the Cloud (anymore).")
                 : exception.Message);
         }
         catch (HttpRequestException exception)
         {
-            throw new BusinessException($"Die Cloud {ticket.CloudUrl} ist nicht erreichbar: {exception.Message}");
+            throw new BusinessException(F("Die Cloud {0} ist nicht erreichbar: {1}", "The Cloud {0} cannot be reached: {1}", ticket.CloudUrl, exception.Message));
         }
     }
 
@@ -113,7 +113,7 @@ public static class BundleService
         if (bundle.IncludesAgent && bundle.CanEnroll)
         {
             steps.Add(JobService.NewJob(ActionKind.Install, ActionOrigin.Bundle, cloudUrl: ticket.CloudUrl,
-                title: bundle.ProfileName is null ? "ThixInstall installieren und verbinden" : $"ThixInstall installieren (Profil „{bundle.ProfileName}“)"));
+                title: bundle.ProfileName is null ? T("ThixInstall installieren und verbinden", "Install and connect ThixInstall") : F("ThixInstall installieren (Profil „{0}“)", "Install ThixInstall (profile “{0}”)", bundle.ProfileName)));
         }
 
         return steps;
@@ -133,7 +133,7 @@ public static class BundleService
             var step = results[index];
             if (cancellationToken.IsCancellationRequested)
             {
-                results[index] = step with { State = ActionState.Cancelled, Status = "Abgebrochen" };
+                results[index] = step with { State = ActionState.Cancelled, Status = T("Abgebrochen", "Canceled") };
                 progress(index, results[index]);
                 continue;
             }
@@ -152,7 +152,7 @@ public static class BundleService
                     var installed = InventoryService.FindInstalled(package);
                     if (installed is not null && !AppVersion.IsNewer(package.LatestVersion, installed.Version))
                     {
-                        Report(step with { State = ActionState.Succeeded, Status = $"Bereits installiert ({installed.Version ?? "aktuell"})", InstalledVersion = installed.Version });
+                        Report(step with { State = ActionState.Succeeded, Status = F("Bereits installiert ({0})", "Already installed ({0})", installed.Version ?? T("aktuell", "current")), InstalledVersion = installed.Version });
                         continue;
                     }
 
@@ -169,7 +169,7 @@ public static class BundleService
                 }
                 else
                 {
-                    Report(step with { State = ActionState.Running, Status = "Installiere ThixInstall …", StartedAt = DateTimeOffset.Now });
+                    Report(step with { State = ActionState.Running, Status = T("Installiere ThixInstall …", "Installing ThixInstall …"), StartedAt = DateTimeOffset.Now });
                     var message = await InstallAgentAsync(ticket, bundle, cancellationToken);
                     Report(step with { State = ActionState.Succeeded, Status = message, FinishedAt = DateTimeOffset.Now });
                 }
@@ -190,7 +190,7 @@ public static class BundleService
     /// </summary>
     private static async Task<string> InstallAgentAsync(BundleTicket ticket, BundleDto bundle, CancellationToken cancellationToken)
     {
-        var program = Environment.ProcessPath ?? throw new BusinessException("Das Programm von ThixInstall wurde nicht gefunden.");
+        var program = Environment.ProcessPath ?? throw new BusinessException(T("Das Programm von ThixInstall wurde nicht gefunden.", "The ThixInstall program was not found."));
         if (OperatingSystem.IsWindows())
         {
             InstallService.Install(program, InstallerOptions.Defaults, Log.Info, startService: false);
@@ -198,7 +198,7 @@ public static class BundleService
             SettingsStore.Reset();
             var info = await CloudService.ConnectAsync(new ConnectRequest(ticket.CloudUrl, null, null, null, null), ticket.Token, startLoop: false, cancellationToken);
             InstallService.StartAgentService(Log.Info);
-            return $"Installiert und verbunden mit {info.UserDisplayName}";
+            return F("Installiert und verbunden mit {0}", "Installed and connected to {0}", info.UserDisplayName);
         }
 
         if (OperatingSystem.IsMacOS())
@@ -206,10 +206,10 @@ public static class BundleService
             var installed = MacAppBundle.InstallIntoApplications();
             var info = await CloudService.ConnectAsync(new ConnectRequest(ticket.CloudUrl, null, null, null, null), ticket.Token, startLoop: false, cancellationToken);
             InstallerOptions.Apply(InstallerOptions.Defaults, installed, Log.Info);
-            return $"Installiert und verbunden mit {info.UserDisplayName}";
+            return F("Installiert und verbunden mit {0}", "Installed and connected to {0}", info.UserDisplayName);
         }
 
-        throw new BusinessException("ThixInstall gibt es für dieses System nicht.");
+        throw new BusinessException(T("ThixInstall gibt es für dieses System nicht.", "ThixInstall is not available for this system."));
     }
 
     /// <summary>After the bundle: start the installed app (macOS; on Windows the not elevated starter does it).</summary>

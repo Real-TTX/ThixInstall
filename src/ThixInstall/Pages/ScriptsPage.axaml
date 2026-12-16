@@ -1,27 +1,28 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:ThixInstall.Controls"
+             xmlns:mat="using:MatDesktop"
              x:Class="ThixInstall.Pages.ScriptsPage">
   <!-- The scripts ("Makros") of the catalog for this system: what they do, in which shell and with which rights; run one. -->
   <Border Background="{DynamicResource SurfaceBrush}">
     <DockPanel Margin="28,22,28,20">
       <StackPanel DockPanel.Dock="Top">
-        <TextBlock Text="Skripte" Theme="{StaticResource PageTitle}" />
+        <TextBlock Text="{mat:T Skripte, Scripts}" Theme="{StaticResource PageTitle}" />
         <TextBlock x:Name="Summary" Theme="{StaticResource MutedText}" Margin="0,4,0,14" />
         <controls:InfoBar x:Name="Message" />
         <controls:Toolbar x:Name="ToolbarRow">
-          <ComboBox x:Name="CategoryChoice" MinWidth="180" AutomationProperties.Name="Kategorie" />
-          <ComboBox x:Name="ContextChoice" MinWidth="200" SelectedIndex="0" AutomationProperties.Name="Rechte">
-            <ComboBoxItem Content="Alle Rechte" />
-            <ComboBoxItem Content="Als Benutzer" />
-            <ComboBoxItem Content="Mit Administratorrechten" />
+          <ComboBox x:Name="CategoryChoice" MinWidth="180" AutomationProperties.Name="{mat:T Kategorie, Category}" />
+          <ComboBox x:Name="ContextChoice" MinWidth="200" SelectedIndex="0" AutomationProperties.Name="{mat:T Rechte, Permissions}">
+            <ComboBoxItem Content="{mat:T 'Alle Rechte', 'All permissions'}" />
+            <ComboBoxItem Content="{mat:T 'Als Benutzer', 'As user'}" />
+            <ComboBoxItem Content="{mat:T 'Mit Administratorrechten', 'With administrator rights'}" />
           </ComboBox>
         </controls:Toolbar>
       </StackPanel>
 
       <controls:ActionBar DockPanel.Dock="Bottom" Margin="0,14,0,0">
         <Button Click="OnJobsClick">
-          <controls:IconLabel Icon="{StaticResource Icon.ListChecks}" Text="Zu den Aufträgen" />
+          <controls:IconLabel Icon="{StaticResource Icon.ListChecks}" Text="{mat:T 'Zu den Aufträgen', 'Go to jobs'}" />
         </Button>
       </controls:ActionBar>
 
@@ -44,8 +45,8 @@
                         <controls:StatusChip Text="{Binding ContextText}" Tone="{Binding ContextTone}" />
                       </StackPanel>
                     </StackPanel>
-                    <Button Grid.Column="2" Click="OnRunClick" VerticalAlignment="Center" ToolTip.Tip="Skript auf diesem Gerät ausführen">
-                      <controls:IconLabel Icon="{StaticResource Icon.Play}" Text="Ausführen" />
+                    <Button Grid.Column="2" Click="OnRunClick" VerticalAlignment="Center" ToolTip.Tip="{mat:T 'Skript auf diesem Gerät ausführen', 'Run script on this device'}">
+                      <controls:IconLabel Icon="{StaticResource Icon.Play}" Text="{mat:T Ausführen, Run}" />
                     </Button>
                   </Grid>
                 </Border>

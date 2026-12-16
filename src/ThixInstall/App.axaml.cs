@@ -388,7 +388,7 @@ public partial class App : Application
                 {
                     if (!InstallService.IsInstalled)
                     {
-                        throw new BusinessException("ThixInstall ist auf diesem Computer nicht installiert.");
+                        throw new BusinessException(T("ThixInstall ist auf diesem Computer nicht installiert.", "ThixInstall is not installed on this computer."));
                     }
 
                     AppPaths.IsMachineAgent = true;
@@ -409,11 +409,11 @@ public partial class App : Application
                         try
                         {
                             var info = await CloudService.ConnectAsync(new ConnectRequest(cloud, null, null, key, null), startLoop: false);
-                            Report($"Mit {cloud} verbunden ({info.UserDisplayName}{(info.ProfileName is null ? "" : $", Profil {info.ProfileName}")})");
+                            Report(F("Mit {0} verbunden ({1}{2})", "Connected to {0} ({1}{2})", cloud, info.UserDisplayName, info.ProfileName is null ? "" : F(", Profil {0}", ", profile {0}", info.ProfileName)));
                         }
                         catch (BusinessException exception)
                         {
-                            Report($"Die Verbindung zur Cloud ist fehlgeschlagen: {exception.Message}");
+                            Report(F("Die Verbindung zur Cloud ist fehlgeschlagen: {0}", "The connection to the Cloud failed: {0}", exception.Message));
                             exitCode = 3;
                         }
 
@@ -430,7 +430,7 @@ public partial class App : Application
             catch (Exception exception) when (exception is BusinessException or IOException or UnauthorizedAccessException or InvalidOperationException
                                                   or System.Runtime.InteropServices.COMException or System.ComponentModel.Win32Exception)
             {
-                Report($"Fehler: {exception.Message}");
+                Report(F("Fehler: {0}", "Error: {0}", exception.Message));
                 Log.Error("Setup failed", exception);
                 exitCode = 1;
             }
@@ -621,6 +621,6 @@ public partial class App : Application
             return;
         }
 
-        _trayIcon?.ShowNotification("Unerwarteter Fehler", $"{e.Exception.Message} – Details im Protokoll ({AppPaths.LogDirectory}).", isWarning: true);
+        _trayIcon?.ShowNotification(T("Unerwarteter Fehler", "Unexpected error"), F("{0} – Details im Protokoll ({1}).", "{0} – Details in the log ({1}).", e.Exception.Message, AppPaths.LogDirectory), isWarning: true);
     }
 }

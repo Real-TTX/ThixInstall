@@ -31,7 +31,7 @@ public sealed class AgentWindowsService : ServiceBase
     {
         var service = new AgentWindowsService();
         service.OnStart([]);
-        Console.WriteLine("ThixInstall-Agent läuft (Pipe „ThixInstall.Agent“). Enter beendet.");
+        Console.WriteLine(T("ThixInstall-Agent läuft (Pipe „ThixInstall.Agent“). Enter beendet.", "ThixInstall agent is running (pipe “ThixInstall.Agent”). Enter quits."));
         Console.ReadLine();
         service.OnStop();
     }

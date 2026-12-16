@@ -35,7 +35,7 @@ public sealed class ConfirmDialog : ThemedWindow
         var actions = new ActionBar { Children = { confirm } };
         if (hasCancel)
         {
-            var cancel = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.Close"), Text = "Abbrechen" }, IsCancel = true, IsDefault = isDestructive };
+            var cancel = new Button { Content = new IconLabel { Icon = Ui.Icon("Icon.Close"), Text = T("Abbrechen", "Cancel") }, IsCancel = true, IsDefault = isDestructive };
             cancel.Click += (_, _) => Close();
             actions.Children.Add(cancel);
         }

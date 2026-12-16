@@ -59,7 +59,7 @@ internal static class InstallRoutes
 
     public static string Name(InstallRouteStep route) => route switch
     {
-        InstallRouteStep.Cache => "Der Installer aus der Cloud",
+        InstallRouteStep.Cache => T("Der Installer aus der Cloud", "The installer from the Cloud"),
         InstallRouteStep.Winget => "winget",
         InstallRouteStep.Chocolatey => "Chocolatey",
         _ => "Homebrew",
@@ -73,7 +73,7 @@ internal static class InstallRoutes
         {
             if (outcome is not null)
             {
-                context.Step($"{Name(routes[index - 1])} hat nicht geklappt ({outcome.Message ?? "ohne Meldung"}) – versuche {Name(routes[index])}");
+                context.Step(F("{0} hat nicht geklappt ({1}) – versuche {2}", "{0} did not work ({1}) – trying {2}", Name(routes[index - 1]), outcome.Message ?? T("ohne Meldung", "no message"), Name(routes[index])));
             }
 
             outcome = await TryAsync(() => run(routes[index]), context);
@@ -96,7 +96,7 @@ internal static class InstallRoutes
         catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException or Models.BusinessException
                                               || exception is OperationCanceledException && !context.Cancellation.IsCancellationRequested)
         {
-            return JobOutcome.Fail(context, exception is OperationCanceledException ? "Zeitüberschreitung beim Herunterladen." : exception.Message);
+            return JobOutcome.Fail(context, exception is OperationCanceledException ? T("Zeitüberschreitung beim Herunterladen.", "Timeout while downloading.") : exception.Message);
         }
     }
 

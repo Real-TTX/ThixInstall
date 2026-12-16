@@ -16,7 +16,7 @@ internal static class MacInstaller
 
     public static async Task<JobOutcome> InstallAsync(PackageDto package, bool isUpdate, JobContext context)
     {
-        var plan = package.Install ?? throw new Models.BusinessException($"{package.Name} gibt es nicht für macOS.");
+        var plan = package.Install ?? throw new Models.BusinessException(F("{0} gibt es nicht für macOS.", "{0} is not available for macOS.", package.Name));
 
         // the cached dmg/zip/pkg and Homebrew: the order of the plan, each one the fallback of the other
         var routes = InstallRoutes.ForMac(plan, PackageManagers.Brew is not null);
@@ -24,7 +24,7 @@ internal static class MacInstaller
         {
             return plan.Method is InstallMethod.Homebrew or InstallMethod.HomebrewCask
                 ? await BrewAsync(isUpdate ? "upgrade" : "install", plan.PackageId, plan.Method == InstallMethod.HomebrewCask, context)
-                : JobOutcome.Fail(context, $"Für {package.Name} ist kein Installer bekannt.");
+                : JobOutcome.Fail(context, F("Für {0} ist kein Installer bekannt.", "No installer is known for {0}.", package.Name));
         }
 
         return await InstallRoutes.RunAsync(routes, route => route == InstallRouteStep.Cache
@@ -42,10 +42,10 @@ internal static class MacInstaller
         var bundle = installed?.Source == "app" ? installed.Key : AppBundlePath(package.Install?.AppBundleName ?? package.Detection?.AppBundleName);
         if (bundle is null || !Directory.Exists(bundle))
         {
-            return JobOutcome.Fail(context, $"{package.Name} ist nicht installiert.");
+            return JobOutcome.Fail(context, F("{0} ist nicht installiert.", "{0} is not installed.", package.Name));
         }
 
-        context.Report("Lege die App in den Papierkorb …");
+        context.Report(T("Lege die App in den Papierkorb …", "Moving the app to the Trash …"));
         var trash = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".Trash");
         var target = Path.Combine(trash, Path.GetFileName(bundle));
         if (Directory.Exists(target))
@@ -57,12 +57,12 @@ internal static class MacInstaller
         {
             Directory.CreateDirectory(trash);
             Directory.Move(bundle, target);
-            context.Step($"{bundle} in den Papierkorb gelegt");
+            context.Step(F("{0} in den Papierkorb gelegt", "Moved {0} to the Trash", bundle));
             return new JobOutcome(true, 0, context.Combine(null));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return JobOutcome.Fail(context, $"Die App konnte nicht entfernt werden: {exception.Message}");
+            return JobOutcome.Fail(context, F("Die App konnte nicht entfernt werden: {0}", "The app could not be removed: {0}", exception.Message));
         }
     }
 
@@ -73,7 +73,7 @@ internal static class MacInstaller
         try
         {
             file = await Downloads.FetchAsync(plan, context);
-            context.Report($"Installiere {package.Name} …");
+            context.Report(F("Installiere {0} …", "Installing {0} …", package.Name));
             switch (plan.InstallerKind)
             {
                 case InstallerKind.Pkg:
@@ -85,7 +85,7 @@ internal static class MacInstaller
                     var result = await ProcessRunner.RunAsync("/usr/bin/ditto", ["-x", "-k", file, unpacked], InstallTimeout, context.Cancellation);
                     if (!result.Succeeded())
                     {
-                        return JobOutcome.Fail(context, "Das Archiv konnte nicht entpackt werden.", result.Output, result.ExitCode);
+                        return JobOutcome.Fail(context, T("Das Archiv konnte nicht entpackt werden.", "The archive could not be unpacked."), result.Output, result.ExitCode);
                     }
 
                     return await PlaceAppAsync(package, plan, isUpdate, FindApp(unpacked, plan.AppBundleName), context);
@@ -101,10 +101,10 @@ internal static class MacInstaller
                     if (!attach.Succeeded())
                     {
                         mount = null;
-                        return JobOutcome.Fail(context, "Das Disk-Image konnte nicht geöffnet werden.", attach.Output, attach.ExitCode);
+                        return JobOutcome.Fail(context, T("Das Disk-Image konnte nicht geöffnet werden.", "The disk image could not be opened."), attach.Output, attach.ExitCode);
                     }
 
-                    context.Step("Disk-Image geöffnet");
+                    context.Step(T("Disk-Image geöffnet", "Disk image opened"));
                     var app = FindApp(mount, plan.AppBundleName);
                     if (app is null && Directory.EnumerateFiles(mount, "*.pkg").FirstOrDefault() is { } pkg)
                     {
@@ -143,15 +143,15 @@ internal static class MacInstaller
         var program = ThixAppInstall.MacExecutable(bundle);
         if (program is null)
         {
-            return JobOutcome.Fail(context, $"In {Path.GetFileName(bundle)} fehlt das Programm: die Installationsoptionen konnten nicht angewandt werden.");
+            return JobOutcome.Fail(context, F("In {0} fehlt das Programm: die Installationsoptionen konnten nicht angewandt werden.", "The program is missing in {0}: the installation options could not be applied.", Path.GetFileName(bundle)));
         }
 
         context.Step($"{Path.GetFileName(bundle)}/Contents/MacOS/{Path.GetFileName(program)} {string.Join(' ', arguments)}");
-        context.Report($"Richte {package.Name} ein …");
+        context.Report(F("Richte {0} ein …", "Setting up {0} …", package.Name));
         var result = await ProcessRunner.RunAsync(program, arguments, TimeSpan.FromMinutes(2), context.Cancellation);
         if (result.Cancelled)
         {
-            return new JobOutcome(false, null, context.Combine(result.Output), "Abgebrochen.", Cancelled: true);
+            return new JobOutcome(false, null, context.Combine(result.Output), T("Abgebrochen.", "Canceled."), Cancelled: true);
         }
 
         if (result.ExitCode == ThixAppSetup.RefusedExitCode)
@@ -161,7 +161,7 @@ internal static class MacInstaller
 
         return result.Succeeded()
             ? new JobOutcome(true, 0, context.Combine(result.Output))
-            : JobOutcome.Fail(context, $"Die Installationsoptionen konnten nicht angewandt werden (Code {result.ExitCode?.ToString() ?? "–"}).", result.Output, result.ExitCode);
+            : JobOutcome.Fail(context, F("Die Installationsoptionen konnten nicht angewandt werden (Code {0}).", "The installation options could not be applied (code {0}).", result.ExitCode?.ToString() ?? "–"), result.Output, result.ExitCode);
     }
 
     /// <summary>Copies an app bundle to /Applications, replacing an older one (which comes back if the copy fails).</summary>
@@ -169,7 +169,7 @@ internal static class MacInstaller
     {
         if (app is null)
         {
-            return JobOutcome.Fail(context, "Im Download ist keine App enthalten.");
+            return JobOutcome.Fail(context, T("Im Download ist keine App enthalten.", "The download contains no app."));
         }
 
         var target = Path.Combine(Applications, Path.GetFileName(app));
@@ -188,10 +188,10 @@ internal static class MacInstaller
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return JobOutcome.Fail(context, $"Die vorhandene App kann nicht ersetzt werden: {exception.Message}");
+            return JobOutcome.Fail(context, F("Die vorhandene App kann nicht ersetzt werden: {0}", "The existing app cannot be replaced: {0}", exception.Message));
         }
 
-        context.Step($"Kopiere {Path.GetFileName(app)} nach {Applications}");
+        context.Step(F("Kopiere {0} nach {1}", "Copying {0} to {1}", Path.GetFileName(app), Applications));
         var copy = await ProcessRunner.RunAsync("/usr/bin/ditto", [app, target], InstallTimeout, context.Cancellation);
         if (!copy.Succeeded())
         {
@@ -205,7 +205,7 @@ internal static class MacInstaller
                 Directory.Move(backup, target);
             }
 
-            return JobOutcome.Fail(context, "Die App konnte nicht nach „Programme“ kopiert werden.", copy.Output, copy.ExitCode);
+            return JobOutcome.Fail(context, T("Die App konnte nicht nach „Programme“ kopiert werden.", "The app could not be copied to “Applications”."), copy.Output, copy.ExitCode);
         }
 
         await ProcessRunner.RunAsync("/usr/bin/xattr", ["-dr", "com.apple.quarantine", target], TimeSpan.FromMinutes(1), CancellationToken.None);
@@ -226,20 +226,20 @@ internal static class MacInstaller
             : await RunAsAdministratorAsync($"/usr/sbin/installer -pkg {ShellQuote(pkg)} -target /", context);
         return result.Succeeded()
             ? new JobOutcome(true, 0, context.Combine(result.Output))
-            : JobOutcome.Fail(context, result.Cancelled ? "Abgebrochen." : "Die Installation des Pakets ist fehlgeschlagen.", result.Output, result.ExitCode);
+            : JobOutcome.Fail(context, result.Cancelled ? T("Abgebrochen.", "Canceled.") : T("Die Installation des Pakets ist fehlgeschlagen.", "The installation of the package failed."), result.Output, result.ExitCode);
     }
 
     private static async Task<JobOutcome> BrewAsync(string verb, string? name, bool cask, JobContext context)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return JobOutcome.Fail(context, "Für dieses Paket ist kein Homebrew-Name hinterlegt.");
+            return JobOutcome.Fail(context, T("Für dieses Paket ist kein Homebrew-Name hinterlegt.", "No Homebrew name is set for this package."));
         }
 
         var brew = PackageManagers.Brew;
         if (brew is null)
         {
-            return JobOutcome.Fail(context, "Homebrew ist nicht installiert (https://brew.sh).");
+            return JobOutcome.Fail(context, T("Homebrew ist nicht installiert (https://brew.sh).", "Homebrew is not installed (https://brew.sh)."));
         }
 
         var arguments = new List<string> { verb };
@@ -250,17 +250,17 @@ internal static class MacInstaller
 
         arguments.Add(name);
         context.Step($"brew {string.Join(' ', arguments)}");
-        context.Report(verb switch { "uninstall" => "Deinstalliere mit Homebrew …", "upgrade" => "Aktualisiere mit Homebrew …", _ => "Installiere mit Homebrew …" });
+        context.Report(verb switch { "uninstall" => T("Deinstalliere mit Homebrew …", "Uninstalling with Homebrew …"), "upgrade" => T("Aktualisiere mit Homebrew …", "Updating with Homebrew …"), _ => T("Installiere mit Homebrew …", "Installing with Homebrew …") });
         var result = await ProcessRunner.RunAsync(brew, arguments, InstallTimeout, context.Cancellation,
             environment: new Dictionary<string, string> { ["HOMEBREW_NO_AUTO_UPDATE"] = "1", ["NONINTERACTIVE"] = "1" });
         if (result.Cancelled)
         {
-            return new JobOutcome(false, null, context.Combine(result.Output), "Abgebrochen.", Cancelled: true);
+            return new JobOutcome(false, null, context.Combine(result.Output), T("Abgebrochen.", "Canceled."), Cancelled: true);
         }
 
         return result.Succeeded()
             ? new JobOutcome(true, 0, context.Combine(result.Output))
-            : JobOutcome.Fail(context, $"Homebrew meldet Fehler {result.ExitCode}.", result.Output, result.ExitCode);
+            : JobOutcome.Fail(context, F("Homebrew meldet Fehler {0}.", "Homebrew reports error {0}.", result.ExitCode), result.Output, result.ExitCode);
     }
 
     /// <summary>Runs a shell command as root after macOS asked for an administrator ("do shell script … with administrator privileges").</summary>

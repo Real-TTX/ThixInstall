@@ -44,9 +44,9 @@ public sealed class AppTileViewModel : ObservableObject
 
     public string StateText => _app switch
     {
-        { IsBusy: true } => "In Arbeit …",
-        { IsUpdateAvailable: true } => $"Update auf {_app.Package.LatestVersion}",
-        { IsInstalled: true } => _app.InstalledVersion is { } version ? $"Installiert · {version}" : "Installiert",
+        { IsBusy: true } => T("In Arbeit …", "In progress …"),
+        { IsUpdateAvailable: true } => F("Update auf {0}", "Update to {0}", _app.Package.LatestVersion),
+        { IsInstalled: true } => _app.InstalledVersion is { } version ? F("Installiert · {0}", "Installed · {0}", version) : T("Installiert", "Installed"),
         _ => _app.Package.LatestVersion is { } latest ? $"Version {latest}" : "",
     };
 
@@ -63,14 +63,14 @@ public sealed class AppTileViewModel : ObservableObject
 
     public string SourceText => _app.Package.Install?.Method switch
     {
-        InstallMethod.Winget => _app.Package.Install.DownloadUrl is null ? "winget" : "winget · Cloud-Cache",
+        InstallMethod.Winget => _app.Package.Install.DownloadUrl is null ? "winget" : T("winget · Cloud-Cache", "winget · Cloud cache"),
         InstallMethod.Chocolatey => "Chocolatey",
-        InstallMethod.Direct => "Direkter Download · Cloud-Cache",
-        InstallMethod.HomebrewCask => _app.Package.Install.DownloadUrl is null ? "Homebrew" : "Homebrew · Cloud-Cache",
+        InstallMethod.Direct => T("Direkter Download · Cloud-Cache", "Direct download · Cloud cache"),
+        InstallMethod.HomebrewCask => _app.Package.Install.DownloadUrl is null ? "Homebrew" : T("Homebrew · Cloud-Cache", "Homebrew · Cloud cache"),
         InstallMethod.Homebrew => "Homebrew",
         InstallMethod.MicrosoftStore => "Microsoft Store",
-        InstallMethod.Upload => "Eigene Datei · Cloud-Cache",
-        InstallMethod.ThixApp => "Thix-App · Cloud-Cache",
+        InstallMethod.Upload => T("Eigene Datei · Cloud-Cache", "Uploaded file · Cloud cache"),
+        InstallMethod.ThixApp => T("Thix-App · Cloud-Cache", "Thix app · Cloud cache"),
         _ => "",
     };
 
@@ -110,7 +110,7 @@ public sealed class ScriptRowViewModel(ScriptDto script) : ObservableObject
 
     public string ShellText => ScriptRunner.ShellName(Script.Shell);
 
-    public string ContextText => Script.Context == ScriptContext.User ? "Benutzer" : "System (Administrator)";
+    public string ContextText => Script.Context == ScriptContext.User ? T("Benutzer", "User") : "System (Administrator)";
 
     public ChipTone ContextTone => Script.Context == ScriptContext.User ? ChipTone.Neutral : ChipTone.Warning;
 }
@@ -145,19 +145,19 @@ public sealed class JobRowViewModel : ObservableObject
 
     public string ShortState => _job.State switch
     {
-        ActionState.Pending => "Wartet",
-        ActionState.Running => "Läuft",
-        ActionState.Succeeded => "Erledigt",
-        ActionState.Failed => "Fehlgeschlagen",
-        _ => "Abgebrochen",
+        ActionState.Pending => T("Wartet", "Waiting"),
+        ActionState.Running => T("Läuft", "Running"),
+        ActionState.Succeeded => T("Erledigt", "Done"),
+        ActionState.Failed => T("Fehlgeschlagen", "Failed"),
+        _ => T("Abgebrochen", "Canceled"),
     };
 
     public string OriginText => _job.Origin switch
     {
-        ActionOrigin.Push => _job.RequestedBy is { } who ? $"Aus der Cloud · {who}" : "Aus der Cloud",
-        ActionOrigin.Profile => _job.RequestedBy is { } profile ? $"Profil · {profile}" : "Profil",
-        ActionOrigin.Bundle => "Paket",
-        _ => _job.RequestedBy is { } user ? $"Auf diesem Gerät · {user}" : "Auf diesem Gerät",
+        ActionOrigin.Push => _job.RequestedBy is { } who ? F("Aus der Cloud · {0}", "From the Cloud · {0}", who) : T("Aus der Cloud", "From the Cloud"),
+        ActionOrigin.Profile => _job.RequestedBy is { } profile ? F("Profil · {0}", "Profile · {0}", profile) : T("Profil", "Profile"),
+        ActionOrigin.Bundle => T("Paket", "Bundle"),
+        _ => _job.RequestedBy is { } user ? F("Auf diesem Gerät · {0}", "On this device · {0}", user) : T("Auf diesem Gerät", "On this device"),
     };
 
     public string TimeText => Ui.FormatDateTime(_job.FinishedAt ?? _job.StartedAt ?? _job.CreatedAt);

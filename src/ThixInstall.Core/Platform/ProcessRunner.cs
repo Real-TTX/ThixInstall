@@ -60,12 +60,12 @@ internal static class ProcessRunner
         {
             if (!process.Start())
             {
-                return new ProcessResult(null, $"{fileName} konnte nicht gestartet werden.", false, false);
+                return new ProcessResult(null, F("{0} konnte nicht gestartet werden.", "{0} could not be started.", fileName), false, false);
             }
         }
         catch (Win32Exception exception)
         {
-            return new ProcessResult(null, $"{fileName} konnte nicht gestartet werden: {exception.Message}", false, false);
+            return new ProcessResult(null, F("{0} konnte nicht gestartet werden: {1}", "{0} could not be started: {1}", fileName, exception.Message), false, false);
         }
 
         process.BeginOutputReadLine();
@@ -88,7 +88,7 @@ internal static class ProcessRunner
         {
             Stop(process);
             var cancelled = cancellationToken.IsCancellationRequested;
-            output.Append(cancelled ? "— abgebrochen —" : $"— nach {timeout.TotalMinutes:0} Minuten abgebrochen —");
+            output.Append(cancelled ? T("— abgebrochen —", "— cancelled —") : F("— nach {0:0} Minuten abgebrochen —", "— cancelled after {0:0} minutes —", timeout.TotalMinutes));
             return new ProcessResult(null, output.ToString(), !cancelled, cancelled);
         }
 

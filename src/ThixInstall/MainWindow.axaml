@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="using:ThixInstall"
                     xmlns:controls="using:ThixInstall.Controls"
+                    xmlns:mat="using:MatDesktop"
                     x:Class="ThixInstall.MainWindow"
                     Title="ThixInstall" Width="1180" Height="780" MinWidth="760" MinHeight="480"
                     WindowStartupLocation="CenterScreen"
@@ -23,25 +24,25 @@
         </StackPanel>
 
         <Panel Grid.Column="1" MaxWidth="560" HorizontalAlignment="Stretch" Margin="8,0,20,0" VerticalAlignment="Center">
-          <TextBox x:Name="SearchBox" Theme="{StaticResource SearchBox}" Watermark="Apps, Skripte und Aufträge durchsuchen"
-                   AutomationProperties.Name="Suchen" />
+          <TextBox x:Name="SearchBox" Theme="{StaticResource SearchBox}" Watermark="{mat:T 'Apps, Skripte und Aufträge durchsuchen', 'Search apps, scripts and jobs'}"
+                   AutomationProperties.Name="{mat:T Suchen, Search}" />
           <controls:IconView Data="{StaticResource Icon.Search}" Width="18" Height="18" Margin="13,0,0,0" HorizontalAlignment="Left"
                              Foreground="{DynamicResource TextMutedBrush}" IsHitTestVisible="False" />
         </Panel>
 
         <Button Grid.Column="2" x:Name="RefreshButton" Click="OnRefreshClick" Margin="0,0,10,0" VerticalAlignment="Center"
-                ToolTip.Tip="Katalog und installierte Apps neu einlesen (F5)" AutomationProperties.Name="Aktualisieren">
-          <controls:IconLabel x:Name="RefreshLabel" Icon="{StaticResource Icon.Sync}" Text="Aktualisieren" />
+                ToolTip.Tip="{mat:T 'Katalog und installierte Apps neu einlesen (F5)', 'Reload the catalog and the installed apps (F5)'}" AutomationProperties.Name="{mat:T Aktualisieren, Refresh}">
+          <controls:IconLabel x:Name="RefreshLabel" Icon="{StaticResource Icon.Sync}" Text="{mat:T Aktualisieren, Refresh}" />
         </Button>
 
         <StackPanel Grid.Column="3" x:Name="CaptionButtons" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-          <Button Theme="{StaticResource CaptionButton}" Click="OnMinimizeClick" ToolTip.Tip="Minimieren" AutomationProperties.Name="Minimieren">
+          <Button Theme="{StaticResource CaptionButton}" Click="OnMinimizeClick" ToolTip.Tip="{mat:T Minimieren, Minimize}" AutomationProperties.Name="{mat:T Minimieren, Minimize}">
             <controls:IconView Data="{StaticResource Icon.Minus}" Width="16" Height="16" StrokeWidth="1.6" />
           </Button>
-          <Button Theme="{StaticResource CaptionButton}" Click="OnMaximizeClick" ToolTip.Tip="Maximieren" AutomationProperties.Name="Maximieren">
+          <Button Theme="{StaticResource CaptionButton}" Click="OnMaximizeClick" ToolTip.Tip="{mat:T Maximieren, Maximize}" AutomationProperties.Name="{mat:T Maximieren, Maximize}">
             <controls:IconView x:Name="MaximizeIcon" Data="{StaticResource Icon.Maximize}" Width="15" Height="15" StrokeWidth="1.6" />
           </Button>
-          <Button Theme="{StaticResource CloseCaptionButton}" Click="OnCloseClick" ToolTip.Tip="Schließen" AutomationProperties.Name="Schließen">
+          <Button Theme="{StaticResource CloseCaptionButton}" Click="OnCloseClick" ToolTip.Tip="{mat:T Schließen, Close}" AutomationProperties.Name="{mat:T Schließen, Close}">
             <controls:IconView Data="{StaticResource Icon.Close}" Width="16" Height="16" StrokeWidth="1.6" />
           </Button>
         </StackPanel>
@@ -83,7 +84,7 @@
             <!-- Version = about page (bottom left); folded: an info icon above the button that unfolds -->
             <Grid x:Name="SidebarFoot" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
               <Button x:Name="VersionButton" Theme="{StaticResource LinkButton}" Margin="8,0,0,0" VerticalAlignment="Center" Click="OnVersionClick"
-                      ToolTip.Tip="Über ThixInstall" AutomationProperties.Name="Über ThixInstall" />
+                      ToolTip.Tip="{mat:T 'Über ThixInstall', 'About ThixInstall'}" AutomationProperties.Name="{mat:T 'Über ThixInstall', 'About ThixInstall'}" />
               <Button Grid.Column="1" x:Name="SidebarToggle" Theme="{StaticResource GhostButton}" VerticalAlignment="Center" Click="OnSidebarToggleClick">
                 <controls:IconView Data="{StaticResource Icon.Sidebar}" Width="18" Height="18" />
               </Button>
@@ -93,7 +94,7 @@
           <StackPanel>
             <ToggleButton x:Name="NavCatalog" Theme="{StaticResource NavItem}" HorizontalContentAlignment="Stretch" Click="OnNavClick" Tag="Catalog">
               <Grid ColumnDefinitions="*,Auto">
-                <controls:IconLabel Icon="{StaticResource Icon.Apps}" Text="Katalog" Spacing="13" />
+                <controls:IconLabel Icon="{StaticResource Icon.Apps}" Text="{mat:T Katalog, Catalog}" Spacing="13" />
               </Grid>
             </ToggleButton>
             <ToggleButton x:Name="NavUpdates" Theme="{StaticResource NavItem}" HorizontalContentAlignment="Stretch" Click="OnNavClick" Tag="Updates">
@@ -106,12 +107,12 @@
             </ToggleButton>
             <ToggleButton x:Name="NavScripts" Theme="{StaticResource NavItem}" HorizontalContentAlignment="Stretch" Click="OnNavClick" Tag="Scripts">
               <Grid ColumnDefinitions="*,Auto">
-                <controls:IconLabel Icon="{StaticResource Icon.Terminal}" Text="Skripte" Spacing="13" />
+                <controls:IconLabel Icon="{StaticResource Icon.Terminal}" Text="{mat:T Skripte, Scripts}" Spacing="13" />
               </Grid>
             </ToggleButton>
             <ToggleButton x:Name="NavJobs" Theme="{StaticResource NavItem}" HorizontalContentAlignment="Stretch" Click="OnNavClick" Tag="Jobs">
               <Grid ColumnDefinitions="*,Auto">
-                <controls:IconLabel Icon="{StaticResource Icon.ListChecks}" Text="Aufträge" Spacing="13" />
+                <controls:IconLabel Icon="{StaticResource Icon.ListChecks}" Text="{mat:T Aufträge, Jobs}" Spacing="13" />
                 <Border Grid.Column="1" x:Name="JobsBadge" Theme="{StaticResource Badge}" IsVisible="False">
                   <TextBlock x:Name="JobsCount" />
                 </Border>
@@ -120,7 +121,7 @@
             <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="12,10,12,14" />
             <ToggleButton x:Name="NavSettings" Theme="{StaticResource NavItem}" HorizontalContentAlignment="Stretch" Click="OnNavClick" Tag="Settings">
               <Grid ColumnDefinitions="*,Auto">
-                <controls:IconLabel Icon="{StaticResource Icon.Settings}" Text="Einstellungen" Spacing="13" />
+                <controls:IconLabel Icon="{StaticResource Icon.Settings}" Text="{mat:T Einstellungen, Settings}" Spacing="13" />
               </Grid>
             </ToggleButton>
           </StackPanel>

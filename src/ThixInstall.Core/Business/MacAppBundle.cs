@@ -35,7 +35,7 @@ public static class MacAppBundle
     [SupportedOSPlatform("macos")]
     internal static string InstallIntoApplications()
     {
-        var bundle = Current ?? throw new BusinessException("ThixInstall läuft nicht als App und kann sich nicht installieren.");
+        var bundle = Current ?? throw new BusinessException(T("ThixInstall läuft nicht als App und kann sich nicht installieren.", "ThixInstall is not running as an app and cannot install itself."));
         var target = "/Applications/ThixInstall.app";
         if (string.Equals(bundle, target, StringComparison.Ordinal))
         {
@@ -56,7 +56,7 @@ public static class MacAppBundle
     [SupportedOSPlatform("macos")]
     internal static void StartReplacement(string zipFile)
     {
-        var bundle = Current ?? throw new BusinessException("Nur die installierte ThixInstall.app kann sich aktualisieren.");
+        var bundle = Current ?? throw new BusinessException(T("Nur die installierte ThixInstall.app kann sich aktualisieren.", "Only the installed ThixInstall.app can update itself."));
         var unpacked = Path.Combine(AppPaths.UpdateDirectory, "unpacked");
         if (Directory.Exists(unpacked))
         {
@@ -65,7 +65,7 @@ public static class MacAppBundle
 
         Run("/usr/bin/ditto", "-x", "-k", zipFile, unpacked);
         var newBundle = Directory.GetDirectories(unpacked, "*.app").FirstOrDefault()
-                        ?? throw new BusinessException("Das Update enthält keine ThixInstall.app.");
+                        ?? throw new BusinessException(T("Das Update enthält keine ThixInstall.app.", "The update does not contain ThixInstall.app."));
 
         var script = Path.Combine(AppPaths.UpdateDirectory, "replace-app.sh");
         File.WriteAllText(script, ReplacementScript(Environment.ProcessId, bundle, newBundle, Path.Combine(AppPaths.LogDirectory, "update.log")));
@@ -109,7 +109,7 @@ public static class MacAppBundle
         process.WaitForExit();
         if (process.ExitCode != 0)
         {
-            throw new BusinessException($"{Path.GetFileName(program)} ist fehlgeschlagen: {errors.Trim()}");
+            throw new BusinessException(F("{0} ist fehlgeschlagen: {1}", "{0} failed: {1}", Path.GetFileName(program), errors.Trim()));
         }
     }
 }

@@ -17,7 +17,7 @@ public partial class AboutPage : UserControl
         {
             "release" => "Release",
             "nightly" => "Nightly",
-            _ => "Lokaler Build",
+            _ => T("Lokaler Build", "Local build"),
         };
         BuildText.Text = AppInfo.BuildNumber > 0 ? $"#{AppInfo.BuildNumber}" : "–";
         SystemText.Text = $"{RuntimeInformation.OSDescription} ({AppInfo.PlatformKey}), .NET {Environment.Version}";
@@ -32,18 +32,18 @@ public partial class AboutPage : UserControl
         var status = AgentMonitor.Status;
         var update = status?.AvailableUpdate;
         var available = update is not null;
-        UpdateTitle.Text = available ? $"Version {update} ist verfügbar" : AppInfo.IsLocalBuild ? "Lokaler Build" : "Updates";
+        UpdateTitle.Text = available ? F("Version {0} ist verfügbar", "Version {0} is available", update) : AppInfo.IsLocalBuild ? T("Lokaler Build", "Local build") : "Updates";
         UpdateText.Text = available
-            ? "Installieren dauert nur einen Moment, Verbindung und Aufträge bleiben erhalten."
+            ? T("Installieren dauert nur einen Moment, Verbindung und Aufträge bleiben erhalten.", "Installing takes only a moment; the connection and jobs are kept.")
             : AppInfo.IsLocalBuild
-                ? "Ein lokaler Build bekommt keine Updates."
+                ? T("Ein lokaler Build bekommt keine Updates.", "A local build gets no updates.")
                 : status?.UpdateMessage is { } message
-                    ? $"{message} Zuletzt geprüft: {(status.LastUpdateCheck is { } last ? Ui.FormatDateTime(last) : "–")}."
-                    : "Noch nicht geprüft.";
-        UpdateLabel.Text = available ? "Update installieren …" : "Nach Updates suchen …";
+                    ? F("{0} Zuletzt geprüft: {1}.", "{0} Last checked: {1}.", message, status.LastUpdateCheck is { } last ? Ui.FormatDateTime(last) : "–")
+                    : T("Noch nicht geprüft.", "Not checked yet.");
+        UpdateLabel.Text = available ? T("Update installieren …", "Install update …") : T("Nach Updates suchen …", "Check for updates …");
         UpdateButton.Theme = available ? Ui.Theme("PrimaryButton") : null;
         UpdateIcon.Foreground = Ui.Brush(available ? "AccentBrush" : "TextMutedBrush");
-        AgentText.Text = status is null ? "–" : status.IsService ? $"Windows-Dienst · {status.AgentVersion}" : $"Im Programm · {status.AgentVersion}";
+        AgentText.Text = status is null ? "–" : status.IsService ? F("Windows-Dienst · {0}", "Windows service · {0}", status.AgentVersion) : F("Im Programm · {0}", "In the app · {0}", status.AgentVersion);
     }
 
     private void OnUpdateClick(object? sender, RoutedEventArgs e)

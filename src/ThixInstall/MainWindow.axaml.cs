@@ -87,11 +87,11 @@ public partial class MainWindow : ThemedWindow
         AgentMonitor.StatusChanged += (_, status) => RefreshStatus(status);
         ApplySidebar();
         var command = Ui.CommandKey.Name;
-        ToolTip.SetTip(NavCatalog, $"Katalog ({command}+1)");
+        ToolTip.SetTip(NavCatalog, F("Katalog ({0}+1)", "Catalog ({0}+1)", command));
         ToolTip.SetTip(NavUpdates, $"Updates ({command}+2)");
-        ToolTip.SetTip(NavScripts, $"Skripte ({command}+3)");
-        ToolTip.SetTip(NavJobs, $"Aufträge ({command}+4)");
-        ToolTip.SetTip(NavSettings, $"Einstellungen ({command}+,)");
+        ToolTip.SetTip(NavScripts, F("Skripte ({0}+3)", "Scripts ({0}+3)", command));
+        ToolTip.SetTip(NavJobs, F("Aufträge ({0}+4)", "Jobs ({0}+4)", command));
+        ToolTip.SetTip(NavSettings, F("Einstellungen ({0}+,)", "Settings ({0}+,)", command));
     }
 
     /// <summary>Set by App when the application ends: then the window really closes.</summary>
@@ -163,7 +163,7 @@ public partial class MainWindow : ThemedWindow
         PageHost.Content = page;
         var searchable = page as ISearchablePage;
         SearchBox.IsEnabled = searchable is not null;
-        SearchBox.Watermark = searchable?.SearchHint ?? "Suchen";
+        SearchBox.Watermark = searchable?.SearchHint ?? T("Suchen", "Search");
         if (searchable is not null)
         {
             searchable.SetSearch(SearchBox.Text ?? "");
@@ -244,7 +244,7 @@ public partial class MainWindow : ThemedWindow
     public async Task RefreshAsync()
     {
         RefreshButton.IsEnabled = false;
-        RefreshLabel.Text = "Aktualisiere …";
+        RefreshLabel.Text = T("Aktualisiere …", "Refreshing …");
         try
         {
             await AgentClient.RefreshAsync();
@@ -257,7 +257,7 @@ public partial class MainWindow : ThemedWindow
         finally
         {
             RefreshButton.IsEnabled = true;
-            RefreshLabel.Text = "Aktualisieren";
+            RefreshLabel.Text = T("Aktualisieren", "Refresh");
         }
     }
 
@@ -275,7 +275,7 @@ public partial class MainWindow : ThemedWindow
         if (job is not null)
         {
             JobTitle.Text = job.Title;
-            JobStatus.Text = status.QueuedJobs > 0 ? $"{job.Status ?? "Läuft …"} · noch {status.QueuedJobs} weitere" : job.Status ?? "Läuft …";
+            JobStatus.Text = status.QueuedJobs > 0 ? F("{0} · noch {1} weitere", "{0} · {1} more", job.Status ?? T("Läuft …", "Running …"), status.QueuedJobs) : job.Status ?? T("Läuft …", "Running …");
             JobProgress.IsIndeterminate = job.Progress is null;
             JobProgress.Value = (job.Progress ?? 0) * 100;
         }
@@ -304,7 +304,7 @@ public partial class MainWindow : ThemedWindow
         Grid.SetColumnSpan(SidebarToggle, folded ? 2 : 1);
         SidebarToggle.HorizontalAlignment = folded ? HorizontalAlignment.Center : HorizontalAlignment.Right;
         SidebarToggle.Margin = folded ? new Thickness(0, 8, 0, 0) : new Thickness(0);
-        var action = folded ? "Menü ausklappen" : "Menü einklappen";
+        var action = folded ? T("Menü ausklappen", "Expand the menu") : T("Menü einklappen", "Collapse the menu");
         ToolTip.SetTip(SidebarToggle, $"{action} ({Ui.CommandKey.Name}+B)");
         AutomationProperties.SetName(SidebarToggle, action);
         ApplySidebarWidth(Bounds.Width > 0 ? Bounds.Width : Width);
@@ -338,7 +338,7 @@ public partial class MainWindow : ThemedWindow
                 },
             }
             : update is null ? $"Version {AppInfo.Version}" : $"Version {AppInfo.Version}  ·  Update";
-        ToolTip.SetTip(VersionButton, update is not null ? $"Update auf {update} verfügbar – Über ThixInstall" : $"Über ThixInstall – Version {AppInfo.Version}");
+        ToolTip.SetTip(VersionButton, update is not null ? F("Update auf {0} verfügbar – Über ThixInstall", "Update to {0} available – About ThixInstall", update) : F("Über ThixInstall – Version {0}", "About ThixInstall – Version {0}", AppInfo.Version));
         VersionButton.Margin = folded ? new Thickness(0) : new Thickness(8, 0, 0, 0);
         VersionButton.HorizontalAlignment = folded ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         Grid.SetColumnSpan(VersionButton, folded ? 2 : 1);
@@ -362,7 +362,7 @@ public partial class MainWindow : ThemedWindow
         string? dot;
         if (AgentMonitor.Problem is { } problem)
         {
-            (CloudText.Text, dot) = ("Dienst nicht erreichbar", "DangerBrush");
+            (CloudText.Text, dot) = (T("Dienst nicht erreichbar", "Service not reachable"), "DangerBrush");
             ToolTip.SetTip(CloudStatus, problem);
             CloudDot.IsVisible = true;
             CloudDot.Fill = Ui.Brush(dot);
@@ -371,11 +371,11 @@ public partial class MainWindow : ThemedWindow
 
         (CloudText.Text, dot) = status?.Cloud switch
         {
-            CloudState.Online => (status.SyncEnabled ? $"Verbunden · {status.UserName}" : $"Verbunden · Sync aus", "SuccessBrush"),
-            CloudState.Connecting => ("Verbinde …", "AccentBrush"),
-            CloudState.Offline => ("Cloud nicht erreichbar", "WarningBrush"),
-            CloudState.SignedOut => ("Abgemeldet – neu verbinden", "DangerBrush"),
-            _ => ("Mit Cloud verbinden", (string?)null),
+            CloudState.Online => (status.SyncEnabled ? F("Verbunden · {0}", "Connected · {0}", status.UserName) : T("Verbunden · Sync aus", "Connected · Sync off"), "SuccessBrush"),
+            CloudState.Connecting => (T("Verbinde …", "Connecting …"), "AccentBrush"),
+            CloudState.Offline => (T("Cloud nicht erreichbar", "Cloud not reachable"), "WarningBrush"),
+            CloudState.SignedOut => (T("Abgemeldet – neu verbinden", "Signed out – connect again"), "DangerBrush"),
+            _ => (T("Mit Cloud verbinden", "Connect to the Cloud"), (string?)null),
         };
         CloudDot.IsVisible = dot is not null;
         if (dot is not null)
@@ -383,7 +383,7 @@ public partial class MainWindow : ThemedWindow
             CloudDot.Fill = Ui.Brush(dot);
         }
 
-        var tip = status is null ? "ThixInstall.Cloud" : status.LastSync is { } last ? $"{status.CloudMessage} (zuletzt {last.ToLocalTime():HH:mm:ss})" : status.CloudMessage;
+        var tip = status is null ? "ThixInstall.Cloud" : status.LastSync is { } last ? F("{0} (zuletzt {1:HH:mm:ss})", "{0} (last {1:T})", status.CloudMessage, last.ToLocalTime()) : status.CloudMessage;
         ToolTip.SetTip(CloudStatus, IsSidebarCollapsed ? $"{CloudText.Text}\n{tip}" : tip);
         AutomationProperties.SetName(CloudStatus, CloudText.Text);
     }

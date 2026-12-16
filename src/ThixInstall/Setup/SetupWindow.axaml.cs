@@ -71,17 +71,19 @@ public partial class SetupWindow : ThemedWindow
 
     private void ShowWelcomePage()
     {
-        Title = _isUpdate ? "ThixInstall aktualisieren" : $"ThixInstall {AppInfo.Version} Setup";
+        Title = _isUpdate ? T("ThixInstall aktualisieren", "Update ThixInstall") : $"ThixInstall {AppInfo.Version} Setup";
         ModeText.Text = _isUpdate ? "Update" : "Setup";
         if (_isUpdate)
         {
             // An update keeps autostart, shortcuts and the cloud connection as they are: nothing to ask.
             WelcomeTitle.Text = "Update";
-            WelcomeText.Text = $"Installiert ist {InstallService.InstalledVersion ?? "eine ältere Version"}, dieses Setup bringt {AppInfo.Version}. " +
-                               "Der Dienst wird kurz angehalten und danach wieder gestartet. Verbindung, Aufträge und installierte Apps bleiben erhalten.";
+            WelcomeText.Text = F("Installiert ist {0}, dieses Setup bringt {1}. " +
+                               "Der Dienst wird kurz angehalten und danach wieder gestartet. Verbindung, Aufträge und installierte Apps bleiben erhalten.",
+                               "Installed: {0}. This setup brings {1}. The service is stopped for a moment and started again. The connection, the jobs and the installed apps are kept.",
+                               InstallService.InstalledVersion ?? T("eine ältere Version", "an older version"), AppInfo.Version);
             OptionsCard.IsVisible = false;
             CloudCard.IsVisible = false;
-            PrimaryLabel.Text = "Aktualisieren";
+            PrimaryLabel.Text = T("Aktualisieren", "Update");
         }
         else
         {
@@ -93,23 +95,25 @@ public partial class SetupWindow : ThemedWindow
             DesktopToggle.IsChecked = InstallService.HasDesktopShortcut || config.DesktopShortcut?.Default == true;
             AutoUpdateRow.IsVisible = config.AutomaticUpdates is not null;
             AutoUpdateToggle.IsChecked = config.AutomaticUpdates?.Default == true;
-            PrimaryLabel.Text = "Installieren";
+            PrimaryLabel.Text = T("Installieren", "Install");
         }
 
-        PlaceInfo.Show($"Wird für alle Benutzer installiert nach {InstallService.ProgramFolder}, mit dem Dienst „{InstallService.ServiceDisplayName}“. " +
-                       "Windows fragt dafür einmal nach Administratorrechten.", InfoSeverity.Info);
+        PlaceInfo.Show(F("Wird für alle Benutzer installiert nach {0}, mit dem Dienst „{1}“. " +
+                       "Windows fragt dafür einmal nach Administratorrechten.",
+                       "Installs for all users to {0}, with the service “{1}”. Windows asks for administrator rights once.",
+                       InstallService.ProgramFolder, InstallService.ServiceDisplayName), InfoSeverity.Info);
     }
 
     private void ShowConfirmPage()
     {
-        Title = "ThixInstall deinstallieren";
-        ModeText.Text = "Deinstallation";
+        Title = T("ThixInstall deinstallieren", "Uninstall ThixInstall");
+        ModeText.Text = T("Deinstallation", "Uninstall");
         WelcomePage.IsVisible = false;
         ConfirmPage.IsVisible = true;
         PrimaryButton.Theme = Ui.Theme("DangerButton");
         PrimaryButton.IsDefault = false;
         PrimaryLabel.Icon = Ui.Icon("Icon.Delete");
-        PrimaryLabel.Text = "Deinstallieren";
+        PrimaryLabel.Text = T("Deinstallieren", "Uninstall");
     }
 
     private async void OnPrimaryClick(object? sender, RoutedEventArgs e)
@@ -135,7 +139,7 @@ public partial class SetupWindow : ThemedWindow
         _isWorking = true;
         WelcomePage.IsVisible = ConfirmPage.IsVisible = false;
         ProgressPage.IsVisible = true;
-        ProgressTitle.Text = _isUninstall ? "Entferne …" : _isUpdate ? "Aktualisiere …" : "Installiere …";
+        ProgressTitle.Text = _isUninstall ? T("Entferne …", "Removing …") : _isUpdate ? T("Aktualisiere …", "Updating …") : T("Installiere …", "Installing …");
         PrimaryButton.IsEnabled = CancelButton.IsEnabled = false;
 
         var arguments = new List<string>();
@@ -191,10 +195,10 @@ public partial class SetupWindow : ThemedWindow
             ShowLog(logFile);
             error = exitCode switch
             {
-                null => "Ohne Administratorrechte kann ThixInstall nicht für diesen Computer eingerichtet werden.",
+                null => T("Ohne Administratorrechte kann ThixInstall nicht für diesen Computer eingerichtet werden.", "Without administrator rights ThixInstall cannot be set up for this computer."),
                 0 => null,
                 3 => null, // installed; the connection to the cloud failed (the finish page says so)
-                _ => _steps.LastOrDefault(step => step.StartsWith("Fehler", StringComparison.Ordinal)) ?? $"Das Setup endete mit Code {exitCode}.",
+                _ => _steps.LastOrDefault(step => StartsWithEither(step, "Fehler", "Error")) ?? F("Das Setup endete mit Code {0}.", "The setup ended with code {0}.", exitCode),
             };
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
@@ -244,23 +248,30 @@ public partial class SetupWindow : ThemedWindow
         PrimaryButton.IsDefault = true;
         PrimaryButton.Theme = Ui.Theme("PrimaryButton");
         PrimaryLabel.Icon = Ui.Icon("Icon.Check");
-        PrimaryLabel.Text = "Fertig";
+        PrimaryLabel.Text = T("Fertig", "Done");
         StartCard.IsVisible = _succeeded && !_isUninstall;
 
         if (error is not null)
         {
-            FinishTitle.Text = _isUninstall ? "Deinstallation fehlgeschlagen" : "Installation fehlgeschlagen";
-            ResultBar.Show($"{error}\n\nDetails stehen im Protokoll ({AppPaths.LogDirectory}).", InfoSeverity.Error);
+            FinishTitle.Text = _isUninstall ? T("Deinstallation fehlgeschlagen", "Uninstall failed") : T("Installation fehlgeschlagen", "Installation failed");
+            ResultBar.Show(F("{0}\n\nDetails stehen im Protokoll ({1}).", "{0}\n\nThe details are in the log ({1}).", error, AppPaths.LogDirectory), InfoSeverity.Error);
             return;
         }
 
-        FinishTitle.Text = _isUninstall ? "ThixInstall wurde entfernt" : "ThixInstall ist bereit";
-        var cloudProblem = _steps.LastOrDefault(step => step.StartsWith("Die Verbindung zur Cloud", StringComparison.Ordinal));
+        FinishTitle.Text = _isUninstall ? T("ThixInstall wurde entfernt", "ThixInstall was removed") : T("ThixInstall ist bereit", "ThixInstall is ready");
+        var cloudProblem = _steps.LastOrDefault(step => StartsWithEither(step, "Die Verbindung zur Cloud", "The connection to the Cloud"));
         ResultBar.Show(_isUninstall
-            ? DeleteDataToggle.IsChecked == true ? "Programm, Dienst und Cloud-Verbindung wurden entfernt." : "Programm und Dienst wurden entfernt. Die Cloud-Verbindung bleibt für eine spätere Installation erhalten."
-            : cloudProblem ?? $"ThixInstall {AppInfo.Version} ist installiert. Es läuft im Infobereich der Taskleiste; der Dienst hält die Apps aktuell.",
+            ? DeleteDataToggle.IsChecked == true ? T("Programm, Dienst und Cloud-Verbindung wurden entfernt.", "The program, the service and the Cloud connection were removed.") : T("Programm und Dienst wurden entfernt. Die Cloud-Verbindung bleibt für eine spätere Installation erhalten.", "The program and the service were removed. The Cloud connection is kept for a later installation.")
+            : cloudProblem ?? F("ThixInstall {0} ist installiert. Es läuft im Infobereich der Taskleiste; der Dienst hält die Apps aktuell.", "ThixInstall {0} is installed. It runs in the notification area of the taskbar; the service keeps the apps up to date.", AppInfo.Version),
             cloudProblem is null ? InfoSeverity.Success : InfoSeverity.Warning);
     }
+
+    /// <summary>
+    /// A step line of the setup's log in either language: the elevated process writes it in the language of the account it runs as (that account's setting
+    /// Sprache, or its system), which need not be the window's (another administrator account).
+    /// </summary>
+    private static bool StartsWithEither(string step, string german, string english) =>
+        step.StartsWith(german, StringComparison.Ordinal) || step.StartsWith(english, StringComparison.Ordinal);
 
     private static void TryDelete(string file)
     {

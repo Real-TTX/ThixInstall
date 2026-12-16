@@ -45,7 +45,7 @@ public static class AccessPolicy
     {
         if (IsConfigurationLocked)
         {
-            throw new BusinessException("Die Einstellungen wurden von einem Administrator gesperrt (Richtlinie LockConfiguration).");
+            throw new BusinessException(T("Die Einstellungen wurden von einem Administrator gesperrt (Richtlinie LockConfiguration).", "Settings were locked by an administrator (LockConfiguration policy)."));
         }
     }
 
@@ -53,7 +53,7 @@ public static class AccessPolicy
     {
         if (IsCloudDisabled)
         {
-            throw new BusinessException("Die Cloud-Synchronisierung wurde von einem Administrator deaktiviert (Richtlinie DisableCloud).");
+            throw new BusinessException(T("Die Cloud-Synchronisierung wurde von einem Administrator deaktiviert (Richtlinie DisableCloud).", "Cloud sync was turned off by an administrator (DisableCloud policy)."));
         }
     }
 
@@ -61,7 +61,7 @@ public static class AccessPolicy
     {
         if (AreUpdatesDisabled)
         {
-            throw new BusinessException("Updates wurden von einem Administrator deaktiviert (Richtlinie DisableUpdates).");
+            throw new BusinessException(T("Updates wurden von einem Administrator deaktiviert (Richtlinie DisableUpdates).", "Updates were turned off by an administrator (DisableUpdates policy)."));
         }
     }
 
@@ -69,7 +69,7 @@ public static class AccessPolicy
     {
         if (AreScriptsDisabled)
         {
-            throw new BusinessException("Skripte wurden von einem Administrator deaktiviert (Richtlinie DisableScripts).");
+            throw new BusinessException(T("Skripte wurden von einem Administrator deaktiviert (Richtlinie DisableScripts).", "Scripts were turned off by an administrator (DisableScripts policy)."));
         }
     }
 
@@ -78,7 +78,7 @@ public static class AccessPolicy
     {
         if (AreUserInstallsDisabled && !caller.IsAdministrator)
         {
-            throw new BusinessException("Nur Administratoren dürfen auf diesem Gerät Apps installieren (Richtlinie DisableUserInstalls).");
+            throw new BusinessException(T("Nur Administratoren dürfen auf diesem Gerät Apps installieren (Richtlinie DisableUserInstalls).", "Only administrators may install apps on this device (DisableUserInstalls policy)."));
         }
     }
 

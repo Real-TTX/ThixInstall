@@ -83,7 +83,7 @@ internal static class AgentPipeServer
             catch (Exception exception) when (exception is JsonException or IOException or InvalidOperationException or UnauthorizedAccessException)
             {
                 Log.Warning($"Agent pipe request failed: {exception.Message}");
-                response = new AgentResponse(false, null, $"Der Dienst konnte die Anfrage nicht ausführen: {exception.Message}");
+                response = new AgentResponse(false, null, F("Der Dienst konnte die Anfrage nicht ausführen: {0}", "The service could not carry out the request: {0}", exception.Message));
             }
 
             try

@@ -12,9 +12,12 @@ Intune/Entra). **Profiles** bundle apps and scripts for devices and allow auto-e
 **winget / Chocolatey / Homebrew**; the cloud resolves the installers (winget manifests, Homebrew cask API) and **caches the
 downloads** - devices take the cache or the package manager first (a setting, per app overridable), the other one is the fallback; further sources are the **Microsoft Store**, direct downloads, **installers uploaded** to the cloud and the **Thix apps** (their update manifest on GitHub; the start page asks the install options of SETUP-08 and the device passes them to the quiet setup), and "App hinzufügen"
 searches all sources at once (`src/ThixInstall.Cloud/Business/Sources`). The design (data model, modes, installing) is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the server is
-[docs/CLOUD.md](docs/CLOUD.md). UI language German; code, comments and identifiers English.
+[docs/CLOUD.md](docs/CLOUD.md). Desktop UI in **German and English** (MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language
+(Einstellungen › Allgemein) overrides it at the next start; the cloud's web pages are German; code, comments and identifiers English.
 
-Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own look, "Apple-like"). Cloud: ASP.NET Core
+Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own look, "Apple-like") with **MatDesktop 0.6.1** (copied from MatDesign into
+`src/ThixInstall/MatDesktop`: only its language and restart parts are used, its theme is not loaded; never edit the copy, copy again with
+`node <MatDesign>/tools/matdesktop-copy.js src/ThixInstall`). Cloud: ASP.NET Core
 **Razor Pages**, EF Core + **PostgreSQL**, **MatUi** of the sister project MatDesign (copied into `wwwroot/matui`).
 
 ## Build / run / test
@@ -40,6 +43,18 @@ Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own lo
   Windows publish. **A ticket appended to the program does not disturb the single-file host** (verified: the self test of
   a copy with a ticket passes).
 - `scripts/package-macos.sh` builds `ThixInstall.app` (Info.plist with `LSUIElement`, icns, ad-hoc signature), the update zip and the dmg.
+- **Texts: German and English.** Every text a person reads in the desktop program is a pair, German first: `T("Installieren", "Install")` /
+  `F("{0} Apps", "{0} apps", n)` in `src/ThixInstall` (global static using of `MatDesktop.MatLanguage`), the same in `src/ThixInstall.Core`
+  (`CoreLanguage`), `{mat:T Einstellungen, Settings}` in AXAML. `App.ApplyLanguage` (in `App.Initialize`, from `AppSettings.Language`;
+  `App.LanguageForTests` first) sets the cultures of the process; `Program.Main` starts with `MatRestart.WaitForPrevious`; the row
+  `Controls/LanguageRow` (MatDesktop's MatLanguageRow in ThixInstall's look) in Einstellungen › Allgemein saves the choice and offers "Jetzt neu starten".
+  **The service speaks the app's language:** every pipe request carries it (`AgentRequest.Language`, an older app sends none), `AgentPipeServer`
+  calls `CoreLanguage.UseForRequest`, so the messages of that request go back in it, and what the service says later on its own (a job, the cloud
+  loop) follows the language the app sent last. Data stays as it is: the catalog of the cloud (names, descriptions, categories of apps and scripts),
+  job output, log lines and problem reports, the self test's report, texts sent to the cloud, the server's own messages (`ApiError`), the output
+  of winget/choco/brew. Never change the German text of a pair without the tests (they read German: `GermanTexts` pins the words and de-DE formats;
+  `THIXINSTALL_TEST_SYSTEM_CULTURE=en-US` plays an English CI runner – run the tests once with it before a push); `LanguageTests` opens every page,
+  tab and dialog in English, not connected and connected, and fails for a German word. The self test runs in German.
 
 ## Map
 
@@ -73,9 +88,10 @@ src/ThixInstall.Core     (no UI)
                          runs <App>.app/Contents/MacOS/<App> --configure; exit code 2 = options refused; on Windows these jobs run as
                          the user like Store apps – Thix apps install per user)
   Agent/                 AgentClient (the app's way to the agent: in-process or named pipe "ThixInstall.Agent"), AgentProtocol,
-                         AgentPipeServer (the service side; the caller's name and elevation), AgentWindowsService (--service)
+                         AgentPipeServer (the service side; the caller's name and elevation; the language of the request), AgentWindowsService (--service)
   Infrastructure/        CloudClient (HTTP of the contract, downloads with SHA-256), JsonFile, SettingsStore, TokenStore
-                         (DPAPI user/machine, Keychain), AppPaths (user data vs agent data), AppInfo, Log, ProblemReports
+                         (DPAPI user/machine, Keychain), AppPaths (user data vs agent data), AppInfo, Log, ProblemReports,
+                         CoreLanguage (T/F of the core; UseForRequest: the language of a request of the app to the service)
   Platform/              ProcessRunner (output tail, timeout, kill tree), Elevation (runas, root), InstalledApps (registry,
                          Store packages by family (AppxAllUserStore), /Applications, brew), PackageManagers (winget also for LocalSystem, choco, brew), MachineInfo
                          (hardware id, OS version), WindowActivation, Windows/ShellLink (generated COM), Windows/MachineFolder (ACL)

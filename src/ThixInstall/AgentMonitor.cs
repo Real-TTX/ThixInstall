@@ -171,11 +171,11 @@ internal static class AgentMonitor
     /// <summary>"Installiert 133.0" / "Fehlgeschlagen" … for lists and notifications.</summary>
     public static string StateText(JobRecord job) => job.State switch
     {
-        ActionState.Pending => job.Status ?? "Wartet",
-        ActionState.Running => job.Status ?? "Läuft …",
-        ActionState.Succeeded => job.InstalledVersion is { } version && job.Kind is ActionKind.Install or ActionKind.Update ? $"Erledigt · {version}" : job.Status ?? "Erledigt",
-        ActionState.Failed => job.Status is { } reason ? $"Fehlgeschlagen · {reason}" : "Fehlgeschlagen",
-        ActionState.Cancelled => "Abgebrochen",
+        ActionState.Pending => job.Status ?? T("Wartet", "Waiting"),
+        ActionState.Running => job.Status ?? T("Läuft …", "Running …"),
+        ActionState.Succeeded => job.InstalledVersion is { } version && job.Kind is ActionKind.Install or ActionKind.Update ? F("Erledigt · {0}", "Done · {0}", version) : job.Status ?? T("Erledigt", "Done"),
+        ActionState.Failed => job.Status is { } reason ? F("Fehlgeschlagen · {0}", "Failed · {0}", reason) : T("Fehlgeschlagen", "Failed"),
+        ActionState.Cancelled => T("Abgebrochen", "Canceled"),
         _ => "",
     };
 }

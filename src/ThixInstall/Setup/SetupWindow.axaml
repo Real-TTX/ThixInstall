@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="using:ThixInstall"
                     xmlns:controls="using:ThixInstall.Controls"
+                    xmlns:mat="using:MatDesktop"
                     x:Class="ThixInstall.Setup.SetupWindow"
                     Title="ThixInstall Setup" Width="600" Height="640" MinWidth="400" MinHeight="420"
                     WindowStartupLocation="CenterScreen">
@@ -24,10 +25,10 @@
       <DockPanel>
         <controls:ActionBar DockPanel.Dock="Right">
           <Button x:Name="PrimaryButton" Theme="{StaticResource PrimaryButton}" Click="OnPrimaryClick" IsDefault="True">
-            <controls:IconLabel x:Name="PrimaryLabel" Icon="{StaticResource Icon.Download}" Text="Installieren" />
+            <controls:IconLabel x:Name="PrimaryLabel" Icon="{StaticResource Icon.Download}" Text="{mat:T Installieren, Install}" />
           </Button>
           <Button x:Name="CancelButton" Click="OnCancelClick" IsCancel="True">
-            <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="Abbrechen" />
+            <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="{mat:T Abbrechen, Cancel}" />
           </Button>
         </controls:ActionBar>
         <TextBlock x:Name="VersionText" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
@@ -38,31 +39,31 @@
       <Grid Margin="28,22,28,20">
         <!-- Install / update -->
         <StackPanel x:Name="WelcomePage">
-          <TextBlock x:Name="WelcomeTitle" Text="Willkommen" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,10" />
+          <TextBlock x:Name="WelcomeTitle" Text="{mat:T Willkommen, Welcome}" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,10" />
           <TextBlock x:Name="WelcomeText" TextWrapping="Wrap" Margin="0,0,0,16" LineHeight="21"
-                     Text="ThixInstall installiert und aktualisiert Apps aus dem Katalog deiner ThixInstall.Cloud, still und für alle Benutzer. Es läuft im Infobereich der Taskleiste, ein Dienst erledigt die Arbeit im Hintergrund." />
+                     Text="{mat:T 'ThixInstall installiert und aktualisiert Apps aus dem Katalog deiner ThixInstall.Cloud, still und für alle Benutzer. Es läuft im Infobereich der Taskleiste, ein Dienst erledigt die Arbeit im Hintergrund.', 'ThixInstall installs and updates apps from the catalog of your ThixInstall.Cloud, silently and for all users. It runs in the notification area of the taskbar; a service does the work in the background.'}" />
           <Border x:Name="OptionsCard" Theme="{StaticResource Card}" Padding="18,2" Margin="0,0,0,14">
             <StackPanel>
-              <controls:SettingRow x:Name="AutostartRow" Title="Bei der Windows-Anmeldung starten" Description="Die App im Infobereich, für jeden Benutzer">
-                <ToggleSwitch x:Name="AutostartToggle" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="Bei der Windows-Anmeldung starten" />
+              <controls:SettingRow x:Name="AutostartRow" Title="{mat:T 'Bei der Windows-Anmeldung starten', 'Start at Windows sign-in'}" Description="{mat:T 'Die App im Infobereich, für jeden Benutzer', 'The app in the notification area, for every user'}">
+                <ToggleSwitch x:Name="AutostartToggle" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Bei der Windows-Anmeldung starten', 'Start at Windows sign-in'}" />
               </controls:SettingRow>
-              <controls:SettingRow x:Name="DesktopRow" Title="Verknüpfung auf dem Desktop" Description="Ein Startmenü-Eintrag wird immer angelegt">
-                <ToggleSwitch x:Name="DesktopToggle" OnContent="" OffContent="" AutomationProperties.Name="Verknüpfung auf dem Desktop" />
+              <controls:SettingRow x:Name="DesktopRow" Title="{mat:T 'Verknüpfung auf dem Desktop', 'Shortcut on the desktop'}" Description="{mat:T 'Ein Startmenü-Eintrag wird immer angelegt', 'A Start menu entry is always created'}">
+                <ToggleSwitch x:Name="DesktopToggle" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Verknüpfung auf dem Desktop', 'Shortcut on the desktop'}" />
               </controls:SettingRow>
-              <controls:SettingRow x:Name="AutoUpdateRow" Title="Updates automatisch installieren" Description="Neue Versionen von ThixInstall ohne Rückfrage" BorderThickness="0">
-                <ToggleSwitch x:Name="AutoUpdateToggle" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="Updates automatisch installieren" />
+              <controls:SettingRow x:Name="AutoUpdateRow" Title="{mat:T 'Updates automatisch installieren', 'Install updates automatically'}" Description="{mat:T 'Neue Versionen von ThixInstall ohne Rückfrage', 'New versions of ThixInstall without asking'}" BorderThickness="0">
+                <ToggleSwitch x:Name="AutoUpdateToggle" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Updates automatisch installieren', 'Install updates automatically'}" />
               </controls:SettingRow>
             </StackPanel>
           </Border>
           <Border x:Name="CloudCard" Theme="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
             <StackPanel>
-              <TextBlock Text="Mit ThixInstall.Cloud verbinden (optional)" FontWeight="SemiBold" Margin="0,0,0,4" />
+              <TextBlock Text="{mat:T 'Mit ThixInstall.Cloud verbinden (optional)', 'Connect to ThixInstall.Cloud (optional)'}" FontWeight="SemiBold" Margin="0,0,0,4" />
               <TextBlock Theme="{StaticResource MutedText}" Margin="0,0,0,12"
-                         Text="Mit dem Registrierungsschlüssel eines Profils meldet sich das Gerät gleich an und bekommt das Profil. Leer lassen: später unter Einstellungen › Cloud." />
-              <controls:FormField Label="Adresse der Cloud">
+                         Text="{mat:T 'Mit dem Registrierungsschlüssel eines Profils meldet sich das Gerät gleich an und bekommt das Profil. Leer lassen: später unter Einstellungen › Cloud.', 'With the enrollment key of a profile the device signs in right away and gets the profile. Leave it empty to do it later under Settings › Cloud.'}" />
+              <controls:FormField Label="{mat:T 'Adresse der Cloud', 'Address of the Cloud'}">
                 <TextBox x:Name="CloudBox" Watermark="https://install.example.com" />
               </controls:FormField>
-              <controls:FormField Label="Registrierungsschlüssel" Margin="0">
+              <controls:FormField Label="{mat:T Registrierungsschlüssel, 'Enrollment key'}" Margin="0">
                 <TextBox x:Name="KeyBox" />
               </controls:FormField>
             </StackPanel>
@@ -72,20 +73,20 @@
 
         <!-- Uninstall -->
         <StackPanel x:Name="ConfirmPage" IsVisible="False">
-          <TextBlock Text="ThixInstall entfernen" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,10" />
+          <TextBlock Text="{mat:T 'ThixInstall entfernen', 'Remove ThixInstall'}" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,10" />
           <TextBlock TextWrapping="Wrap" Margin="0,0,0,16" LineHeight="21"
-                     Text="Programm, Dienst, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Installierte Apps bleiben, das Gerät bleibt in der Cloud aufgeführt." />
+                     Text="{mat:T 'Programm, Dienst, Startmenü-Eintrag, Desktop-Verknüpfung und Autostart werden entfernt. Installierte Apps bleiben, das Gerät bleibt in der Cloud aufgeführt.', 'The program, the service, the Start menu entry, the desktop shortcut and autostart are removed. Installed apps stay, and the device stays listed in the Cloud.'}" />
           <Border Theme="{StaticResource Card}" Padding="18,2">
-            <controls:SettingRow Title="Auch die Cloud-Verbindung löschen" BorderThickness="0"
-                                 Description="Verbindung, Aufträge und Protokolle des Agenten. Ohne Haken bleiben sie für eine spätere Installation erhalten.">
-              <ToggleSwitch x:Name="DeleteDataToggle" OnContent="" OffContent="" AutomationProperties.Name="Auch die Cloud-Verbindung löschen" />
+            <controls:SettingRow Title="{mat:T 'Auch die Cloud-Verbindung löschen', 'Also delete the Cloud connection'}" BorderThickness="0"
+                                 Description="{mat:T 'Verbindung, Aufträge und Protokolle des Agenten. Ohne Haken bleiben sie für eine spätere Installation erhalten.', 'The agent’s connection, jobs and logs. Unchecked, they are kept for a later installation.'}">
+              <ToggleSwitch x:Name="DeleteDataToggle" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Auch die Cloud-Verbindung löschen', 'Also delete the Cloud connection'}" />
             </controls:SettingRow>
           </Border>
         </StackPanel>
 
         <!-- Work in progress -->
         <StackPanel x:Name="ProgressPage" IsVisible="False">
-          <TextBlock x:Name="ProgressTitle" Text="Installiere …" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,12" />
+          <TextBlock x:Name="ProgressTitle" Text="{mat:T 'Installiere …', 'Installing …'}" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,12" />
           <ProgressBar x:Name="Progress" Height="4" MinHeight="4" IsIndeterminate="True" Margin="0,0,0,16" />
           <ItemsControl x:Name="StepList">
             <ItemsControl.ItemTemplate>
@@ -102,11 +103,11 @@
 
         <!-- Done -->
         <StackPanel x:Name="FinishPage" IsVisible="False">
-          <TextBlock x:Name="FinishTitle" Text="ThixInstall ist bereit" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,12" />
+          <TextBlock x:Name="FinishTitle" Text="{mat:T 'ThixInstall ist bereit', 'ThixInstall is ready'}" Theme="{StaticResource SectionTitle}" FontSize="20" Margin="0,0,0,12" />
           <controls:InfoBar x:Name="ResultBar" />
           <Border x:Name="StartCard" Theme="{StaticResource Card}" Padding="18,2">
-            <controls:SettingRow Title="ThixInstall jetzt starten" BorderThickness="0">
-              <ToggleSwitch x:Name="StartToggle" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="ThixInstall jetzt starten" />
+            <controls:SettingRow Title="{mat:T 'ThixInstall jetzt starten', 'Start ThixInstall now'}" BorderThickness="0">
+              <ToggleSwitch x:Name="StartToggle" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'ThixInstall jetzt starten', 'Start ThixInstall now'}" />
             </controls:SettingRow>
           </Border>
         </StackPanel>

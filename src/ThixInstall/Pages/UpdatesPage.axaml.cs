@@ -45,7 +45,7 @@ public partial class UpdatesPage : UserControl, ISearchablePage
         }
     }
 
-    public string SearchHint => "Updates suchen";
+    public string SearchHint => T("Updates suchen", "Search updates");
 
     public void SetSearch(string text)
     {
@@ -102,27 +102,27 @@ public partial class UpdatesPage : UserControl, ISearchablePage
         Rows.ItemsSource = list;
         Summary.Text = _all.Count switch
         {
-            0 => "Neue Versionen der installierten Katalog-Apps erscheinen hier.",
-            1 => "1 App hat eine neuere Version.",
-            _ => $"{_all.Count} Apps haben eine neuere Version.",
+            0 => T("Neue Versionen der installierten Katalog-Apps erscheinen hier.", "New versions of the installed catalog apps appear here."),
+            1 => T("1 App hat eine neuere Version.", "1 app has a newer version."),
+            _ => F("{0} Apps haben eine neuere Version.", "{0} apps have a newer version.", _all.Count),
         };
         EmptyState.IsVisible = list.Count == 0;
-        EmptyText.Text = _all.Count == 0 ? "Alle Apps aus dem Katalog sind aktuell." : "Keine Update passt zur Suche.";
+        EmptyText.Text = _all.Count == 0 ? T("Alle Apps aus dem Katalog sind aktuell.", "All apps from the catalog are up to date.") : T("Keine Update passt zur Suche.", "No update matches the search.");
         Scroller.IsVisible = list.Count > 0;
         UpdateAllButton.IsEnabled = _all.Any(row => !row.IsBusy);
-        UpdateAllLabel.Text = _all.Count > 1 ? $"Alle {_all.Count} aktualisieren" : "Alle aktualisieren";
+        UpdateAllLabel.Text = _all.Count > 1 ? F("Alle {0} aktualisieren", "Update all {0}", _all.Count) : T("Alle aktualisieren", "Update all");
     }
 
     private async void OnUpdateOneClick(object? sender, RoutedEventArgs e)
     {
         if ((sender as Control)?.DataContext is AppTileViewModel row)
         {
-            await EnqueueAsync(new JobRequest(ActionKind.Update, PackageId: row.Id), $"„{row.Name}“ wird aktualisiert.");
+            await EnqueueAsync(new JobRequest(ActionKind.Update, PackageId: row.Id), F("„{0}“ wird aktualisiert.", "Updating “{0}”.", row.Name));
         }
     }
 
     private async void OnUpdateAllClick(object? sender, RoutedEventArgs e) =>
-        await EnqueueAsync(new JobRequest(ActionKind.UpdateAll), "Alle Updates sind eingeplant – den Fortschritt zeigt „Aufträge“.");
+        await EnqueueAsync(new JobRequest(ActionKind.UpdateAll), T("Alle Updates sind eingeplant – den Fortschritt zeigt „Aufträge“.", "All updates are scheduled – “Jobs” shows the progress."));
 
     private void OnCatalogClick(object? sender, RoutedEventArgs e) => App.Instance.MainWindow?.ShowCatalog();
 

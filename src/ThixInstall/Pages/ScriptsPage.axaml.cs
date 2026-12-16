@@ -12,7 +12,7 @@ namespace ThixInstall.Pages;
 /// <summary>Scripts of the catalog: run one on this device (it becomes a job).</summary>
 public partial class ScriptsPage : UserControl, ISearchablePage
 {
-    private const string AllCategories = "Alle Kategorien";
+    private static string AllCategories => T("Alle Kategorien", "All categories");
 
     private List<ScriptRowViewModel> _all = [];
     private string _search = "";
@@ -29,7 +29,7 @@ public partial class ScriptsPage : UserControl, ISearchablePage
         AttachedToVisualTree += (_, _) => _ = LoadAsync();
     }
 
-    public string SearchHint => "Skripte suchen";
+    public string SearchHint => T("Skripte suchen", "Search scripts");
 
     public void SetSearch(string text)
     {
@@ -78,11 +78,11 @@ public partial class ScriptsPage : UserControl, ISearchablePage
 
         var list = rows.ToList();
         Rows.ItemsSource = list;
-        Summary.Text = _all.Count == 0 ? "Skripte und Makros aus dem Katalog deiner Cloud." : $"{_all.Count} Skripte für {Core.Infrastructure.AppInfo.PlatformName}";
+        Summary.Text = _all.Count == 0 ? T("Skripte und Makros aus dem Katalog deiner Cloud.", "Scripts and macros from the catalog of your Cloud.") : F("{0} Skripte für {1}", "{0} scripts for {1}", _all.Count, Core.Infrastructure.AppInfo.PlatformName);
         EmptyState.IsVisible = list.Count == 0;
         Scroller.IsVisible = list.Count > 0;
         ToolbarRow.IsVisible = _all.Count > 0;
-        EmptyText.Text = _all.Count == 0 ? _message ?? "Der Katalog hat keine Skripte für dieses System." : "Kein Skript passt zu Suche und Filter.";
+        EmptyText.Text = _all.Count == 0 ? _message ?? T("Der Katalog hat keine Skripte für dieses System.", "The catalog has no scripts for this system.") : T("Kein Skript passt zu Suche und Filter.", "No script matches the search and filter.");
     }
 
     private async void OnRunClick(object? sender, RoutedEventArgs e)
@@ -92,9 +92,9 @@ public partial class ScriptsPage : UserControl, ISearchablePage
             return;
         }
 
-        var rights = row.Script.Context == ScriptContext.System ? "mit Administratorrechten" : "als angemeldeter Benutzer";
-        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), $"„{row.Name}“ ausführen?",
-                $"Das Skript läuft auf diesem Gerät {rights} ({row.ShellText}).{(row.HasDescription ? "\n\n" + row.Description : "")}", "Ausführen"))
+        var rights = row.Script.Context == ScriptContext.System ? T("mit Administratorrechten", "with administrator rights") : T("als angemeldeter Benutzer", "as the signed-in user");
+        if (!await ConfirmDialog.AskAsync(Ui.WindowOf(this), F("„{0}“ ausführen?", "Run “{0}”?", row.Name),
+                F("Das Skript läuft auf diesem Gerät {0} ({1}).", "The script runs on this device {0} ({1}).", rights, row.ShellText) + (row.HasDescription ? "\n\n" + row.Description : ""), T("Ausführen", "Run")))
         {
             return;
         }
@@ -102,7 +102,7 @@ public partial class ScriptsPage : UserControl, ISearchablePage
         try
         {
             var job = await AgentClient.EnqueueAsync(new JobRequest(ActionKind.RunScript, ScriptId: row.Id));
-            Message.Show($"„{row.Name}“ ist eingeplant.", InfoSeverity.Success);
+            Message.Show(F("„{0}“ ist eingeplant.", "“{0}” is scheduled.", row.Name), InfoSeverity.Success);
             await AgentMonitor.RefreshNowAsync();
             App.Instance.MainWindow?.ShowJobs(job.Id);
         }

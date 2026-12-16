@@ -13,7 +13,9 @@ internal static class ThixAppInstall
     public static string RefusedMessage(PackageDto package, string? output)
     {
         var message = (output ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault();
-        return $"Das Setup von {package.Name} hat die Installationsoptionen abgelehnt und nichts geändert" + (string.IsNullOrEmpty(message) ? "." : $": {message}");
+        return string.IsNullOrEmpty(message)
+            ? F("Das Setup von {0} hat die Installationsoptionen abgelehnt und nichts geändert.", "The setup of {0} refused the installation options and changed nothing.", package.Name)
+            : F("Das Setup von {0} hat die Installationsoptionen abgelehnt und nichts geändert: {1}", "The setup of {0} refused the installation options and changed nothing: {1}", package.Name, message);
     }
 
     /// <summary>

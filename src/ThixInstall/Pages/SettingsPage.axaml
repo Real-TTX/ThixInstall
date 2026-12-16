@@ -1,31 +1,32 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:ThixInstall.Controls"
+             xmlns:mat="using:MatDesktop"
              x:Class="ThixInstall.Pages.SettingsPage">
   <!-- Settings in tabs: Allgemein | Cloud | Updates | Erweitert. A switch applies at once (like macOS). -->
   <Border Background="{DynamicResource SurfaceBrush}">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="28,22,28,28" MaxWidth="820" HorizontalAlignment="Left">
-        <TextBlock Text="Einstellungen" Theme="{StaticResource PageTitle}" />
+        <TextBlock Text="{mat:T Einstellungen, Settings}" Theme="{StaticResource PageTitle}" />
         <TextBlock x:Name="PolicyNote" Theme="{StaticResource MutedText}" Margin="0,4,0,0" IsVisible="False"
-                   Text="Einige Einstellungen wurden von einem Administrator festgelegt." />
+                   Text="{mat:T 'Einige Einstellungen wurden von einem Administrator festgelegt.', 'Some settings were set by an administrator.'}" />
         <controls:InfoBar x:Name="PageMessage" Margin="0,14,0,0" />
 
         <TabControl x:Name="Tabs" Margin="0,12,0,0">
           <!-- ===== General ===== -->
-          <TabItem x:Name="GeneralTabItem" Header="Allgemein">
+          <TabItem x:Name="GeneralTabItem" Header="{mat:T Allgemein, General}">
             <StackPanel>
-              <controls:SettingRow Title="Bei der Anmeldung starten" Description="ThixInstall startet unsichtbar im Infobereich / in der Menüleiste.">
-                <ToggleSwitch x:Name="AutostartSwitch" OnContent="" OffContent="" AutomationProperties.Name="Bei der Anmeldung starten" />
+              <controls:SettingRow Title="{mat:T 'Bei der Anmeldung starten', 'Start at sign-in'}" Description="{mat:T 'ThixInstall startet unsichtbar im Infobereich / in der Menüleiste.', 'ThixInstall starts hidden in the notification area / menu bar.'}">
+                <ToggleSwitch x:Name="AutostartSwitch" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Bei der Anmeldung starten', 'Start at sign-in'}" />
               </controls:SettingRow>
-              <controls:SettingRow Title="Mitteilungen" Description="Eine Meldung, wenn ein Auftrag aus der Cloud fertig ist oder etwas fehlschlägt.">
-                <ToggleSwitch x:Name="NotificationsSwitch" OnContent="" OffContent="" AutomationProperties.Name="Mitteilungen" />
+              <controls:SettingRow Title="{mat:T Mitteilungen, Notifications}" Description="{mat:T 'Eine Meldung, wenn ein Auftrag aus der Cloud fertig ist oder etwas fehlschlägt.', 'A message when a job from the Cloud is done or something fails.'}">
+                <ToggleSwitch x:Name="NotificationsSwitch" OnContent="" OffContent="" AutomationProperties.Name="{mat:T Mitteilungen, Notifications}" />
               </controls:SettingRow>
-              <controls:SettingRow Title="Erscheinungsbild">
-                <ComboBox x:Name="ThemeChoice" MinWidth="170" AutomationProperties.Name="Erscheinungsbild">
-                  <ComboBoxItem Content="Wie das System" />
-                  <ComboBoxItem Content="Hell" />
-                  <ComboBoxItem Content="Dunkel" />
+              <controls:SettingRow Title="{mat:T Erscheinungsbild, Appearance}">
+                <ComboBox x:Name="ThemeChoice" MinWidth="170" AutomationProperties.Name="{mat:T Erscheinungsbild, Appearance}">
+                  <ComboBoxItem Content="{mat:T 'Wie das System', 'Like the system'}" />
+                  <ComboBoxItem Content="{mat:T Hell, Light}" />
+                  <ComboBoxItem Content="{mat:T Dunkel, Dark}" />
                 </ComboBox>
               </controls:SettingRow>
               <controls:LanguageRow x:Name="LanguageRow" RowBorderThickness="0" />
@@ -41,26 +42,26 @@
                   <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                     <TextBlock Text="Cloud" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                     <SelectableTextBlock Grid.Column="1" x:Name="ServerText" Margin="0,3" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="1" Text="Konto" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
+                    <TextBlock Grid.Row="1" Text="{mat:T Konto, Account}" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                     <TextBlock Grid.Row="1" Grid.Column="1" x:Name="AccountText" Margin="0,3" />
-                    <TextBlock Grid.Row="2" Text="Gerät" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
+                    <TextBlock Grid.Row="2" Text="{mat:T Gerät, Device}" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                     <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DeviceText" Margin="0,3" />
-                    <TextBlock Grid.Row="3" Text="Profil" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
+                    <TextBlock Grid.Row="3" Text="{mat:T Profil, Profile}" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                     <TextBlock Grid.Row="3" Grid.Column="1" x:Name="ProfileText" Margin="0,3" />
                     <TextBlock Grid.Row="4" Text="Status" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                     <TextBlock Grid.Row="4" Grid.Column="1" x:Name="StateText" Margin="0,3" TextWrapping="Wrap" />
                   </Grid>
                 </Border>
                 <controls:SettingRow Title="Sync" BorderThickness="0"
-                                     Description="An: das Gerät meldet seine installierten Apps und führt Aufträge aus, die in der Cloud gesendet werden (Installieren, Aktualisieren, Skripte, Profile). Aus: nur der Katalog.">
+                                     Description="{mat:T 'An: das Gerät meldet seine installierten Apps und führt Aufträge aus, die in der Cloud gesendet werden (Installieren, Aktualisieren, Skripte, Profile). Aus: nur der Katalog.', 'On: the device reports its installed apps and runs jobs sent from the Cloud (install, update, scripts, profiles). Off: only the catalog.'}">
                   <ToggleSwitch x:Name="SyncSwitch" OnContent="" OffContent="" AutomationProperties.Name="Sync" />
                 </controls:SettingRow>
                 <controls:ActionBar Margin="0,14,0,0">
                   <Button Click="OnOpenCloudClick">
-                    <controls:IconLabel Icon="{StaticResource Icon.External}" Text="Cloud im Browser öffnen" />
+                    <controls:IconLabel Icon="{StaticResource Icon.External}" Text="{mat:T 'Cloud im Browser öffnen', 'Open Cloud in the browser'}" />
                   </Button>
                   <Button x:Name="DisconnectButton" Theme="{StaticResource DangerButton}" Click="OnDisconnectClick" controls:ActionBar.Separated="True">
-                    <controls:IconLabel Icon="{StaticResource Icon.Logout}" Text="Verbindung trennen" />
+                    <controls:IconLabel Icon="{StaticResource Icon.Logout}" Text="{mat:T 'Verbindung trennen', Disconnect}" />
                   </Button>
                 </controls:ActionBar>
               </StackPanel>
@@ -68,42 +69,42 @@
               <!-- Not connected -->
               <StackPanel x:Name="ConnectPanel">
                 <TextBlock TextWrapping="Wrap" LineHeight="21" Margin="0,0,0,16"
-                           Text="Verbinde ThixInstall mit deiner ThixInstall.Cloud: dann installierst du Apps aus ihrem Katalog, siehst Updates und – mit Sync – kann die Cloud Aufträge an dieses Gerät senden." />
+                           Text="{mat:T 'Verbinde ThixInstall mit deiner ThixInstall.Cloud: dann installierst du Apps aus ihrem Katalog, siehst Updates und – mit Sync – kann die Cloud Aufträge an dieses Gerät senden.', 'Connect ThixInstall to your ThixInstall.Cloud: then you install apps from its catalog, see updates and – with Sync – the Cloud can send jobs to this device.'}" />
                 <TabControl x:Name="ConnectModeTabs" Padding="0,16,0,0">
-                  <TabItem Header="Mit Konto">
+                  <TabItem Header="{mat:T 'Mit Konto', 'With account'}">
                     <StackPanel>
-                      <controls:FormField Label="Adresse der Cloud" Field="ServerUrl" Hint="z. B. https://install.example.com">
+                      <controls:FormField Label="{mat:T 'Adresse der Cloud', 'Cloud address'}" Field="ServerUrl" Hint="{mat:T 'z. B. https://install.example.com', 'e.g. https://install.example.com'}">
                         <TextBox x:Name="ServerBox" Watermark="https://" />
                       </controls:FormField>
-                      <controls:FormField Label="Benutzername" Field="UserName">
+                      <controls:FormField Label="{mat:T Benutzername, 'User name'}" Field="UserName">
                         <TextBox x:Name="UserBox" />
                       </controls:FormField>
-                      <controls:FormField Label="Passwort" Field="Password" Hint="Nur für die Anmeldung: das Gerät bekommt ein eigenes Token.">
+                      <controls:FormField Label="{mat:T Passwort, Password}" Field="Password" Hint="{mat:T 'Nur für die Anmeldung: das Gerät bekommt ein eigenes Token.', 'Only for signing in: the device gets a token of its own.'}">
                         <TextBox x:Name="PasswordBox" PasswordChar="•" />
                       </controls:FormField>
                     </StackPanel>
                   </TabItem>
-                  <TabItem Header="Mit Registrierungsschlüssel">
+                  <TabItem Header="{mat:T 'Mit Registrierungsschlüssel', 'With enrollment key'}">
                     <StackPanel>
-                      <controls:FormField Label="Adresse der Cloud" Field="ServerUrl">
+                      <controls:FormField Label="{mat:T 'Adresse der Cloud', 'Cloud address'}" Field="ServerUrl">
                         <TextBox x:Name="KeyServerBox" Watermark="https://" />
                       </controls:FormField>
-                      <controls:FormField Label="Registrierungsschlüssel" Field="EnrollmentKey"
-                                          Hint="Aus dem Profil in der Cloud (Profile › Registrierung). Das Gerät bekommt dieses Profil.">
+                      <controls:FormField Label="{mat:T Registrierungsschlüssel, 'Enrollment key'}" Field="EnrollmentKey"
+                                          Hint="{mat:T 'Aus dem Profil in der Cloud (Profile › Registrierung). Das Gerät bekommt dieses Profil.', 'From the profile in the Cloud (Profile › Registrierung). The device gets this profile.'}">
                         <TextBox x:Name="KeyBox" />
                       </controls:FormField>
                     </StackPanel>
                   </TabItem>
                 </TabControl>
-                <controls:FormField Label="Gerätename" Field="DeviceName">
+                <controls:FormField Label="{mat:T Gerätename, 'Device name'}" Field="DeviceName">
                   <TextBox x:Name="DeviceNameBox" />
                 </controls:FormField>
-                <controls:SettingRow Title="Sync einschalten" Description="Die Cloud darf Aufträge an dieses Gerät senden." BorderThickness="0">
-                  <ToggleSwitch x:Name="ConnectSyncSwitch" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="Sync einschalten" />
+                <controls:SettingRow Title="{mat:T 'Sync einschalten', 'Turn on Sync'}" Description="{mat:T 'Die Cloud darf Aufträge an dieses Gerät senden.', 'The Cloud may send jobs to this device.'}" BorderThickness="0">
+                  <ToggleSwitch x:Name="ConnectSyncSwitch" IsChecked="True" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Sync einschalten', 'Turn on Sync'}" />
                 </controls:SettingRow>
                 <controls:ActionBar Margin="0,10,0,0">
                   <Button x:Name="ConnectButton" Theme="{StaticResource PrimaryButton}" Click="OnConnectClick" IsDefault="True">
-                    <controls:IconLabel x:Name="ConnectLabel" Icon="{StaticResource Icon.Login}" Text="Verbinden" />
+                    <controls:IconLabel x:Name="ConnectLabel" Icon="{StaticResource Icon.Login}" Text="{mat:T Verbinden, Connect}" />
                   </Button>
                 </controls:ActionBar>
               </StackPanel>
@@ -122,48 +123,48 @@
                   </StackPanel>
                   <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0" VerticalAlignment="Center">
                     <Button x:Name="CheckUpdateButton" Click="OnCheckUpdateClick">
-                      <controls:IconLabel Icon="{StaticResource Icon.Sync}" Text="Jetzt prüfen" />
+                      <controls:IconLabel Icon="{StaticResource Icon.Sync}" Text="{mat:T 'Jetzt prüfen', 'Check now'}" />
                     </Button>
                     <Button x:Name="InstallUpdateButton" Theme="{StaticResource PrimaryButton}" Click="OnInstallUpdateClick" IsVisible="False">
-                      <controls:IconLabel Icon="{StaticResource Icon.Download}" Text="Update installieren" />
+                      <controls:IconLabel Icon="{StaticResource Icon.Download}" Text="{mat:T 'Update installieren', 'Install update'}" />
                     </Button>
                   </StackPanel>
                 </Grid>
               </Border>
-              <controls:SettingRow Title="Nach Updates von ThixInstall suchen" Description="Beim Start und alle 6 Stunden, im eigenen Kanal (Release oder Nightly).">
-                <ToggleSwitch x:Name="CheckUpdatesSwitch" OnContent="" OffContent="" AutomationProperties.Name="Nach Updates suchen" />
+              <controls:SettingRow Title="{mat:T 'Nach Updates von ThixInstall suchen', 'Check for ThixInstall updates'}" Description="{mat:T 'Beim Start und alle 6 Stunden, im eigenen Kanal (Release oder Nightly).', 'At start and every 6 hours, in its own channel (Release or Nightly).'}">
+                <ToggleSwitch x:Name="CheckUpdatesSwitch" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Nach Updates suchen', 'Check for updates'}" />
               </controls:SettingRow>
-              <controls:SettingRow Title="Updates von ThixInstall automatisch installieren" Description="Full-Auto-Update: ohne Rückfrage, ThixInstall startet danach neu.">
-                <ToggleSwitch x:Name="AutoInstallSwitch" OnContent="" OffContent="" AutomationProperties.Name="Updates automatisch installieren" />
+              <controls:SettingRow Title="{mat:T 'Updates von ThixInstall automatisch installieren', 'Install ThixInstall updates automatically'}" Description="{mat:T 'Full-Auto-Update: ohne Rückfrage, ThixInstall startet danach neu.', 'Full auto-update: without asking, ThixInstall restarts afterwards.'}">
+                <ToggleSwitch x:Name="AutoInstallSwitch" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Updates automatisch installieren', 'Install updates automatically'}" />
               </controls:SettingRow>
-              <controls:SettingRow Title="Apps automatisch aktualisieren" BorderThickness="0"
-                                   Description="Einmal am Tag installiert ThixInstall neuere Versionen der Apps aus dem Katalog.">
-                <ToggleSwitch x:Name="AutoAppsSwitch" OnContent="" OffContent="" AutomationProperties.Name="Apps automatisch aktualisieren" />
+              <controls:SettingRow Title="{mat:T 'Apps automatisch aktualisieren', 'Update apps automatically'}" BorderThickness="0"
+                                   Description="{mat:T 'Einmal am Tag installiert ThixInstall neuere Versionen der Apps aus dem Katalog.', 'Once a day ThixInstall installs newer versions of the apps from the catalog.'}">
+                <ToggleSwitch x:Name="AutoAppsSwitch" OnContent="" OffContent="" AutomationProperties.Name="{mat:T 'Apps automatisch aktualisieren', 'Update apps automatically'}" />
               </controls:SettingRow>
             </StackPanel>
           </TabItem>
 
           <!-- ===== Advanced ===== -->
-          <TabItem x:Name="AdvancedTabItem" Header="Erweitert">
+          <TabItem x:Name="AdvancedTabItem" Header="{mat:T Erweitert, Advanced}">
             <StackPanel>
               <Border Theme="{StaticResource Card}" Padding="20,16" Margin="0,0,0,16">
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto">
                   <TextBlock Text="Agent" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                   <TextBlock Grid.Column="1" x:Name="AgentText" Margin="0,3" TextWrapping="Wrap" />
-                  <TextBlock Grid.Row="1" Text="Rechte" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
+                  <TextBlock Grid.Row="1" Text="{mat:T Rechte, Permissions}" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                   <TextBlock Grid.Row="1" Grid.Column="1" x:Name="RightsText" Margin="0,3" TextWrapping="Wrap" />
-                  <TextBlock Grid.Row="2" Text="Paketmanager" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
+                  <TextBlock Grid.Row="2" Text="{mat:T Paketmanager, 'Package managers'}" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                   <TextBlock Grid.Row="2" Grid.Column="1" x:Name="ManagersText" Margin="0,3" TextWrapping="Wrap" />
-                  <TextBlock Grid.Row="3" Text="Richtlinien" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
+                  <TextBlock Grid.Row="3" Text="{mat:T Richtlinien, Policies}" Theme="{StaticResource MutedText}" Margin="0,3,24,3" />
                   <TextBlock Grid.Row="3" Grid.Column="1" x:Name="PoliciesText" Margin="0,3" TextWrapping="Wrap" />
                 </Grid>
               </Border>
               <controls:ActionBar>
                 <Button Click="OnLogsClick">
-                  <controls:IconLabel Icon="{StaticResource Icon.Folder}" Text="Protokolle öffnen" />
+                  <controls:IconLabel Icon="{StaticResource Icon.Folder}" Text="{mat:T 'Protokolle öffnen', 'Open logs'}" />
                 </Button>
                 <Button Click="OnDataClick">
-                  <controls:IconLabel Icon="{StaticResource Icon.Folder}" Text="Datenordner öffnen" />
+                  <controls:IconLabel Icon="{StaticResource Icon.Folder}" Text="{mat:T 'Datenordner öffnen', 'Open data folder'}" />
                 </Button>
               </controls:ActionBar>
             </StackPanel>

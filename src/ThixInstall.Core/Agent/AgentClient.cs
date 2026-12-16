@@ -2,6 +2,7 @@ using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
 using ThixInstall.Core.Business;
+using ThixInstall.Core.Infrastructure;
 using ThixInstall.Core.Models;
 
 namespace ThixInstall.Core.Agent;
@@ -71,8 +72,8 @@ public static class AgentClient
     internal static async Task<object?> DispatchAsync(string method, JsonElement? payload, AgentCaller caller)
     {
         T Read<T>() => payload is { } element
-            ? element.Deserialize<T>(AgentProtocol.Json) ?? throw new BusinessException("Die Anfrage ist leer.")
-            : throw new BusinessException("Die Anfrage ist leer.");
+            ? element.Deserialize<T>(AgentProtocol.Json) ?? throw new BusinessException(CoreLanguage.T("Die Anfrage ist leer.", "The request is empty."))
+            : throw new BusinessException(CoreLanguage.T("Die Anfrage ist leer.", "The request is empty."));
 
         switch (method)
         {
@@ -110,7 +111,7 @@ public static class AgentClient
                 AgentHost.CompleteUserJob(complete.JobId, complete.Succeeded, complete.ExitCode, complete.Output);
                 return null;
             default:
-                throw new BusinessException($"Unbekannte Anfrage „{method}“.");
+                throw new BusinessException(F("Unbekannte Anfrage „{0}“.", "Unknown request “{0}”.", method));
         }
     }
 
@@ -145,7 +146,7 @@ public static class AgentClient
             }
             catch (Exception exception) when (exception is OperationCanceledException or TimeoutException or IOException or UnauthorizedAccessException)
             {
-                throw new BusinessException("Der ThixInstall-Dienst antwortet nicht. Läuft der Dienst „ThixInstall Agent“?");
+                throw new BusinessException(CoreLanguage.T("Der ThixInstall-Dienst antwortet nicht. Läuft der Dienst „ThixInstall Agent“?", "The ThixInstall service is not responding. Is the service “ThixInstall Agent” running?"));
             }
 
             var request = new AgentRequest(method, payload is null ? null : JsonSerializer.SerializeToElement(payload, payload.GetType(), AgentProtocol.Json), IsGerman ? "de" : "en");
@@ -153,11 +154,11 @@ public static class AgentClient
             var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
             await writer.WriteLineAsync(line);
             using var reader = new StreamReader(pipe, Encoding.UTF8, leaveOpen: true);
-            var answer = await reader.ReadLineAsync() ?? throw new BusinessException("Der ThixInstall-Dienst hat die Verbindung beendet.");
-            var response = JsonSerializer.Deserialize<AgentResponse>(answer, AgentProtocol.Json) ?? throw new BusinessException("Leere Antwort des Dienstes.");
+            var answer = await reader.ReadLineAsync() ?? throw new BusinessException(CoreLanguage.T("Der ThixInstall-Dienst hat die Verbindung beendet.", "The ThixInstall service closed the connection."));
+            var response = JsonSerializer.Deserialize<AgentResponse>(answer, AgentProtocol.Json) ?? throw new BusinessException(CoreLanguage.T("Leere Antwort des Dienstes.", "Empty answer from the service."));
             if (!response.Ok)
             {
-                throw new BusinessException(response.Error ?? "Der Dienst meldet einen Fehler.", response.Field);
+                throw new BusinessException(response.Error ?? CoreLanguage.T("Der Dienst meldet einen Fehler.", "The service reports an error."), response.Field);
             }
 
             return response.Payload is { } element && element.ValueKind != JsonValueKind.Null ? element.Deserialize<T>(AgentProtocol.Json)! : default!;

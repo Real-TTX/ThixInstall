@@ -30,10 +30,10 @@ internal static class Ui
     public static Window? WindowOf(Control control) => TopLevel.GetTopLevel(control) as Window;
 
     /// <summary>Ctrl on Windows, Cmd on macOS: the modifier of the app's own shortcuts.</summary>
-    public static KeyModifiersName CommandKey => OperatingSystem.IsMacOS() ? new("⌘", Avalonia.Input.KeyModifiers.Meta) : new("Strg", Avalonia.Input.KeyModifiers.Control);
+    public static KeyModifiersName CommandKey => OperatingSystem.IsMacOS() ? new("⌘", Avalonia.Input.KeyModifiers.Meta) : new(T("Strg", "Ctrl"), Avalonia.Input.KeyModifiers.Control);
 
     /// <summary>Pause / resume recording: Ctrl+Shift+P, on macOS ⌘⇧P.</summary>
-    public static string PauseShortcut => OperatingSystem.IsMacOS() ? "⌘⇧P" : "Strg+Umschalt+P";
+    public static string PauseShortcut => OperatingSystem.IsMacOS() ? "⌘⇧P" : T("Strg+Umschalt+P", "Ctrl+Shift+P");
 
     /// <summary>Opens a web address or a folder with the program the system uses for it (browser, Explorer, Finder).</summary>
     public static void OpenExternal(string pathOrUrl)
@@ -60,15 +60,15 @@ internal static class Ui
         var today = DateTime.Today;
         if (local.Date == today)
         {
-            return local.ToString("HH:mm");
+            return local.ToString(T("HH:mm", "t"));
         }
 
         if (local.Date == today.AddDays(-1))
         {
-            return $"Gestern, {local:HH:mm}";
+            return F("Gestern, {0:HH:mm}", "Yesterday, {0:t}", local);
         }
 
-        return local.Year == today.Year ? local.ToString("dd.MM., HH:mm") : local.ToString("dd.MM.yyyy");
+        return local.Year == today.Year ? (IsGerman ? local.ToString("dd.MM., HH:mm") : string.Format(Culture, "{0:M}, {0:t}", local)) : local.ToString(T("dd.MM.yyyy", "d"));
     }
 
     /// <summary>"Heute, 13:47" or "12.11.2026, 13:47".</summary>
@@ -77,10 +77,10 @@ internal static class Ui
         var local = value.ToLocalTime();
         if (local.Date == DateTime.Today)
         {
-            return $"Heute, {local:HH:mm}";
+            return F("Heute, {0:HH:mm}", "Today, {0:t}", local);
         }
 
-        return local.Date == DateTime.Today.AddDays(-1) ? $"Gestern, {local:HH:mm}" : local.ToString("dd.MM.yyyy, HH:mm");
+        return local.Date == DateTime.Today.AddDays(-1) ? F("Gestern, {0:HH:mm}", "Yesterday, {0:t}", local) : IsGerman ? local.ToString("dd.MM.yyyy, HH:mm") : string.Format(Culture, "{0:d}, {0:t}", local);
     }
 
     public static string FormatBytes(long bytes) => bytes switch
@@ -92,10 +92,10 @@ internal static class Ui
 
     public static string RetentionText(int days) => days switch
     {
-        0 => "Unbegrenzt",
-        1 => "1 Tag",
-        365 => "1 Jahr",
-        _ => $"{days} Tage",
+        0 => T("Unbegrenzt", "Unlimited"),
+        1 => T("1 Tag", "1 day"),
+        365 => T("1 Jahr", "1 year"),
+        _ => F("{0} Tage", "{0} days", days),
     };
 }
 

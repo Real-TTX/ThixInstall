@@ -29,17 +29,17 @@ public sealed class BundleStepViewModel(JobRecord step) : ObservableObject
 
     public string StatusText => _step.State switch
     {
-        ActionState.Pending => _step.Package?.LatestVersion is { } version ? $"Version {version}" : "Wartet",
+        ActionState.Pending => _step.Package?.LatestVersion is { } version ? $"Version {version}" : T("Wartet", "Waiting"),
         _ => AgentMonitor.StateText(_step),
     };
 
     public string ShortState => _step.State switch
     {
-        ActionState.Pending => "Wartet",
-        ActionState.Running => "Läuft",
-        ActionState.Succeeded => "Fertig",
-        ActionState.Failed => "Fehler",
-        _ => "Abgebrochen",
+        ActionState.Pending => T("Wartet", "Waiting"),
+        ActionState.Running => T("Läuft", "Running"),
+        ActionState.Succeeded => T("Fertig", "Done"),
+        ActionState.Failed => T("Fehler", "Failed"),
+        _ => T("Abgebrochen", "Canceled"),
     };
 
     public ChipTone StateTone => _step.State switch
@@ -107,9 +107,9 @@ public partial class BundleWindow : ThemedWindow
     public static void ShowElevationDeclined(Action done)
     {
         var window = new BundleWindow { _done = _ => done() };
-        window.BundleName.Text = "Keine Administratorrechte";
-        window.Message.Show("Ohne Administratorrechte kann ThixInstall die Apps nicht für diesen Computer installieren. Starte das Paket erneut und bestätige die Abfrage.", InfoSeverity.Warning);
-        window.Finish("Nichts installiert.");
+        window.BundleName.Text = T("Keine Administratorrechte", "No administrator rights");
+        window.Message.Show(T("Ohne Administratorrechte kann ThixInstall die Apps nicht für diesen Computer installieren. Starte das Paket erneut und bestätige die Abfrage.", "Without administrator rights ThixInstall cannot install the apps for this computer. Start the bundle again and confirm the prompt."), InfoSeverity.Warning);
+        window.Finish(T("Nichts installiert.", "Nothing installed."));
         window.Show();
     }
 
@@ -127,13 +127,20 @@ public partial class BundleWindow : ThemedWindow
         }
         catch (BusinessException exception)
         {
-            BundleName.Text = "Paket nicht verfügbar";
+            BundleName.Text = T("Paket nicht verfügbar", "Bundle not available");
             Message.Show(exception.Message, InfoSeverity.Error);
-            Finish("Nichts installiert.");
+            Finish(T("Nichts installiert.", "Nothing installed."));
             return;
         }
 
-        BundleName.Text = $"{bundle.Name} · {bundle.Packages.Count} Apps{(bundle.Scripts.Count > 0 ? $", {bundle.Scripts.Count} Skripte" : "")}";
+        var apps = bundle.Packages.Count == 1 ? T("1 App", "1 app") : F("{0} Apps", "{0} apps", bundle.Packages.Count);
+        var scripts = bundle.Scripts.Count switch
+        {
+            0 => "",
+            1 => T(", 1 Skript", ", 1 script"),
+            _ => F(", {0} Skripte", ", {0} scripts", bundle.Scripts.Count),
+        };
+        BundleName.Text = $"{bundle.Name} · {apps}{scripts}";
         foreach (var step in BundleService.PlanSteps(_ticket, bundle))
         {
             var row = new BundleStepViewModel(step);
@@ -151,13 +158,13 @@ public partial class BundleWindow : ThemedWindow
         Steps.ItemsSource = _steps;
         if (_steps.Count == 0)
         {
-            Message.Show("Dieses Paket ist leer.", InfoSeverity.Info);
-            Finish("Nichts zu tun.");
+            Message.Show(T("Dieses Paket ist leer.", "This bundle is empty."), InfoSeverity.Info);
+            Finish(T("Nichts zu tun.", "Nothing to do."));
             return;
         }
 
         _running = true;
-        SummaryText.Text = "Installiere … du kannst ThixInstall einfach arbeiten lassen.";
+        SummaryText.Text = T("Installiere … du kannst ThixInstall einfach arbeiten lassen.", "Installing … you can just let ThixInstall work.");
         var results = await BundleService.RunAsync(_ticket, bundle, _steps.Select(row => row.Step).ToList(), (index, update) => Ui.Post(() =>
         {
             _steps[index].Update(update);
@@ -170,14 +177,14 @@ public partial class BundleWindow : ThemedWindow
         _agentInstalled = bundle.IncludesAgent && results.LastOrDefault() is { Package: null, Script: null, State: ActionState.Succeeded };
         if (failed > 0)
         {
-            Message.Show($"{failed} von {results.Count} Schritten sind fehlgeschlagen. Details im Protokoll ({AppPaths.LogDirectory}).", InfoSeverity.Warning);
+            Message.Show(F("{0} von {1} Schritten sind fehlgeschlagen. Details im Protokoll ({2}).", "{0} of {1} steps failed. Details in the log ({2}).", failed, results.Count, AppPaths.LogDirectory), InfoSeverity.Warning);
         }
         else if (!_cancel.IsCancellationRequested)
         {
-            Message.Show(_agentInstalled ? "Alles installiert. ThixInstall ist jetzt mit deiner Cloud verbunden und hält die Apps aktuell." : "Alles installiert.", InfoSeverity.Success);
+            Message.Show(_agentInstalled ? T("Alles installiert. ThixInstall ist jetzt mit deiner Cloud verbunden und hält die Apps aktuell.", "Everything is installed. ThixInstall is now connected to your Cloud and keeps the apps up to date.") : T("Alles installiert.", "Everything is installed."), InfoSeverity.Success);
         }
 
-        Finish(_cancel.IsCancellationRequested ? $"Abgebrochen – {succeeded} von {results.Count} erledigt." : $"{succeeded} von {results.Count} erledigt.");
+        Finish(_cancel.IsCancellationRequested ? F("Abgebrochen – {0} von {1} erledigt.", "Canceled – {0} of {1} done.", succeeded, results.Count) : F("{0} von {1} erledigt.", "{0} of {1} done.", succeeded, results.Count));
     }
 
     private void UpdateTotal()
@@ -186,7 +193,7 @@ public partial class BundleWindow : ThemedWindow
         var running = _steps.FirstOrDefault(row => row.IsRunning);
         var part = running?.Step.Progress ?? 0;
         TotalProgress.Value = _steps.Count == 0 ? 0 : (finished + part * 0.8) * 100.0 / _steps.Count;
-        SummaryText.Text = running is null ? $"{finished} von {_steps.Count} erledigt" : $"{running.Title} · {finished + 1} von {_steps.Count}";
+        SummaryText.Text = running is null ? F("{0} von {1} erledigt", "{0} of {1} done", finished, _steps.Count) : F("{0} · {1} von {2}", "{0} · {1} of {2}", running.Title, finished + 1, _steps.Count);
     }
 
     private void Finish(string summary)
@@ -208,7 +215,7 @@ public partial class BundleWindow : ThemedWindow
 
         _cancel.Cancel();
         CancelButton.IsEnabled = false;
-        SummaryText.Text = "Breche ab … der laufende Schritt endet noch.";
+        SummaryText.Text = T("Breche ab … der laufende Schritt endet noch.", "Canceling … the running step still finishes.");
     }
 
     private void OnDoneClick(object? sender, RoutedEventArgs e) => Close();

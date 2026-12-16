@@ -96,11 +96,11 @@ public static class InstallService
     {
         if (!Elevation.IsElevated)
         {
-            throw new BusinessException("Für die Installation werden Administratorrechte benötigt.");
+            throw new BusinessException(T("Für die Installation werden Administratorrechte benötigt.", "The installation needs administrator rights."));
         }
 
         var isUpdate = IsInstalled;
-        log(isUpdate ? $"Aktualisiere ThixInstall in {ProgramFolder}" : $"Installiere ThixInstall nach {ProgramFolder}");
+        log(isUpdate ? F("Aktualisiere ThixInstall in {0}", "Updating ThixInstall in {0}", ProgramFolder) : F("Installiere ThixInstall nach {0}", "Installing ThixInstall to {0}", ProgramFolder));
         StopService(log);
         SignalRunningApps();
 
@@ -108,11 +108,11 @@ public static class InstallService
         if (!IsInstalledExecutable(sourceExecutable))
         {
             ReplaceExecutable(sourceExecutable);
-            log("Programmdatei kopiert");
+            log(T("Programmdatei kopiert", "Program file copied"));
         }
 
         CreateShortcut(StartMenuShortcut);
-        log("Startmenü-Eintrag angelegt");
+        log(T("Startmenü-Eintrag angelegt", "Start menu entry created"));
 
         // The agent's folder: machine-wide, only for SYSTEM and administrators (it holds the device token).
         AppPaths.IsMachineAgent = true;
@@ -125,7 +125,7 @@ public static class InstallService
         InstallerOptions.Apply(wanted, InstalledExecutable, log);
 
         WriteUninstallEntry();
-        log("Eintrag unter „Installierte Apps“ geschrieben");
+        log(T("Eintrag unter „Installierte Apps“ geschrieben", "Entry in “Installed apps” written"));
 
         RegisterService(log);
         if (startService)
@@ -133,7 +133,7 @@ public static class InstallService
             StartService(log);
         }
 
-        log(isUpdate ? "Update abgeschlossen" : "Installation abgeschlossen");
+        log(isUpdate ? T("Update abgeschlossen", "Update finished") : T("Installation abgeschlossen", "Installation finished"));
     }
 
     /// <summary>
@@ -145,39 +145,39 @@ public static class InstallService
     {
         if (!Elevation.IsElevated)
         {
-            throw new BusinessException("Für die Deinstallation werden Administratorrechte benötigt.");
+            throw new BusinessException(T("Für die Deinstallation werden Administratorrechte benötigt.", "The uninstallation needs administrator rights."));
         }
 
-        log("Entferne ThixInstall");
+        log(T("Entferne ThixInstall", "Removing ThixInstall"));
         StopService(log);
         RunSc($"delete {ServiceName}");
-        log("Dienst entfernt");
+        log(T("Dienst entfernt", "Service removed"));
         SignalRunningApps();
 
         AppPaths.IsMachineAgent = true;
         AutostartService.RemoveEntry();
-        log("Autostart entfernt");
+        log(T("Autostart entfernt", "Autostart removed"));
         DeleteFile(StartMenuShortcut);
         DeleteFile(DesktopShortcut);
-        log("Verknüpfungen entfernt");
+        log(T("Verknüpfungen entfernt", "Shortcuts removed"));
         Registry.LocalMachine.DeleteSubKeyTree(UninstallKeyPath, throwOnMissingSubKey: false);
-        log("Eintrag unter „Installierte Apps“ entfernt");
+        log(T("Eintrag unter „Installierte Apps“ entfernt", "Entry in “Installed apps” removed"));
 
         if (deleteData)
         {
             DeleteFolder(AppPaths.AgentDirectory);
-            log("Cloud-Verbindung, Aufträge und Protokolle gelöscht");
+            log(T("Cloud-Verbindung, Aufträge und Protokolle gelöscht", "Cloud connection, jobs and logs deleted"));
         }
 
         var runsFromProgramFolder = (Environment.ProcessPath ?? "").StartsWith(ProgramFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
         if (runsFromProgramFolder)
         {
-            log("Programmordner wird nach dem Schließen gelöscht");
+            log(T("Programmordner wird nach dem Schließen gelöscht", "The program folder is deleted after closing"));
             return true;
         }
 
         DeleteFolder(ProgramFolder);
-        log("Programmordner gelöscht");
+        log(T("Programmordner gelöscht", "Program folder deleted"));
         return false;
     }
 
@@ -273,12 +273,12 @@ public static class InstallService
             : RunSc($"create {ServiceName} binPath= \"{binaryPath}\" start= auto DisplayName= \"{ServiceDisplayName}\"");
         if (result != 0)
         {
-            throw new BusinessException($"Der Dienst konnte nicht eingerichtet werden (sc {result}).");
+            throw new BusinessException(F("Der Dienst konnte nicht eingerichtet werden (sc {0}).", "The service could not be set up (sc {0}).", result));
         }
 
         RunSc($"description {ServiceName} \"Installiert und aktualisiert Apps und führt Aufträge von ThixInstall.Cloud aus.\"");
         RunSc($"failure {ServiceName} reset= 86400 actions= restart/60000/restart/60000/restart/300000");
-        log(exists ? "Dienst „ThixInstall Agent“ aktualisiert" : "Dienst „ThixInstall Agent“ eingerichtet");
+        log(exists ? T("Dienst „ThixInstall Agent“ aktualisiert", "Service “ThixInstall Agent” updated") : T("Dienst „ThixInstall Agent“ eingerichtet", "Service “ThixInstall Agent” set up"));
     }
 
     private static void StartService(Action<string> log)
@@ -292,11 +292,11 @@ public static class InstallService
                 service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30));
             }
 
-            log("Dienst gestartet");
+            log(T("Dienst gestartet", "Service started"));
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.ServiceProcess.TimeoutException or System.ComponentModel.Win32Exception)
         {
-            log($"Der Dienst startet nicht: {exception.Message}");
+            log(F("Der Dienst startet nicht: {0}", "The service does not start: {0}", exception.Message));
             Log.Error("Service start failed", exception);
         }
     }
@@ -311,7 +311,7 @@ public static class InstallService
                 return;
             }
 
-            log("Halte den Dienst an");
+            log(T("Halte den Dienst an", "Stopping the service"));
             if (service.CanStop)
             {
                 service.Stop();
@@ -325,7 +325,7 @@ public static class InstallService
         }
         catch (System.ServiceProcess.TimeoutException)
         {
-            log("Der Dienst hält nicht an – er wird beendet");
+            log(T("Der Dienst hält nicht an – er wird beendet", "The service does not stop – ending it"));
             foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExecutableName)))
             {
                 using (process)

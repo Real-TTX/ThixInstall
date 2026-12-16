@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:ThixInstall.Controls"
+             xmlns:mat="using:MatDesktop"
              x:Class="ThixInstall.Pages.CatalogPage">
   <!--
     The catalog of the cloud: apps as tiles (grouped by category) or as a list. Toolbar above (category, filter, sort,
@@ -39,24 +40,24 @@
   <Border Background="{DynamicResource SurfaceBrush}">
     <DockPanel Margin="28,22,28,20">
       <StackPanel DockPanel.Dock="Top">
-        <TextBlock Text="Katalog" Theme="{StaticResource PageTitle}" />
+        <TextBlock Text="{mat:T Katalog, Catalog}" Theme="{StaticResource PageTitle}" />
         <TextBlock x:Name="Summary" Theme="{StaticResource MutedText}" Margin="0,4,0,14" />
         <controls:InfoBar x:Name="Message" />
         <controls:Toolbar x:Name="ToolbarRow">
-          <ComboBox x:Name="CategoryChoice" MinWidth="180" AutomationProperties.Name="Kategorie" />
+          <ComboBox x:Name="CategoryChoice" MinWidth="180" AutomationProperties.Name="{mat:T Kategorie, Category}" />
           <ComboBox x:Name="FilterChoice" MinWidth="180" SelectedIndex="0" AutomationProperties.Name="Filter">
-            <ComboBoxItem Content="Alle Apps" />
-            <ComboBoxItem Content="Installiert" />
-            <ComboBoxItem Content="Nicht installiert" />
-            <ComboBoxItem Content="Update verfügbar" />
+            <ComboBoxItem Content="{mat:T 'Alle Apps', 'All apps'}" />
+            <ComboBoxItem Content="{mat:T Installiert, Installed}" />
+            <ComboBoxItem Content="{mat:T 'Nicht installiert', 'Not installed'}" />
+            <ComboBoxItem Content="{mat:T 'Update verfügbar', 'Update available'}" />
           </ComboBox>
-          <ComboBox x:Name="SortChoice" MinWidth="170" SelectedIndex="0" AutomationProperties.Name="Sortierung">
-            <ComboBoxItem Content="Nach Kategorie" />
-            <ComboBoxItem Content="Nach Name" />
-            <ComboBoxItem Content="Nach Hersteller" />
+          <ComboBox x:Name="SortChoice" MinWidth="170" SelectedIndex="0" AutomationProperties.Name="{mat:T Sortierung, 'Sort order'}">
+            <ComboBoxItem Content="{mat:T 'Nach Kategorie', 'By category'}" />
+            <ComboBoxItem Content="{mat:T 'Nach Name', 'By name'}" />
+            <ComboBoxItem Content="{mat:T 'Nach Hersteller', 'By publisher'}" />
           </ComboBox>
           <Button x:Name="ViewToggle" Click="OnViewToggleClick">
-            <controls:IconLabel x:Name="ViewLabel" Icon="{StaticResource Icon.List}" Text="Liste" />
+            <controls:IconLabel x:Name="ViewLabel" Icon="{StaticResource Icon.List}" Text="{mat:T Liste, List}" />
           </Button>
         </controls:Toolbar>
       </StackPanel>
@@ -64,16 +65,16 @@
       <!-- Actions for the chosen apps: below the list, left, positive to negative, removing with a gap -->
       <controls:ActionBar DockPanel.Dock="Bottom" Margin="0,14,0,0">
         <Button x:Name="InstallButton" Theme="{StaticResource PrimaryButton}" Click="OnInstallClick">
-          <controls:IconLabel x:Name="InstallLabel" Icon="{StaticResource Icon.Download}" Text="Installieren" />
+          <controls:IconLabel x:Name="InstallLabel" Icon="{StaticResource Icon.Download}" Text="{mat:T Installieren, Install}" />
         </Button>
         <Button x:Name="UpdateButton" Click="OnUpdateClick">
-          <controls:IconLabel x:Name="UpdateLabel" Icon="{StaticResource Icon.Sync}" Text="Aktualisieren" />
+          <controls:IconLabel x:Name="UpdateLabel" Icon="{StaticResource Icon.Sync}" Text="{mat:T Aktualisieren, Update}" />
         </Button>
         <Button x:Name="ClearButton" Click="OnClearClick">
-          <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="Auswahl aufheben" />
+          <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="{mat:T 'Auswahl aufheben', 'Clear selection'}" />
         </Button>
         <Button x:Name="UninstallButton" Theme="{StaticResource DangerButton}" Click="OnUninstallClick" controls:ActionBar.Separated="True">
-          <controls:IconLabel x:Name="UninstallLabel" Icon="{StaticResource Icon.Delete}" Text="Deinstallieren" />
+          <controls:IconLabel x:Name="UninstallLabel" Icon="{StaticResource Icon.Delete}" Text="{mat:T Deinstallieren, Uninstall}" />
         </Button>
       </controls:ActionBar>
 
@@ -147,7 +148,7 @@
           <controls:IconView Data="{StaticResource Icon.Box}" Width="44" Height="44" Foreground="{DynamicResource TextFaintBrush}" HorizontalAlignment="Center" />
           <TextBlock x:Name="EmptyText" TextAlignment="Center" TextWrapping="Wrap" Theme="{StaticResource MutedText}" FontSize="14" />
           <Button x:Name="ConnectButton" HorizontalAlignment="Center" Theme="{StaticResource PrimaryButton}" Click="OnConnectClick" IsVisible="False">
-            <controls:IconLabel Icon="{StaticResource Icon.Cloud}" Text="Mit Cloud verbinden …" />
+            <controls:IconLabel Icon="{StaticResource Icon.Cloud}" Text="{mat:T 'Mit Cloud verbinden …', 'Connect to Cloud …'}" />
           </Button>
         </StackPanel>
       </Panel>

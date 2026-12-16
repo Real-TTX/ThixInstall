@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:ThixInstall.Controls"
+             xmlns:mat="using:MatDesktop"
              x:Class="ThixInstall.Pages.JobsPage">
   <!--
     The jobs of the agent: what runs, what waits, what was done (this device, the cloud, a profile, a bundle). The list at
@@ -23,21 +24,21 @@
   <Border Background="{DynamicResource SurfaceBrush}">
     <DockPanel Margin="28,22,28,20">
       <StackPanel DockPanel.Dock="Top">
-        <TextBlock Text="Aufträge" Theme="{StaticResource PageTitle}" />
+        <TextBlock Text="{mat:T Aufträge, Jobs}" Theme="{StaticResource PageTitle}" />
         <TextBlock x:Name="Summary" Theme="{StaticResource MutedText}" Margin="0,4,0,14" />
         <controls:InfoBar x:Name="Message" />
         <controls:Toolbar>
           <ComboBox x:Name="StateChoice" MinWidth="170" SelectedIndex="0" AutomationProperties.Name="Status">
-            <ComboBoxItem Content="Alle Aufträge" />
-            <ComboBoxItem Content="Offen" />
-            <ComboBoxItem Content="Fehlgeschlagen" />
-            <ComboBoxItem Content="Erledigt" />
+            <ComboBoxItem Content="{mat:T 'Alle Aufträge', 'All jobs'}" />
+            <ComboBoxItem Content="{mat:T Offen, Open}" />
+            <ComboBoxItem Content="{mat:T Fehlgeschlagen, Failed}" />
+            <ComboBoxItem Content="{mat:T Erledigt, Done}" />
           </ComboBox>
-          <ComboBox x:Name="OriginChoice" MinWidth="170" SelectedIndex="0" AutomationProperties.Name="Herkunft">
-            <ComboBoxItem Content="Alle Herkünfte" />
-            <ComboBoxItem Content="Dieses Gerät" />
-            <ComboBoxItem Content="Aus der Cloud" />
-            <ComboBoxItem Content="Profil" />
+          <ComboBox x:Name="OriginChoice" MinWidth="170" SelectedIndex="0" AutomationProperties.Name="{mat:T Herkunft, Origin}">
+            <ComboBoxItem Content="{mat:T 'Alle Herkünfte', 'All origins'}" />
+            <ComboBoxItem Content="{mat:T 'Dieses Gerät', 'This device'}" />
+            <ComboBoxItem Content="{mat:T 'Aus der Cloud', 'From the Cloud'}" />
+            <ComboBoxItem Content="{mat:T Profil, Profile}" />
           </ComboBox>
         </controls:Toolbar>
       </StackPanel>
@@ -71,7 +72,7 @@
           <StackPanel x:Name="EmptyState" IsVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="320">
             <controls:IconView Data="{StaticResource Icon.ListChecks}" Width="40" Height="40" Foreground="{DynamicResource TextFaintBrush}" HorizontalAlignment="Center" />
             <TextBlock x:Name="EmptyText" TextAlignment="Center" TextWrapping="Wrap" Theme="{StaticResource MutedText}" FontSize="14"
-                       Text="Noch keine Aufträge. Installiere eine App aus dem Katalog oder führe ein Skript aus." />
+                       Text="{mat:T 'Noch keine Aufträge. Installiere eine App aus dem Katalog oder führe ein Skript aus.', 'No jobs yet. Install an app from the catalog or run a script.'}" />
           </StackPanel>
         </Panel>
 
@@ -86,29 +87,29 @@
               <TextBlock x:Name="DetailStatus" Theme="{StaticResource MutedText}" />
               <ProgressBar x:Name="DetailProgress" Height="4" MinHeight="4" IsVisible="False" />
               <Grid x:Name="DetailFacts" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" Margin="0,4,0,8">
-                <TextBlock Text="Herkunft" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
+                <TextBlock Text="{mat:T Herkunft, Origin}" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
                 <TextBlock Grid.Column="1" x:Name="DetailOrigin" Margin="0,2" TextWrapping="Wrap" />
-                <TextBlock Grid.Row="1" Text="Erstellt" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
+                <TextBlock Grid.Row="1" Text="{mat:T Erstellt, Created}" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
                 <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DetailCreated" Margin="0,2" />
-                <TextBlock Grid.Row="2" Text="Dauer" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
+                <TextBlock Grid.Row="2" Text="{mat:T Dauer, Duration}" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
                 <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DetailDuration" Margin="0,2" />
-                <TextBlock Grid.Row="3" Text="Exitcode" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
+                <TextBlock Grid.Row="3" Text="{mat:T Exitcode, 'Exit code'}" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
                 <TextBlock Grid.Row="3" Grid.Column="1" x:Name="DetailExit" Margin="0,2" />
                 <TextBlock Grid.Row="4" Text="Version" Theme="{StaticResource MutedText}" Margin="0,2,22,2" />
                 <TextBlock Grid.Row="4" Grid.Column="1" x:Name="DetailVersion" Margin="0,2" />
               </Grid>
-              <TextBlock Text="Ausgabe" FontWeight="SemiBold" FontSize="13" />
+              <TextBlock Text="{mat:T Ausgabe, Output}" FontWeight="SemiBold" FontSize="13" />
             </StackPanel>
 
             <controls:ActionBar DockPanel.Dock="Bottom" Margin="0,14,0,0">
               <Button x:Name="RetryButton" Click="OnRetryClick">
-                <controls:IconLabel Icon="{StaticResource Icon.Sync}" Text="Erneut ausführen" />
+                <controls:IconLabel Icon="{StaticResource Icon.Sync}" Text="{mat:T 'Erneut ausführen', 'Run again'}" />
               </Button>
               <Button x:Name="CopyButton" Click="OnCopyClick">
-                <controls:IconLabel Icon="{StaticResource Icon.Copy}" Text="Ausgabe kopieren" />
+                <controls:IconLabel Icon="{StaticResource Icon.Copy}" Text="{mat:T 'Ausgabe kopieren', 'Copy output'}" />
               </Button>
               <Button x:Name="CancelButton" Theme="{StaticResource DangerButton}" Click="OnCancelClick" controls:ActionBar.Separated="True">
-                <controls:IconLabel Icon="{StaticResource Icon.Stop}" Text="Abbrechen" />
+                <controls:IconLabel Icon="{StaticResource Icon.Stop}" Text="{mat:T Abbrechen, Cancel}" />
               </Button>
             </controls:ActionBar>
 

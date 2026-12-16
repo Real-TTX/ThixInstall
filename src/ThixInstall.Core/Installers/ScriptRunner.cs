@@ -17,7 +17,7 @@ internal static class ScriptRunner
     {
         if (script.Os != AppInfo.Os)
         {
-            return JobOutcome.Fail(context, $"Dieses Skript ist für {(script.Os == TargetOs.MacOS ? "macOS" : "Windows")}.");
+            return JobOutcome.Fail(context, F("Dieses Skript ist für {0}.", "This script is for {0}.", script.Os == TargetOs.MacOS ? "macOS" : "Windows"));
         }
 
         var timeout = TimeSpan.FromSeconds(script.TimeoutSeconds > 0 ? script.TimeoutSeconds : 30 * 60);
@@ -26,12 +26,12 @@ internal static class ScriptRunner
         try
         {
             WriteScript(file, script);
-            context.Step($"Führe „{script.Name}“ aus ({ShellName(script.Shell)}, {(script.Context == ScriptContext.User ? "Benutzer" : "System")})");
-            context.Report($"Führe „{script.Name}“ aus …");
+            context.Step(F("Führe „{0}“ aus ({1}, {2})", "Running “{0}” ({1}, {2})", script.Name, ShellName(script.Shell), script.Context == ScriptContext.User ? T("Benutzer", "User") : T("System", "System")));
+            context.Report(F("Führe „{0}“ aus …", "Running “{0}” …", script.Name));
             var result = await StartAsync(script, file, timeout, context);
             if (result.Cancelled)
             {
-                return new JobOutcome(false, null, context.Combine(result.Output), "Abgebrochen.", Cancelled: true);
+                return new JobOutcome(false, null, context.Combine(result.Output), T("Abgebrochen.", "Canceled."), Cancelled: true);
             }
 
             if (result.Succeeded())
@@ -39,7 +39,9 @@ internal static class ScriptRunner
                 return new JobOutcome(true, 0, context.Combine(result.Output));
             }
 
-            var reason = result.TimedOut ? "Zeitüberschreitung." : result.ExitCode is { } code ? $"Das Skript endete mit Code {code}." : "Das Skript konnte nicht gestartet werden.";
+            var reason = result.TimedOut ? T("Zeitüberschreitung.", "Timeout.")
+                : result.ExitCode is { } code ? F("Das Skript endete mit Code {0}.", "The script ended with code {0}.", code)
+                : T("Das Skript konnte nicht gestartet werden.", "The script could not be started.");
             return new JobOutcome(false, result.ExitCode, context.Combine(result.Output), reason);
         }
         finally
@@ -92,7 +94,7 @@ internal static class ScriptRunner
     public static string ShellName(ScriptShell shell) => shell switch
     {
         ScriptShell.PowerShell => "PowerShell",
-        ScriptShell.Cmd => "Eingabeaufforderung",
+        ScriptShell.Cmd => T("Eingabeaufforderung", "Command Prompt"),
         ScriptShell.Zsh => "zsh",
         _ => "bash",
     };

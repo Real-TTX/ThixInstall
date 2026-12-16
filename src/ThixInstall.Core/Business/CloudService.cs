@@ -23,7 +23,7 @@ public static class CloudService
     private static Task? _loop;
     private static string? _token;
     private static CloudState _state;
-    private static string _message = "Nicht verbunden";
+    private static string? _message;
     private static DateTimeOffset? _lastSync;
     private static DateTimeOffset _lastCatalog = DateTimeOffset.MinValue;
 
@@ -49,7 +49,7 @@ public static class CloudService
         {
             lock (Gate)
             {
-                return Connection.IsConnected ? _message : "Nicht verbunden";
+                return Connection.IsConnected ? _message ?? T("Nicht verbunden", "Not connected") : T("Nicht verbunden", "Not connected");
             }
         }
     }
@@ -90,7 +90,7 @@ public static class CloudService
             _loopStop = new CancellationTokenSource();
             var stop = _loopStop.Token;
             _state = CloudState.Connecting;
-            _message = "Verbinde …";
+            _message = T("Verbinde …", "Connecting …");
             _loop = Task.Run(() => LoopAsync(stop));
         }
 
@@ -135,12 +135,12 @@ public static class CloudService
         {
             if (string.IsNullOrWhiteSpace(request.UserName))
             {
-                throw new BusinessException("Bitte den Benutzernamen angeben.", "UserName");
+                throw new BusinessException(T("Bitte den Benutzernamen angeben.", "Please enter the user name."), "UserName");
             }
 
             if (string.IsNullOrEmpty(request.Password))
             {
-                throw new BusinessException("Bitte das Passwort angeben.", "Password");
+                throw new BusinessException(T("Bitte das Passwort angeben.", "Please enter the password."), "Password");
             }
         }
 
@@ -166,11 +166,11 @@ public static class CloudService
         }
         catch (HttpRequestException exception)
         {
-            throw new BusinessException($"Die Cloud ist nicht erreichbar: {exception.Message}", "ServerUrl");
+            throw new BusinessException(F("Die Cloud ist nicht erreichbar: {0}", "The Cloud cannot be reached: {0}", exception.Message), "ServerUrl");
         }
         catch (TaskCanceledException)
         {
-            throw new BusinessException("Die Cloud antwortet nicht.", "ServerUrl");
+            throw new BusinessException(T("Die Cloud antwortet nicht.", "The Cloud is not responding."), "ServerUrl");
         }
 
         Stop();
@@ -234,7 +234,7 @@ public static class CloudService
         {
             _token = null;
             _state = CloudState.Disconnected;
-            _message = "Nicht verbunden";
+            _message = null;
         }
 
         Log.Info("Disconnected from the cloud");
@@ -396,7 +396,7 @@ public static class CloudService
                     await ReportInventoryAsync(stop);
                 }
 
-                SetState(CloudState.Online, settings.SyncEnabled ? "Verbunden · Sync an" : "Verbunden · Sync aus");
+                SetState(CloudState.Online, settings.SyncEnabled ? T("Verbunden · Sync an", "Connected · Sync on") : T("Verbunden · Sync aus", "Connected · Sync off"));
                 delay = TimeSpan.FromSeconds(30);
 
                 if (!settings.SyncEnabled)
@@ -420,12 +420,12 @@ public static class CloudService
             catch (CloudException exception) when (exception.IsUnauthorized)
             {
                 Log.Warning("The cloud refused the device token: signed out");
-                SetState(CloudState.SignedOut, "Von der Cloud abgemeldet – das Gerät wurde dort entfernt. Bitte neu verbinden.");
+                SetState(CloudState.SignedOut, T("Von der Cloud abgemeldet – das Gerät wurde dort entfernt. Bitte neu verbinden.", "Signed out of the Cloud – the device was removed there. Please connect again."));
                 await WaitAsync(TimeSpan.FromMinutes(10), stop);
             }
             catch (Exception exception) when (exception is CloudException or HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
             {
-                SetState(CloudState.Offline, $"Cloud nicht erreichbar ({exception.Message})");
+                SetState(CloudState.Offline, F("Cloud nicht erreichbar ({0})", "Cloud cannot be reached ({0})", exception.Message));
                 await WaitAsync(delay, stop);
                 delay = TimeSpan.FromSeconds(Math.Min(delay.TotalSeconds * 2, 300));
             }
@@ -494,13 +494,13 @@ public static class CloudService
     {
         if (string.IsNullOrWhiteSpace(url))
         {
-            throw new BusinessException("Bitte die Adresse der ThixInstall.Cloud angeben.", "ServerUrl");
+            throw new BusinessException(T("Bitte die Adresse der ThixInstall.Cloud angeben.", "Please enter the address of the ThixInstall.Cloud."), "ServerUrl");
         }
 
         var normalized = CloudClient.NormalizeUrl(url);
         if (!Uri.TryCreate(normalized, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp) || uri.Host.Length == 0)
         {
-            throw new BusinessException("Das ist keine gültige Adresse (z. B. https://install.example.com).", "ServerUrl");
+            throw new BusinessException(T("Das ist keine gültige Adresse (z. B. https://install.example.com).", "That is not a valid address (e.g. https://install.example.com)."), "ServerUrl");
         }
 
         return normalized;

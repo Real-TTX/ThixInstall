@@ -136,7 +136,7 @@ public static class JobService
                 return job;
             }
 
-            Queue.Add(job with { State = ActionState.Pending, Status = "Wartet …" });
+            Queue.Add(job with { State = ActionState.Pending, Status = T("Wartet …", "Waiting …") });
         }
 
         Signal.Release();
@@ -178,7 +178,7 @@ public static class JobService
             return false;
         }
 
-        _ = CompleteAsync(removed with { State = ActionState.Cancelled, Status = null, FinishedAt = DateTimeOffset.Now, Output = "Abgebrochen, bevor er begann." }, null);
+        _ = CompleteAsync(removed with { State = ActionState.Cancelled, Status = null, FinishedAt = DateTimeOffset.Now, Output = T("Abgebrochen, bevor er begann.", "Canceled before it started.") }, null);
         return true;
     }
 
@@ -195,7 +195,7 @@ public static class JobService
             }
 
             WaitingForUser.Remove(job);
-            job = job with { State = ActionState.Running, StartedAt = DateTimeOffset.Now, Status = "Läuft beim angemeldeten Benutzer …" };
+            job = job with { State = ActionState.Running, StartedAt = DateTimeOffset.Now, Status = T("Läuft beim angemeldeten Benutzer …", "Running as the signed-in user …") };
             WaitingForUser.Add(job);
         }
 
@@ -249,7 +249,7 @@ public static class JobService
     {
         if (!job.RunsAsUser)
         {
-            throw new BusinessException("Dieser Auftrag läuft nicht beim Benutzer.");
+            throw new BusinessException(T("Dieser Auftrag läuft nicht beim Benutzer.", "This job does not run as the user."));
         }
 
         var context = new JobContext(job.CloudUrl, null, (_, _) => { }, cancellationToken);
@@ -279,7 +279,7 @@ public static class JobService
         {
             // called under the lock or before the worker starts
             return _history ??= (JsonFile.Read<List<JobRecord>>(AppPaths.JobsFile) ?? [])
-                .Select(job => job.IsFinished ? job : job with { State = ActionState.Cancelled, Status = null, Output = "Beim Beenden von ThixInstall unterbrochen." })
+                .Select(job => job.IsFinished ? job : job with { State = ActionState.Cancelled, Status = null, Output = T("Beim Beenden von ThixInstall unterbrochen.", "Interrupted when ThixInstall quit.") })
                 .ToList();
         }
     }
@@ -316,7 +316,7 @@ public static class JobService
         // A script for the user, and the agent is the Windows service: the app in the user's session runs it.
         if (job.RunsAsUser && AppPaths.IsMachineAgent)
         {
-            var waiting = job with { Status = "Wartet auf den angemeldeten Benutzer (ThixInstall-App)" };
+            var waiting = job with { Status = T("Wartet auf den angemeldeten Benutzer (ThixInstall-App)", "Waiting for the signed-in user (ThixInstall app)") };
             lock (Gate)
             {
                 WaitingForUser.Add(waiting);
@@ -328,7 +328,7 @@ public static class JobService
         }
 
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        var running = job with { State = ActionState.Running, StartedAt = DateTimeOffset.Now, Status = "Startet …" };
+        var running = job with { State = ActionState.Running, StartedAt = DateTimeOffset.Now, Status = T("Startet …", "Starting …") };
         lock (Gate)
         {
             _current = running;
@@ -344,7 +344,7 @@ public static class JobService
                 _currentCancel = null;
             }
 
-            await CompleteAsync(running with { State = ActionState.Cancelled, FinishedAt = DateTimeOffset.Now, Status = null, Output = "In der Cloud abgebrochen." }, null, reportToCloud: false);
+            await CompleteAsync(running with { State = ActionState.Cancelled, FinishedAt = DateTimeOffset.Now, Status = null, Output = T("In der Cloud abgebrochen.", "Canceled in the Cloud.") }, null, reportToCloud: false);
             return;
         }
 
@@ -374,7 +374,7 @@ public static class JobService
                 State = cancel.IsCancellationRequested ? ActionState.Cancelled : ActionState.Failed,
                 FinishedAt = DateTimeOffset.Now,
                 Status = null,
-                Output = exception is BusinessException or CloudException ? exception.Message : $"Unerwarteter Fehler: {exception.Message}",
+                Output = exception is BusinessException or CloudException ? exception.Message : F("Unerwarteter Fehler: {0}", "Unexpected error: {0}", exception.Message),
             };
         }
 
@@ -407,7 +407,7 @@ public static class JobService
             case ActionKind.Install:
             case ActionKind.Update:
             {
-                var package = job.Package ?? throw new BusinessException("Zu diesem Auftrag fehlt die App.");
+                var package = job.Package ?? throw new BusinessException(T("Zu diesem Auftrag fehlt die App.", "The app of this job is missing."));
                 return OperatingSystem.IsWindows()
                     ? await WindowsInstaller.InstallAsync(package, job.Kind == ActionKind.Update, context)
                     : await MacInstaller.InstallAsync(package, job.Kind == ActionKind.Update, context);
@@ -415,7 +415,7 @@ public static class JobService
 
             case ActionKind.Uninstall:
             {
-                var package = job.Package ?? throw new BusinessException("Zu diesem Auftrag fehlt die App.");
+                var package = job.Package ?? throw new BusinessException(T("Zu diesem Auftrag fehlt die App.", "The app of this job is missing."));
                 await Task.Run(InventoryService.Refresh, context.Cancellation);
                 var installed = InventoryService.FindInstalled(package);
                 return OperatingSystem.IsWindows()
@@ -425,7 +425,7 @@ public static class JobService
 
             case ActionKind.RunScript:
             {
-                var script = job.Script ?? throw new BusinessException("Zu diesem Auftrag fehlt das Skript.");
+                var script = job.Script ?? throw new BusinessException(T("Zu diesem Auftrag fehlt das Skript.", "The script of this job is missing."));
                 AccessPolicy.EnsureScriptsAllowed();
                 return await ScriptRunner.RunAsync(script, context);
             }
@@ -439,18 +439,18 @@ public static class JobService
                     Enqueue(NewJob(ActionKind.Update, job.Origin, package: package, requestedBy: job.RequestedBy));
                 }
 
-                context.Step(updates.Count == 0 ? "Alle Apps sind aktuell." : $"{updates.Count} Updates eingeplant: {string.Join(", ", updates.Select(package => package.Name))}");
+                context.Step(updates.Count == 0 ? T("Alle Apps sind aktuell.", "All apps are up to date.") : F("{0} Updates eingeplant: {1}", updates.Count == 1 ? "{0} update scheduled: {1}" : "{0} updates scheduled: {1}", updates.Count, string.Join(", ", updates.Select(package => package.Name))));
                 return new JobOutcome(true, 0, context.Combine(null));
             }
 
             case ActionKind.Refresh:
                 await Task.Run(InventoryService.Refresh, context.Cancellation);
                 await CloudService.ReportInventoryAsync(context.Cancellation);
-                context.Step($"{InventoryService.Entries.Count} installierte Programme gemeldet");
+                context.Step(F("{0} installierte Programme gemeldet", InventoryService.Entries.Count == 1 ? "{0} installed program reported" : "{0} installed programs reported", InventoryService.Entries.Count));
                 return new JobOutcome(true, 0, context.Combine(null));
 
             default:
-                return JobOutcome.Fail(context, "Diese Art von Auftrag kennt ThixInstall nicht.");
+                return JobOutcome.Fail(context, T("Diese Art von Auftrag kennt ThixInstall nicht.", "ThixInstall does not know this kind of job."));
         }
     }
 
@@ -544,13 +544,13 @@ public static class JobService
 
     public static string TitleFor(ActionKind kind, string? name) => kind switch
     {
-        ActionKind.Install => $"{name} installieren",
-        ActionKind.Update => $"{name} aktualisieren",
-        ActionKind.Uninstall => $"{name} deinstallieren",
-        ActionKind.RunScript => $"„{name}“ ausführen",
-        ActionKind.UpdateAll => "Alle Apps aktualisieren",
-        ActionKind.Refresh => "Inventar melden",
-        _ => name ?? "Auftrag",
+        ActionKind.Install => F("{0} installieren", "Install {0}", name),
+        ActionKind.Update => F("{0} aktualisieren", "Update {0}", name),
+        ActionKind.Uninstall => F("{0} deinstallieren", "Uninstall {0}", name),
+        ActionKind.RunScript => F("„{0}“ ausführen", "Run “{0}”", name),
+        ActionKind.UpdateAll => T("Alle Apps aktualisieren", "Update all apps"),
+        ActionKind.Refresh => T("Inventar melden", "Report inventory"),
+        _ => name ?? T("Auftrag", "Job"),
     };
 
     /// <summary>Tests start with an empty queue and history.</summary>
