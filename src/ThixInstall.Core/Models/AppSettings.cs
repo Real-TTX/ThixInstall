@@ -15,6 +15,9 @@ public sealed record AppSettings
 {
     public ThemeChoice Theme { get; init; } = ThemeChoice.System;
 
+    /// <summary>The language of the program: "de", "en" or null for the language of the system (MatDesktop.MatLanguage); takes effect at the next start.</summary>
+    public string? Language { get; init; }
+
     /// <summary>Tray messages when a job ends or updates are found.</summary>
     public bool ShowNotifications { get; init; } = true;
 

@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using MatDesktop;
 using ThixInstall.Core.Agent;
 using ThixInstall.Core.Business;
 using ThixInstall.Core.Infrastructure;
@@ -60,7 +61,27 @@ public partial class App : Application
     /// <summary>The main window is on the screen (not only in the tray).</summary>
     public bool IsMainWindowShown => _mainWindow is { IsVisible: true };
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        // the language first (DESK-08): every window, the tray and the setup are built in it; the agent in this process speaks it too
+        ApplyLanguage(LanguageForTests ?? SettingsService.Get().Language);
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    /// <summary>The language of the tests (they pin German, or play an English system): taken before the settings.</summary>
+    internal static string? LanguageForTests { get; set; }
+
+    /// <summary>Sets the language of the process (null = the system); at the start and in the tests.</summary>
+    public static string ApplyLanguage(string? setting) => MatLanguage.Apply(setting);
+
+    /// <summary>"Jetzt neu starten" of the setting Language: a new process waits for this one, which ends as "Beenden" does.</summary>
+    public void Restart()
+    {
+        if (MatRestart.Start())
+        {
+            ExitApplication();
+        }
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {

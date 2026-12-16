@@ -70,6 +70,9 @@ internal static class AgentPipeServer
                     return;
                 }
 
+                // the messages of this request in the language of the app (an older app sends none: the service's own)
+                CoreLanguage.UseForRequest(request.Language);
+
                 var result = await AgentClient.DispatchAsync(request.Method, request.Payload, caller);
                 response = new AgentResponse(true, result is null ? null : JsonSerializer.SerializeToElement(result, result.GetType(), AgentProtocol.Json));
             }

@@ -148,7 +148,7 @@ public static class AgentClient
                 throw new BusinessException("Der ThixInstall-Dienst antwortet nicht. Läuft der Dienst „ThixInstall Agent“?");
             }
 
-            var request = new AgentRequest(method, payload is null ? null : JsonSerializer.SerializeToElement(payload, payload.GetType(), AgentProtocol.Json));
+            var request = new AgentRequest(method, payload is null ? null : JsonSerializer.SerializeToElement(payload, payload.GetType(), AgentProtocol.Json), IsGerman ? "de" : "en");
             var line = JsonSerializer.Serialize(request, AgentProtocol.Json).Replace("\n", "", StringComparison.Ordinal).Replace("\r", "", StringComparison.Ordinal);
             var writer = new StreamWriter(pipe, new UTF8Encoding(false), leaveOpen: true) { AutoFlush = true };
             await writer.WriteLineAsync(line);

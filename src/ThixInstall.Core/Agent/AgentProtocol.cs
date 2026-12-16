@@ -30,7 +30,8 @@ internal static class AgentProtocol
     public static readonly JsonSerializerOptions Json = Shared.ApiContract.Json;
 }
 
-internal sealed record AgentRequest(string Method, JsonElement? Payload);
+/// <summary>A request of the app; <paramref name="Language"/> ("de"/"en") is the language of the app, so the service answers in it (an older app sends none: the service's own).</summary>
+internal sealed record AgentRequest(string Method, JsonElement? Payload, string? Language = null);
 
 internal sealed record AgentResponse(bool Ok, JsonElement? Payload, string? Error = null, string? Field = null);
 

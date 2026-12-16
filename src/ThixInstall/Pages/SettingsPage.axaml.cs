@@ -28,6 +28,8 @@ public partial class SettingsPage : UserControl
         DeviceNameBox.Text = AppInfo.MachineName;
 
         ThemeChoice.SelectionChanged += (_, _) => Save(settings => settings with { Theme = (Core.Models.ThemeChoice)Math.Max(0, ThemeChoice.SelectedIndex) });
+        LanguageRow.LanguageChanged += (_, language) => Save(settings => settings with { Language = language });
+        LanguageRow.RestartRequested += (_, _) => App.Instance.Restart();
         NotificationsSwitch.IsCheckedChanged += (_, _) => Save(settings => settings with { ShowNotifications = NotificationsSwitch.IsChecked == true });
         AutostartSwitch.IsCheckedChanged += async (_, _) => await ChangeAgentAsync(new AgentSettingsChange(Autostart: AutostartSwitch.IsChecked == true));
         SyncSwitch.IsCheckedChanged += async (_, _) => await ChangeAgentAsync(new AgentSettingsChange(SyncEnabled: SyncSwitch.IsChecked == true));
@@ -54,6 +56,7 @@ public partial class SettingsPage : UserControl
         var settings = SettingsService.Get();
         ThemeChoice.SelectedIndex = (int)settings.Theme;
         NotificationsSwitch.IsChecked = settings.ShowNotifications;
+        LanguageRow.Show(settings.Language);
         _loading = false;
     }
 
@@ -66,7 +69,7 @@ public partial class SettingsPage : UserControl
             PolicyNote.IsVisible = locked || status.IsCloudDisabled || status.AreUpdatesDisabled;
             AutostartSwitch.IsChecked = status.AutostartEnabled;
             AutostartSwitch.IsEnabled = !locked;
-            ThemeChoice.IsEnabled = NotificationsSwitch.IsEnabled = !locked;
+            ThemeChoice.IsEnabled = NotificationsSwitch.IsEnabled = LanguageRow.Choice.IsEnabled = !locked;
 
             var connected = status.ServerUrl is not null;
             ConnectedPanel.IsVisible = connected;

@@ -18,6 +18,8 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // "Jetzt neu starten" of the setting Language: wait until the old process has ended (it holds the single instance)
+        args = MatDesktop.MatRestart.WaitForPrevious(args);
         if (OperatingSystem.IsWindows() && args.Contains(InstallService.ServiceArgument))
         {
             AppPaths.IsMachineAgent = true;
