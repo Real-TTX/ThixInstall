@@ -230,6 +230,20 @@ public sealed class ResolverService(IServiceScopeFactory scopes, ILogger<Resolve
 
     public async Task RunOnceAsync(CancellationToken ct)
     {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var added = await MatAppCatalog.SyncAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), ct);
+            if (added > 0)
+            {
+                logger.LogInformation("{Apps} new Mat apps from the catalog of MatLauncher.", added);
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Reading the catalog of MatLauncher failed.");
+        }
+
         IReadOnlyList<long> due;
         using (var scope = scopes.CreateScope())
         {
