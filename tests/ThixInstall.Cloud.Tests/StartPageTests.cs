@@ -160,6 +160,25 @@ public sealed partial class StartPageTests
     private static string Id(long id) => id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     [DbFact]
+    public async Task NobodyFillsTheDatabaseWithPackages()
+    {
+        await using var test = await TestDatabase.CreateAsync();
+        await test.AddUserAsync("admin", admin: true);
+        await using var app = Cloud(test);
+        var client = Browser(app);
+        var answers = new List<HttpStatusCode>();
+        for (var i = 0; i < 31; i++)
+        {
+            answers.Add((await PostAsync(client, "/?os=windows", json: true, token: null)).StatusCode);
+        }
+
+        Assert.DoesNotContain(HttpStatusCode.TooManyRequests, answers.Take(30));
+        Assert.Equal(HttpStatusCode.TooManyRequests, answers[^1]);
+        // looking is never limited
+        await GetAsync(client, "/?os=windows");
+    }
+
+    [DbFact]
     public async Task ThePageScriptGetsTheLinkAndTheDownloadsAndAPlainFormTheRedirect()
     {
         await using var test = await TestDatabase.CreateAsync();

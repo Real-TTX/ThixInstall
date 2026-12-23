@@ -102,8 +102,10 @@ internal sealed class CloudClient : IDisposable
     /// <summary>
     /// Downloads a file of the cloud (a cached installer, a ThixInstall package) into <paramref name="target"/> and checks
     /// its SHA-256 when one is known. <paramref name="pathOrUrl"/> is a path of the cloud or an absolute address.
+    /// <paramref name="mayBeNewer"/>: the file is the newest release under a fixed address (a Mat app). A release that came out after the plan was made
+    /// has another checksum; then the one the own cloud names for the file it sends counts (<see cref="ApiContract.ContentSha256Header"/>).
     /// </summary>
-    public async Task DownloadAsync(string pathOrUrl, string target, string? sha256, IProgress<double>? progress, CancellationToken cancellationToken)
+    public async Task DownloadAsync(string pathOrUrl, string target, string? sha256, IProgress<double>? progress, CancellationToken cancellationToken, bool mayBeNewer = false)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TransferTimeout);
@@ -141,12 +143,20 @@ internal sealed class CloudClient : IDisposable
         }
 
         var actual = Convert.ToHexString(hash.GetHashAndReset());
-        if (!string.IsNullOrWhiteSpace(sha256) && !string.Equals(actual, sha256.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(sha256) && !string.Equals(actual, sha256.Trim(), StringComparison.OrdinalIgnoreCase)
+            && !(mayBeNewer && string.Equals(actual, HashOfCloud(response), StringComparison.OrdinalIgnoreCase)))
         {
             File.Delete(target);
             throw new CloudException(HttpStatusCode.OK, T("Die heruntergeladene Datei ist beschädigt (Prüfsumme stimmt nicht).", "The downloaded file is damaged (checksum does not match)."));
         }
     }
+
+    /// <summary>The checksum the own cloud names for the file it sends; an answer from anywhere else says nothing.</summary>
+    private string? HashOfCloud(HttpResponseMessage response) =>
+        response.RequestMessage?.RequestUri is { } from && _http.BaseAddress is { } own && Uri.Compare(from, own, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0
+        && response.Headers.TryGetValues(ApiContract.ContentSha256Header, out var values)
+            ? values.FirstOrDefault()?.Trim()
+            : null;
 
     public void Dispose() => _http.Dispose();
 

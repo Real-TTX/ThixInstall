@@ -240,6 +240,39 @@ public sealed class CoreTests
         Assert.Equal((false, reason), (alone.Succeeded, alone.Message));
     }
 
+    /// <summary>A Mat app came out again after the plan was made: the checksum the own cloud names for the file counts, for every other app only the plan.</summary>
+    [Theory]
+    [InlineData(InstallMethod.ThixApp, "/api/v1/downloads/7", true, true)]
+    [InlineData(InstallMethod.ThixApp, "/api/v1/downloads/7", false, false)]
+    [InlineData(InstallMethod.Winget, "/api/v1/downloads/7", true, false)]
+    [InlineData(InstallMethod.ThixApp, "https://elsewhere.invalid/app.exe", true, false)]
+    public async Task Only_a_mat_app_of_the_own_cloud_may_be_newer_than_its_plan(InstallMethod method, string url, bool isNamedRightly, bool isTaken)
+    {
+        using var data = new TestData();
+        CloudClient.HandlerForTests = () => new NewerRelease(isNamedRightly);
+        var context = new JobContext("https://unreachable.invalid", null, (_, _) => { }, CancellationToken.None);
+        var plan = new InstallPlan { Method = method, DownloadUrl = url, InstallerKind = InstallerKind.Exe, Sha256 = "00" };
+        if (!isTaken)
+        {
+            await Assert.ThrowsAsync<CloudException>(() => Downloads.FetchAsync(plan, context));
+            return;
+        }
+
+        var file = await Downloads.FetchAsync(plan, context);
+        Assert.Equal("newer", await File.ReadAllTextAsync(file));
+        Downloads.Remove(file);
+    }
+
+    private sealed class NewerRelease(bool isNamedRightly) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = new HttpResponseMessage { RequestMessage = request, Content = new StringContent("newer") };
+            response.Headers.Add(ApiContract.ContentSha256Header, isNamedRightly ? Convert.ToHexString(System.Security.Cryptography.SHA256.HashData("newer"u8)) : "11");
+            return Task.FromResult(response);
+        }
+    }
+
     private sealed class Answer(HttpStatusCode status) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(new HttpResponseMessage(status)

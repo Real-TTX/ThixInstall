@@ -331,7 +331,7 @@
         await close(agentOnly);
       } else {
         // 400 without a message: the anti-forgery token no longer fits (signed in or out in another tab)
-        fail(result && result.error ? result.error : response.status === 400 ? 'Lade die Seite neu und versuch es noch einmal.' : 'Das hat nicht geklappt. Versuch es noch einmal.');
+        fail(result && result.error ? result.error : response.status === 400 ? 'Lade die Seite neu und versuch es noch einmal.' : response.status === 429 ? 'Zu viele Pakete auf einmal. Versuch es in einer Minute noch einmal.' : 'Das hat nicht geklappt. Versuch es noch einmal.');
       }
     } catch {
       fail(navigator.onLine === false ? 'Du bist offline.' : 'Die Cloud antwortet nicht. Versuch es noch einmal.');

@@ -20,7 +20,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <!-- The installer manifests of winget are YAML. -->
-    <PackageReference Include="YamlDotNet" Version="16.*" />
+    <PackageReference Include="YamlDotNet" Version="18.*" />
     <!-- The index of winget (the search of "App hinzufügen") is an SQLite database. -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.*" />
   </ItemGroup>

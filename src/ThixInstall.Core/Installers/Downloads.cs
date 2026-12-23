@@ -30,7 +30,7 @@ internal static class Downloads
         using var client = CloudClient.Create(context.CloudUrl ?? plan.DownloadUrl, context.Token);
         try
         {
-            await client.DownloadAsync(plan.DownloadUrl, target, plan.Sha256, new DownloadProgress(context), context.Cancellation);
+            await client.DownloadAsync(plan.DownloadUrl, target, plan.Sha256, new DownloadProgress(context), context.Cancellation, mayBeNewer: context.CloudUrl is not null && plan.Method == InstallMethod.ThixApp);
         }
         catch (Exception exception) when (exception is HttpRequestException or HttpIOException or IOException { InnerException: SocketException })
         {

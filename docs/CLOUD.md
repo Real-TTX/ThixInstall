@@ -36,7 +36,7 @@ Service Worker, Offline-Seite). Oberfläche Deutsch, Code Englisch. Die Architek
 ## Karte
 
 ```
-Program.cs              Dienste, Cookie-Anmeldung, Rate-Limit, Weiterleitungs-Header, Encoder (Umlaute bleiben Text), Endpunkte
+Program.cs              Dienste, Cookie-Anmeldung, Rate-Limit (je Adresse und Minute: 10 Anmeldungen, 30 Pakete der Startseite), Weiterleitungs-Header, Encoder (Umlaute bleiben Text), Endpunkte
 Infrastructure.cs       Healthcheck, Migration + Seed beim Start, Setup-Umleitung, Sicherheits-Header, MaintenanceService (stündlich:
                         Sitzungen, anonyme Pakete > 90 Tage, Cache-Größe), ResolverService (alle 15 min: fällige Pakete auflösen, Icons holen)
 Data/                   Entities.cs (alle Tabellen), AppDbContext.cs (PascalCase, Audit-Spalten, Soft-Delete, Sequenz ActionRevision), Migrations/

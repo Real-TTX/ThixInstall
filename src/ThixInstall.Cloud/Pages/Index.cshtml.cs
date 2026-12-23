@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ThixInstall.Cloud.Business;
 using ThixInstall.Cloud.Controls;
 using ThixInstall.Cloud.Web;
@@ -14,6 +15,7 @@ namespace ThixInstall.Cloud.Pages;
 /// Our own apps stand first (<see cref="MatApps"/>); the first one picked brings MatLauncher along (<see cref="Companion"/>): visibly, on the page, never
 /// in the post.
 /// </summary>
+[EnableRateLimiting("pack")]
 public sealed class IndexModel : AppPageModel
 {
     [BindProperty(SupportsGet = true, Name = "os")]
