@@ -80,9 +80,9 @@ public sealed record ScriptInput
     public int SortOrder { get; init; }
 }
 
-/// <summary>An app or a script on the start page.</summary>
+/// <summary>An app or a script on the start page. <see cref="IsMatApp"/>: one of our own (its source is <see cref="InstallMethod.ThixApp"/>).</summary>
 public sealed record PickerItem(long Id, string Key, string Name, string? Description, string Category, bool HasIcon, bool IsFeatured, string? Version, bool IsScript, string? Note,
-    InstallerConfig? Installer = null);
+    InstallerConfig? Installer = null, string? Publisher = null, bool IsMatApp = false, int SortOrder = 0);
 
 /// <summary>
 /// The catalog: the apps (<see cref="Package"/>) and scripts (<see cref="Script"/>) that devices install and run. Administrators keep it; everybody
@@ -123,8 +123,10 @@ public static class CatalogService
         var ids = rows.Select(r => r.Package.Id).ToList();
         var releases = await db.Releases.AsNoTracking().Where(r => ids.Contains(r.PackageId) && r.Os == os && r.Architecture == architecture).ToListAsync(ct);
         var route = (await SettingService.GetAsync(db, ct)).InstallRoute;
+        var leftAlone = await MatAppCatalog.LeftAloneAsync(db, ct);
         return rows.Select(r => ToDto(r.Package, r.HasIcon, releases.FirstOrDefault(x => x.PackageId == r.Package.Id), os, route))
             .Where(p => p.Install is not null)
+            .Select(p => p.Install!.Method == InstallMethod.ThixApp ? p with { LeaveAloneWhileRunning = leftAlone?.Contains(p.Key) } : p)
             .ToList();
     }
 
@@ -185,11 +187,12 @@ public static class CatalogService
     {
         var architecture = os == TargetOs.MacOS ? CpuArchitecture.Arm64 : CpuArchitecture.X64;
         var packages = await PackagesForAsync(db, os, architecture, actor is null, null, ct);
+        var orders = await db.Packages.AsNoTracking().Where(p => p.SortOrder != 0).ToDictionaryAsync(p => p.Id, p => p.SortOrder, ct);
         var scripts = await db.Scripts.AsNoTracking().Where(s => s.Os == os && (actor != null || s.IsPublic))
             .OrderBy(s => s.Category).ThenBy(s => s.SortOrder).ThenBy(s => s.Name).ToListAsync(ct);
         return (
             packages.Select(p => new PickerItem(p.Id, p.Key, p.Name, p.Description, p.Category, p.HasIcon, p.IsFeatured, p.LatestVersion, false, p.Publisher,
-                p.Installer is { IsEmpty: false } ? p.Installer : null)).ToList(),
+                p.Installer is { IsEmpty: false } ? p.Installer : null, p.Publisher, p.Install?.Method == InstallMethod.ThixApp, orders.GetValueOrDefault(p.Id))).ToList(),
             scripts.Select(s => new PickerItem(s.Id, s.Key, s.Name, s.Description, s.Category, false, false, null, true,
                 s.Context == ScriptContext.User ? "Als Benutzer" : "Mit Administratorrechten")).ToList());
     }

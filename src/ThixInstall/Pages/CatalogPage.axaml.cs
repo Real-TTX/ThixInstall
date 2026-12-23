@@ -95,7 +95,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
                 _tiles.Remove(gone);
             }
 
-            var categories = _snapshot.Apps.Select(app => app.Package.Category).Distinct().OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var categories = _snapshot.Categories();
             var current = CategoryChoice.SelectedItem as string ?? AllCategories;
             CategoryChoice.ItemsSource = new[] { AllCategories }.Concat(categories).ToList();
             CategoryChoice.SelectedItem = categories.Contains(current) ? current : AllCategories;
@@ -125,7 +125,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
     private void Apply()
     {
         var category = CategoryChoice.SelectedItem as string ?? AllCategories;
-        IEnumerable<AppTileViewModel> items = _snapshot.Apps.Select(app => _tiles[app.Package.Id]);
+        IEnumerable<AppTileViewModel> items = _snapshot.ByCategory().Select(app => _tiles[app.Package.Id]);
         if (category != AllCategories)
         {
             items = items.Where(tile => tile.Category == category);
@@ -148,8 +148,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
         {
             2 => items.OrderByDescending(tile => tile.HasPublisher).ThenBy(tile => tile.Publisher, StringComparer.CurrentCultureIgnoreCase).ThenBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
             1 => items.OrderBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
-            _ => items.OrderBy(tile => tile.Category, StringComparer.CurrentCultureIgnoreCase)
-                .ThenByDescending(tile => tile.Package.IsFeatured).ThenBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            _ => items.ToList(),
         };
 
         Groups.ItemsSource = SortChoice.SelectedIndex == 0

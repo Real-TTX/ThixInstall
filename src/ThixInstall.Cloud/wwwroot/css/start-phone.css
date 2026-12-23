@@ -27,8 +27,10 @@
 .ti-set { scroll-snap-align: start; }
 .ti-set .ti-set__peek { --s: 38px; gap: 5px; }
 .ti-set .ti-set__front { padding: 0 13px; font-size: 15px; }
+.ti-shelf--own .ti-sets { grid-auto-columns: 178px; margin-block: 8px 0; }
 .ti-wall { margin-top: 12px; }
 @container side (max-width: 540px) { .ti-wall { --s: 64px; --spill: 14px; row-gap: 10px; } .ti-app { min-height: calc(var(--s) + 55px); } .ti-app__name { font-size: 12.5px; line-height: 16px; } .ti-opts__row { grid-template-columns: 1fr; } }
+@container side (max-width: 330px) { .ti-app__name { font-size: 11.5px; } }
 .ti-tip { display: none; }
 
 /* ---- The bar at the bottom ---- */
@@ -47,12 +49,14 @@
 /* ---- The box as a sheet: the page behind it stays where it is ---- */
 :root:has(.ti-start.is-open), :root:has(.ti-start.is-open) .mat-main { overflow: hidden; }
 .ti-scrim { position: fixed; z-index: calc(var(--mat-z-topbar) + 10); inset: 0; display: block; background: var(--mat-overlay); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.ti-panel, .ti-start--in .ti-panel { position: fixed; z-index: calc(var(--mat-z-topbar) + 20); inset: auto 0 0; height: min(88dvh, calc(var(--rows, 2) * 111px + 318px)); padding: 14px 20px calc(18px + var(--mat-safe-bottom)); border-radius: 24px 24px 0 0; transform: translateY(102%); visibility: hidden; transition: transform .34s var(--mat-ease), visibility .34s; overflow: hidden auto; }
+.ti-panel, .ti-start--in .ti-panel { position: fixed; z-index: calc(var(--mat-z-topbar) + 20); inset: auto 0 0; height: min(88dvh, calc(var(--rows, 2) * 111px + var(--front, 318px))); padding: 14px 20px calc(18px + var(--mat-safe-bottom)); border-radius: 24px 24px 0 0; transform: translateY(102%); visibility: hidden; transition: transform .34s var(--mat-ease), visibility .34s; overflow: hidden auto; }
 .ti-start.is-open .ti-panel { transform: none; visibility: visible; transition: transform .34s var(--mat-ease); } /* visible at once: the focus goes in */
 .ti-start.is-open .ti-scrim { opacity: 1; visibility: visible; }
 .ti-shut { position: absolute; right: 12px; top: 12px; z-index: 5; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ti-on-field) 16%, transparent); color: var(--ti-on-field); cursor: pointer; }
 .ti-shut .mat-icon { width: 22px; height: 22px; }
 .ti-heap { top: 50px; }
+/* the narrowest phones: the words of the main button need the whole width, the sentence about MatLauncher two lines */
+@media (max-width: 359px) { .ti-panel { --front: 338px; } .ti-panel .ti-crate__open { padding-inline: 18px; } .ti-panel .ti-go, .ti-start--in .ti-panel .ti-go { gap: 8px; padding: 0 6px; font-size: 14.5px; } }
 .ti-panel[data-state="ready"] { height: auto; max-height: 94dvh; padding-top: 68px; }
 .ti-pile__out { width: 24px; height: 24px; }
 @media (min-width: 900px) { .ti-start--in .ti-bar { left: var(--mat-nav-w); } .ti-panel, .ti-start--in .ti-panel { left: auto; right: 0; width: 420px; border-radius: 24px 0 0 0; } }

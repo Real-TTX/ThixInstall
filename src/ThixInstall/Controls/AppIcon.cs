@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using ThixInstall.Shared;
 
 namespace ThixInstall.Controls;
 
@@ -17,6 +18,9 @@ public sealed class AppIcon : Border
     public static readonly StyledProperty<string> NameTextProperty = AvaloniaProperty.Register<AppIcon, string>(nameof(NameText), "");
 
     public static readonly StyledProperty<string> KeyProperty = AvaloniaProperty.Register<AppIcon, string>(nameof(Key), "");
+
+    /// <summary>Who makes the app: the icons of our own apps are tiles (<see cref="IconStyle"/>).</summary>
+    public static readonly StyledProperty<string?> PublisherProperty = AvaloniaProperty.Register<AppIcon, string?>(nameof(Publisher));
 
     public static readonly StyledProperty<Bitmap?> ImageProperty = AvaloniaProperty.Register<AppIcon, Bitmap?>(nameof(Image));
 
@@ -33,6 +37,7 @@ public sealed class AppIcon : Border
     {
         NameTextProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         KeyProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
+        PublisherProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         ImageProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         GlyphProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         SizeProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
@@ -57,6 +62,12 @@ public sealed class AppIcon : Border
     {
         get => GetValue(KeyProperty);
         set => SetValue(KeyProperty, value);
+    }
+
+    public string? Publisher
+    {
+        get => GetValue(PublisherProperty);
+        set => SetValue(PublisherProperty, value);
     }
 
     public Bitmap? Image
@@ -88,14 +99,15 @@ public sealed class AppIcon : Border
 
         var hasGlyph = Glyph is not null;
         var hasImage = Image is not null && !hasGlyph;
-        var tile = hasImage ? PackageIcons.TileOf(Key, Image!) : null;
+        var fit = IconStyle.FitOf(Key, Publisher);
+        var tile = hasImage ? PackageIcons.TileOf(fit, Image!) : null;
         _glyph.IsVisible = hasGlyph;
         _glyph.Data = Glyph;
         _glyph.Width = _glyph.Height = Size * 0.5;
         _glyph.Foreground = Ui.Brush("SlipInkBrush");
         _image.Source = tile is null ? Image : new CroppedBitmap(Image!, tile.Box);
         _image.IsVisible = hasImage;
-        _image.Margin = new Thickness(tile is null ? Size * PackageIcons.MarginOf(Key) : 0);
+        _image.Margin = new Thickness(tile is null ? Size * PackageIcons.MarginOf(fit) : 0);
         _letter.IsVisible = !hasImage && !hasGlyph;
         _letter.Text = PackageIcons.Letter(NameText);
         _letter.FontSize = Size * 0.46;

@@ -408,6 +408,16 @@ public static class JobService
             case ActionKind.Update:
             {
                 var package = job.Package ?? throw new BusinessException(T("Zu diesem Auftrag fehlt die App.", "The app of this job is missing."));
+                if (RunningApps.IsProtected(package))
+                {
+                    // also the app that runs a claimed job for the service has to know what is installed
+                    await Task.Run(InventoryService.Refresh, context.Cancellation);
+                    if (RunningApps.IsLeftAlone(package))
+                    {
+                        return JobOutcome.Fail(context, RunningApps.Message(package));
+                    }
+                }
+
                 return OperatingSystem.IsWindows()
                     ? await WindowsInstaller.InstallAsync(package, job.Kind == ActionKind.Update, context)
                     : await MacInstaller.InstallAsync(package, job.Kind == ActionKind.Update, context);
@@ -433,13 +443,28 @@ public static class JobService
             case ActionKind.UpdateAll:
             {
                 await Task.Run(InventoryService.Refresh, context.Cancellation);
-                var updates = CatalogService.AppsWithUpdates();
+                var available = CatalogService.AppsWithUpdates();
+                var leftAlone = available.Where(RunningApps.IsLeftAlone).ToList();
+                var updates = available.Except(leftAlone).ToList();
                 foreach (var package in updates)
                 {
                     Enqueue(NewJob(ActionKind.Update, job.Origin, package: package, requestedBy: job.RequestedBy));
                 }
 
-                context.Step(updates.Count == 0 ? T("Alle Apps sind aktuell.", "All apps are up to date.") : F("{0} Updates eingeplant: {1}", updates.Count == 1 ? "{0} update scheduled: {1}" : "{0} updates scheduled: {1}", updates.Count, string.Join(", ", updates.Select(package => package.Name))));
+                if (leftAlone.Count > 0)
+                {
+                    context.Step(F("Nicht aktualisiert, weil sie gerade laufen: {0}", "Not updated because they are running: {0}", string.Join(", ", leftAlone.Select(package => package.Name))));
+                }
+
+                if (available.Count == 0)
+                {
+                    context.Step(T("Alle Apps sind aktuell.", "All apps are up to date."));
+                }
+                else if (updates.Count > 0)
+                {
+                    context.Step(F("{0} Updates eingeplant: {1}", updates.Count == 1 ? "{0} update scheduled: {1}" : "{0} updates scheduled: {1}", updates.Count, string.Join(", ", updates.Select(package => package.Name))));
+                }
+
                 return new JobOutcome(true, 0, context.Combine(null));
             }
 

@@ -11,6 +11,8 @@ namespace ThixInstall.Cloud.Pages;
 /// apps and scripts (while the setting allows it); signed in, every item counts and ThixInstall itself and a profile can be added. The page script posts
 /// the form and gets the answer as JSON (<see cref="PackedAnswer"/>); without a script the same post leads to the page of the bundle.
 /// /?apps=firefox,vlc&amp;settings=win-dark-mode&amp;os=windows and /?from={token} arrive with something picked, but only what the visitor may see.
+/// Our own apps stand first (<see cref="MatApps"/>); the first one picked brings MatLauncher along (<see cref="Companion"/>): visibly, on the page, never
+/// in the post.
 /// </summary>
 public sealed class IndexModel : AppPageModel
 {
@@ -24,6 +26,10 @@ public sealed class IndexModel : AppPageModel
     /// <summary>Settings (scripts) to arrive with, by their keys; "win-…" and "mac-…" of the same name are one setting (<see cref="SettingName"/>).</summary>
     [BindProperty(SupportsGet = true, Name = "settings")]
     public string? SettingsQuery { get; set; }
+
+    /// <summary>What must not come along by itself ("matlauncher"): somebody took it out, or a template did not have it.</summary>
+    [BindProperty(SupportsGet = true, Name = "without")]
+    public string? WithoutQuery { get; set; }
 
     /// <summary>The token of a bundle to start from ("Als Vorlage nehmen").</summary>
     [BindProperty(SupportsGet = true, Name = "from")]
@@ -54,13 +60,25 @@ public sealed class IndexModel : AppPageModel
 
     public bool IsAdmin => Me.IsAdmin;
 
-    /// <summary>The categories with their apps in the order of the page (<see cref="Shelve"/>).</summary>
+    /// <summary>Our own apps in the order of MatLauncher's catalog: the section before all categories.</summary>
+    public IReadOnlyList<PickerItem> MatApps { get; private set; } = [];
+
+    /// <summary>The collections of MatLauncher, as sets of that section.</summary>
+    public IReadOnlyList<StarterSet> MatSets { get; private set; } = [];
+
+    /// <summary>MatLauncher, when this visitor can pick it: it comes with the first Mat app and leaves with the last one, unless it was picked by hand.</summary>
+    public PickerItem? Companion { get; private set; }
+
+    /// <summary>The companion was ticked by the page, not by the address: it leaves with the last Mat app.</summary>
+    public bool CompanionCameAlong { get; private set; }
+
+    /// <summary>The other categories with their apps in the order of the page (<see cref="Shelve"/>).</summary>
     public IReadOnlyList<Shelf> Shelves { get; private set; } = [];
 
     public IReadOnlyList<StarterSet> Sets { get; private set; } = [];
 
     /// <summary>The address brought apps along: such an address is nothing for a search engine.</summary>
-    public bool IsPrefilled => AppsQuery is not null || SettingsQuery is not null || FromQuery is not null;
+    public bool IsPrefilled => AppsQuery is not null || SettingsQuery is not null || WithoutQuery is not null || FromQuery is not null;
 
     public IReadOnlyList<PickerItem> Scripts { get; private set; } = [];
 
@@ -133,7 +151,10 @@ public sealed class IndexModel : AppPageModel
     private async Task LoadAsync()
     {
         var (packages, scripts) = await CatalogService.PickerAsync(Db, SignedIn ? Actor : null, Os, HttpContext.RequestAborted);
-        Shelves = Shelve(packages);
+        MatApps = packages.Where(IsOwn).OrderBy(p => p.SortOrder).ThenBy(p => p.Name, StringComparer.CurrentCulture).ToList();
+        MatSets = StarterSets.ForMatApps(await MatAppCatalog.CollectionsAsync(Db, HttpContext.RequestAborted), MatApps);
+        Companion = MatApps.FirstOrDefault(p => p.IsMatApp && p.Key == MatAppCatalog.LauncherKey);
+        Shelves = Shelve(packages.Where(p => !IsOwn(p)));
         Sets = StarterSets.For(Os, packages);
         Scripts = scripts;
         if (SignedIn)
@@ -145,11 +166,19 @@ public sealed class IndexModel : AppPageModel
     /// <summary>Ticks what the address asked for, as far as the page shows it: a hidden app never gets into the page.</summary>
     private void Prefill(BundleTemplate? template)
     {
-        var visible = Shelves.SelectMany(s => s.Items).ToList();
+        var visible = MatApps.Concat(Shelves.SelectMany(s => s.Items)).ToList();
         var keys = Keys(AppsQuery).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var settings = Keys(SettingsQuery).Select(SettingName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         PackageIds = visible.Where(p => keys.Contains(p.Key) || template?.PackageIds.Contains(p.Id) == true).Select(p => p.Id).ToList();
         ScriptIds = Scripts.Where(s => settings.Contains(SettingName(s.Key)) || template?.ScriptIds.Contains(s.Id) == true).Select(s => s.Id).ToList();
+        // a template shows exactly the old package; an address with a Mat app is somebody picking it
+        if (template is null && Companion is { } companion && !PackageIds.Contains(companion.Id) && HasMatApp
+            && !Keys(WithoutQuery).Contains(companion.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            PackageIds.Insert(0, companion.Id);
+            CompanionCameAlong = true;
+        }
+
         foreach (var app in visible.Where(p => p.Installer is not null))
         {
             if (template?.Choices.GetValueOrDefault(app.Id) is { } picked)
@@ -162,6 +191,12 @@ public sealed class IndexModel : AppPageModel
         }
     }
 
+    /// <summary>Whether a Mat app other than the companion is picked.</summary>
+    public bool HasMatApp => MatApps.Any(p => p.IsMatApp && p.Id != Companion?.Id && PackageIds.Contains(p.Id));
+
+    /// <summary>Our own apps, and what an administrator put into their category.</summary>
+    private static bool IsOwn(PickerItem app) => app.IsMatApp || app.Category == MatAppCatalog.Category;
+
     private static string[] Keys(string? list) => (list ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     /// <summary>The name of a setting without its system: "win-show-extensions" and "mac-show-extensions" are "show-extensions".</summary>
@@ -169,7 +204,7 @@ public sealed class IndexModel : AppPageModel
         => key.StartsWith("win-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("mac-", StringComparison.OrdinalIgnoreCase) ? key[4..] : key;
 
     private static readonly string[] ShelfOrder =
-        ["Browser", "Kommunikation", "Office", "Medien", "Bilder", "Sicherheit", "Cloud-Speicher", "Werkzeuge", "Entwicklung", "Thix-Apps"];
+        ["Browser", "Kommunikation", "Office", "Medien", "Bilder", "Sicherheit", "Cloud-Speicher", "Werkzeuge", "Entwicklung"];
 
     /// <summary>
     /// The categories, the everyday ones first and the popular apps first in them. Categories that fit beside each other in one row of the page
@@ -236,6 +271,12 @@ public sealed record Shelf(string Category, IReadOnlyList<PickerItem> Items)
     /// <summary>The icons it takes beside each other; one alone still needs room for the name of its category.</summary>
     public int Columns => Math.Max(Items.Count, 2);
 }
+
+/// <summary>An app on the start page (Shared/_StartApp).</summary>
+public sealed record StartApp(PickerItem App, bool IsPicked, bool IsCompanion = false);
+
+/// <summary>The install options of a Mat app on the start page (Shared/_StartSetup).</summary>
+public sealed record StartSetup(PickerItem App, IndexModel Page);
 
 /// <summary>What the page script gets for a package it made: the link to pass on and the downloads there are (none while the cloud has no program for the system).</summary>
 public sealed record PackedAnswer(string Token, string Link, IReadOnlyList<PackedDownload> Downloads);

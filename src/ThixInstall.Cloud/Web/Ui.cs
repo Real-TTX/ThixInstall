@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Html;
 using ThixInstall.Cloud.Business;
+using ThixInstall.Shared;
 
 namespace ThixInstall.Cloud.Web;
 
@@ -63,7 +64,7 @@ public static partial class Ui
     }
 
     /// <summary>
-    /// An app or a setting on its tile (start page, package page): the picture on white in the way it fits (<see cref="IconLibrary.FitOf"/>), the first letter of
+    /// An app or a setting on its tile (start page, package page): the picture on white in the way it fits (<see cref="IconStyle.FitOf"/>), the first letter of
     /// an app without one, the sign of a setting. <paramref name="tick"/> adds the mark of a chosen one.
     /// </summary>
     public static IHtmlContent Stage(PickerItem item, bool tick = false)
@@ -76,7 +77,12 @@ public static partial class Ui
 
         if (item.HasIcon)
         {
-            var fit = IconLibrary.FitOf(item.Key) switch { IconFit.Full => $" ti-stage--full ti-stage--{item.Key}", IconFit.Wide => " ti-stage--wide", _ => string.Empty };
+            var fit = IconStyle.FitOf(item.Key, item.Publisher) switch
+            {
+                IconFit.Full => " ti-stage--full" + (item.Publisher == IconStyle.OwnPublisher ? " ti-stage--own" : $" ti-stage--{item.Key}"),
+                IconFit.Wide => " ti-stage--wide",
+                _ => string.Empty,
+            };
             return new HtmlString($"<span class=\"ti-stage{fit}\" aria-hidden=\"true\"><img src=\"/api/v1/packages/{item.Id}/icon\" alt=\"\" draggable=\"false\" />{mark}</span>");
         }
 
@@ -85,6 +91,22 @@ public static partial class Ui
         var letter = System.Net.WebUtility.HtmlEncode(name.Length == 0 ? "?" : char.ToUpperInvariant(name[0]).ToString());
         return new HtmlString($"<span class=\"ti-stage ti-stage--letter\" aria-hidden=\"true\"><b>{letter}</b>{mark}</span>");
     }
+
+    /// <summary>
+    /// A name with soft hyphens where a long word may break, for the narrow places of the start page (also the box, js/start.js takes it from there): between the
+    /// parts of "KommasKorrektus", else before the last consonant in front of a vowel ("Energiespar-plan").
+    /// </summary>
+    public static string Soft(string name) => LongWord().Replace(name, word =>
+        WordPart().Replace(word.Value, "\u00AD") is var parts && parts != word.Value ? parts : Syllable().Replace(word.Value, "$1\u00AD"));
+
+    [GeneratedRegex(@"\p{L}{12,}")]
+    private static partial Regex LongWord();
+
+    [GeneratedRegex(@"(?<=\p{Ll}{2})(?=\p{Lu}\p{Ll})")]
+    private static partial Regex WordPart();
+
+    [GeneratedRegex("(?<=\\p{L})([aeiouyäöü][^aeiouyäöü]*?)(?=(?:sch|sp|st|ch|ck|ph|th|[bfgkp][lr]|[dt]r|[^aeiouyäöü])[aeiouyäöü])", RegexOptions.IgnoreCase)]
+    private static partial Regex Syllable();
 
     /// <summary>The sign of a script on the start page: the seeded ones have their own, every other one gets the one of its category.</summary>
     public static string ScriptIcon(string key, string category) => key switch

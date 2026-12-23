@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using ThixInstall.Core.Infrastructure;
+using ThixInstall.Shared;
 
 namespace ThixInstall;
 
@@ -27,20 +28,6 @@ internal static class PackageIcons
         Color.Parse("#0369A1"), Color.Parse("#9333EA"),
     ];
 
-    /// <summary>
-    /// How the pictures stand on their stage: the same apps as in the cloud's IconLibrary (FullTiles, WideSymbols), so an app looks
-    /// the same on the start page and here. A tile of its own fills the stage, a wide or thin sign needs less room around it.
-    /// </summary>
-    private static readonly HashSet<string> FullTiles = new(StringComparer.Ordinal) { AgentKey, "vivaldi", "bitwarden", "rectangle", "thixfred", "thixclip", "thixnote" };
-
-    private static readonly HashSet<string> WideSymbols = new(StringComparer.Ordinal)
-    {
-        "7zip", "sumatrapdf", "docker", "nextcloud", "notepadplusplus", "gimp", "acrobat-reader",
-    };
-
-    /// <summary>The key of ThixInstall itself, the last step of a bundle.</summary>
-    public const string AgentKey = "thixinstall";
-
     static PackageIcons()
     {
         Http.DefaultRequestHeaders.UserAgent.ParseAdd($"ThixInstall/{AppInfo.BuildNumber}");
@@ -60,14 +47,14 @@ internal static class PackageIcons
     public static string Letter(string name) =>
         name.FirstOrDefault(char.IsLetterOrDigit) is var first and not '\0' ? char.ToUpperInvariant(first).ToString() : "?";
 
-    /// <summary>The room around the picture of an app, as a part of the stage (start.css of the cloud: 62 or 74 percent for the picture).</summary>
-    public static double MarginOf(string key) => WideSymbols.Contains(key) ? 0.13 : 0.19;
+    /// <summary>The room around a picture, as a part of the stage (start.css of the cloud: 62, 74 or 100 percent for the picture).</summary>
+    public static double MarginOf(IconFit fit) => fit switch { IconFit.Full => 0, IconFit.Wide => 0.13, _ => 0.19 };
 
-    /// <summary>The tile in the picture of an app whose icon is one; null for every other app: its picture stands on the white stage.</summary>
-    public static IconTile? TileOf(string key, Bitmap picture) => FullTiles.Contains(key) ? TileOf(picture) : null;
+    /// <summary>The tile in the picture of an app whose icon is one (<see cref="IconStyle"/>); null for every other app: its picture stands on the white stage.</summary>
+    public static IconTile? TileOf(IconFit fit, Bitmap picture) => fit == IconFit.Full ? TileOf(picture) : null;
 
     /// <summary>
-    /// The tile in a picture, often with an empty margin around it (Vivaldi, Bitwarden, the Thix apps). Null for a sign on a transparent ground: a round one has empty corners, an outline
+    /// The tile in a picture, often with an empty margin around it (Vivaldi, Bitwarden, the Mat apps). Null for a sign on a transparent ground: a round one has empty corners, an outline
     /// (LibreOffice) is empty behind its line.
     /// </summary>
     public static IconTile? TileOf(Bitmap picture) => Tiles.GetValue(picture, static bitmap => new TileInfo(FindTile(bitmap))).Tile;
@@ -151,7 +138,7 @@ internal static class PackageIcons
         {
             if (!File.Exists(file) || DateTime.UtcNow - File.GetLastWriteTimeUtc(file) > TimeSpan.FromDays(7))
             {
-                using var response = await Http.GetAsync($"{serverUrl.TrimEnd('/')}{Shared.ApiContract.PackageIcon(packageId)}");
+                using var response = await Http.GetAsync($"{serverUrl.TrimEnd('/')}{ApiContract.PackageIcon(packageId)}");
                 if (!response.IsSuccessStatusCode)
                 {
                     return null;

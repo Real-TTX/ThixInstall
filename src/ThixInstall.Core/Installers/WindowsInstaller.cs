@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
+using ThixInstall.Core.Business;
 using ThixInstall.Core.Platform;
 using ThixInstall.Shared;
 
@@ -103,6 +104,12 @@ internal static partial class WindowsInstaller
         try
         {
             file = await Downloads.FetchAsync(plan, context);
+            if (RunningApps.IsLeftAlone(package))
+            {
+                // started while its setup was on the way
+                return JobOutcome.Fail(context, RunningApps.Message(package));
+            }
+
             context.Report(F("Installiere {0} …", "Installing {0} …", package.Name));
             // a Thix app: its setup with the install options (SETUP-08), the same command line for every Thix app
             var isThixApp = plan.Method == InstallMethod.ThixApp;

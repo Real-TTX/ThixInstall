@@ -160,7 +160,7 @@ public static class ApiEndpoints
             return Error(StatusCodes.Status502BadGateway, file.Error!);
         }
 
-        http.Response.Headers["X-Content-SHA256"] = file.Value!.Sha256;
+        http.Response.Headers[ApiContract.ContentSha256Header] = file.Value!.Sha256;
         return Results.File(file.Value.Path, file.Value.ContentType, file.Value.FileName, enableRangeProcessing: true);
     }
 

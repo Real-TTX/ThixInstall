@@ -1,5 +1,5 @@
 // Browser checks of ThixInstall.Cloud against a running stack: the setup assistant (or the sign-in), the start page of a visitor (pick apps, a
-// ready-packed set, the search, pack them, the page of the package, the page as a template), a device through the API (enroll, inventory, an action sent from the browser and finished by the device), the pages of the
+// ready-packed set, the search, pack them, the page of the package, the page as a template), the Mat apps with MatLauncher as their companion, a device through the API (enroll, inventory, an action sent from the browser and finished by the device), the pages of the
 // administration, at desktop width and at 390 px, light and dark. Screenshots go to SHOTS (default: tests/e2e/shots); LOOK at them.
 //
 //   cd tests/e2e && npm install && node run.js http://localhost:4955
@@ -47,6 +47,160 @@ async function signIn(page, who) {
 /** Chooses a value of a select picker of the toolkit (the real input is hidden). */
 async function pick(page, input, value) {
   await page.evaluate(([selector, v]) => { window.MatUi.picker.set(document.querySelector(selector).closest('.mat-picker'), v); }, [input, value]);
+}
+
+/** The section of the Mat apps and MatLauncher, which comes along with the first of them. They come from the network: a cloud without them has no section. */
+async function matApps(browser, watch) {
+  console.log('The Mat apps');
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'de-DE' });
+  const page = await context.newPage();
+  watch(page);
+  const open = (query) => page.goto(base + '/?' + query);
+  await open('os=windows');
+  const keys = await page.locator('#mat-apps .ti-app[data-mat=app]').evaluateAll((list) => list.map((e) => e.dataset.key));
+  if (keys.length < 2 || await page.locator('.ti-app[data-mat=launcher]').count() === 0) {
+    console.log('  skip this cloud has no Mat apps (yet)');
+    await context.close();
+    return;
+  }
+
+  const onMac = await (await context.request.get(base + '/?os=macos')).text();
+  const [first, second] = keys.filter((key) => onMac.includes('data-key="' + key + '"'));
+  const launcher = 'matlauncher';
+  const app = (key) => page.locator('.ti-app[data-key="' + key + '"]');
+  const has = (key) => app(key).locator('input').isChecked();
+  const takeOut = async (key) => page.click('#pack-pile button[aria-label^="' + await app(key).getAttribute('data-name') + ' "]');
+  const count = () => page.innerText('#pack-count');
+  const along = page.locator('#pack-along');
+
+  await app(first).click();
+  check(await has(launcher) && await count() === '2 Apps', 'a click on the first Mat app brings MatLauncher along');
+  check(await along.isVisible() && await along.innerText() === 'MatLauncher hält deine Mat-Apps aktuell.', 'and the box says why');
+  await app(second).click();
+  await app(first).click();
+  check(await has(launcher) && await has(second), 'it stays while there is a Mat app');
+  await app(second).click();
+  check(!await has(launcher) && await page.getAttribute('#paket', 'data-state') === 'empty', 'and leaves with the last one');
+
+  await page.fill('#picker-search', await app(first).getAttribute('data-name'));
+  await page.keyboard.press('Enter');
+  check(await has(first) && await has(launcher), 'Enter in the search brings it too');
+  await page.keyboard.press('Escape');
+  await page.click('#pack-empty');
+
+  const sets = page.locator('#mat-apps .ti-set');
+  if (await sets.count() > 0) {
+    await sets.first().click();
+    check(await sets.first().getAttribute('aria-pressed') === 'true' && await has(launcher), 'and so does a set of Mat apps');
+    await sets.first().click();
+    check(await page.getAttribute('#paket', 'data-state') === 'empty', 'the set switched off takes it along');
+  }
+
+  await open('os=windows&apps=' + first);
+  check(await has(launcher) && await along.isVisible(), 'and an address with a Mat app');
+  await takeOut(first);
+  check(!await has(launcher), 'there too it leaves with the last one');
+
+  await app(first).click();
+  await takeOut(launcher);
+  check(!await has(launcher) && await has(first) && await along.isHidden(), 'it can be taken out');
+  await app(second).click();
+  check(!await has(launcher), 'and does not come back with the next Mat app');
+  await Promise.all([page.waitForNavigation(), page.click('[data-os-link=macos]')]);
+  check(await has(first) && !await has(launcher), 'not after a switch to macOS');
+  await app(first).click();
+  await app(first).click();
+  check(!await has(launcher), 'not there with a click either');
+  await Promise.all([page.waitForNavigation(), page.click('[data-os-link=windows]')]);
+  check(await has(first) && !await has(launcher), 'and not back on Windows');
+
+  // what was packed without it is a template without it
+  await page.route('**/download?platform=*', (route) => route.fulfill({ status: 204 }));
+  await page.click('#pack-go');
+  await page.waitForSelector('#paket[data-state=ready]');
+  const token = (await page.inputValue('#pack-link')).split('/').pop();
+  const bundle = await api('GET', '/api/v1/bundles/' + token + '?arch=x64');
+  check(!bundle.data.packages.some((p) => p.key === launcher), 'the server adds nothing to the package');
+  await open('from=' + token);
+  check(await has(first) && !await has(launcher), 'a template shows exactly the package');
+
+  await page.click('#pack-empty');
+  await app(first).click();
+  check(await has(launcher), 'after "Leeren" it comes along again');
+  await page.click('#pack-empty');
+  await app(launcher).click();
+  await app(first).click();
+  await app(first).click();
+  check(await has(launcher), 'picked by hand it stays after the last Mat app');
+  await page.click('#pack-empty');
+
+  // an empty box is a new package, also when it was emptied piece by piece
+  await app(launcher).click();
+  await app(launcher).click();
+  await app(first).click();
+  check(await has(launcher), 'taken out of a box that is empty then, it comes along with the next Mat app');
+  await takeOut(launcher);
+  await app(first).click();
+  await app(second).click();
+  check(await has(launcher), 'and so it does after the last app was taken out by hand');
+  await page.click('#pack-empty');
+
+  // Back shows the package as it was: what came along by itself, and what was taken out
+  const away = async () => {
+    await Promise.all([page.waitForNavigation(), page.click('[data-os-link=macos]')]);
+    await page.goBack();
+    await page.waitForTimeout(300);
+  };
+  await open('os=windows');
+  await app(first).click();
+  await away();
+  check(await has(first) && await has(launcher) && !(await page.getAttribute('[data-os-link=macos]', 'href')).includes(launcher), 'after Back MatLauncher still counts as come along');
+  await app(first).click();
+  check(await page.getAttribute('#paket', 'data-state') === 'empty', 'and leaves with the last Mat app');
+  await app('firefox').click();
+  await app(first).click();
+  await takeOut(launcher);
+  await away();
+  await app(first).click();
+  await app(second).click();
+  check(!await has(launcher) && await count() === '2 Apps', 'taken out before, it stays out after Back too');
+  await open('os=windows');
+
+  // the section: the most important ones first, all of them behind the button
+  const total = await page.locator('#mat-apps .ti-app').count();
+  const visible = () => page.locator('#mat-apps .ti-app:visible').count();
+  const more = page.locator('#mat-more');
+  if (await more.isVisible()) {
+    const last = keys[keys.length - 1];
+    check(await visible() < total && await more.innerText() === 'Alle ' + total + ' zeigen', 'the section shows the first apps and says how many there are');
+    await page.fill('#picker-search', await app(last).getAttribute('data-name'));
+    check(await app(last).isVisible(), 'the search finds a folded one');
+    check(await more.isHidden(), 'without the button of the section beside the hits');
+    await page.keyboard.press('Escape');
+    check(await app(last).isHidden(), 'afterwards it is folded again');
+    await more.click();
+    check(await visible() === total && await more.getAttribute('aria-expanded') === 'true', 'the button shows all');
+    await app(last).click();
+    await more.click();
+    check(await app(last).isVisible() && await visible() < total, 'folded again, a picked one stays');
+    await page.click('#pack-empty');
+    check(await app(last).isHidden(), 'until it is taken out');
+  }
+
+  // the install options: one closed row, only there with a Mat app that asks something
+  const setup = page.locator('#mat-setup');
+  if (await setup.count() > 0) {
+    check(await setup.isHidden(), 'nothing to set up without a Mat app');
+    const key = await setup.locator('[data-thix-options]').first().getAttribute('data-thix-options');
+    await app(key).click();
+    const row = setup.locator('[data-thix-options="' + key + '"]');
+    check(await setup.isVisible() && await row.isHidden(), 'the options of a Mat app are there, and closed');
+    await setup.locator('> summary').click();
+    await row.locator('> summary').click();
+    check(await row.locator('input:visible').count() > 0, 'opened they can be changed');
+  }
+
+  await context.close();
 }
 
 (async () => {
@@ -164,6 +318,8 @@ async function pick(page, input, value) {
     await anon.goto(base + '/?os=macos');
     check((await anon.content()).includes('Dock automatisch ausblenden'), 'macOS shows the Mac apps and scripts');
     await shot(anon, 'cloud-start-macos');
+
+    await matApps(browser, watch);
 
     console.log('A device through the API');
     const enroll = await api('POST', '/api/v1/devices/enroll', null, {

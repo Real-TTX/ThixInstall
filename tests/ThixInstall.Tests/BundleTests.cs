@@ -165,7 +165,7 @@ public sealed class BundleTests
         using var look = new Look(theme);
         data.Install("Firefox (x64 de)", "133.0", OperatingSystem.IsMacOS() ? "/Applications/Firefox.app" : "", OperatingSystem.IsMacOS() ? "app" : "registry");
         var agentInstalled = (bool?)null;
-        var window = Open(Bundle(Apps("firefox", "vlc", "zoom", "7zip", "keepassxc", "libreoffice", "spotify"), [SampleCatalog.Script(1, "Dateiendungen anzeigen", ScriptContext.User, "") with { Key = "win-show-extensions" }]),
+        var window = Open(Bundle(Apps("firefox", "vlc", "zoom", "matlauncher", "7zip", "libreoffice", "matphoto"), [SampleCatalog.Script(1, "Dateiendungen anzeigen", ScriptContext.User, "") with { Key = "win-show-extensions" }]),
             result => agentInstalled = result);
 
         // Firefox is there and current: no installer runs for it
@@ -184,19 +184,19 @@ public sealed class BundleTests
         Assert.Equal("VLC media player wird installiert", window.NowText.Text);
         vlc.Succeed();
         player.Next(window, "Zoom").Fail("Der Download ist abgebrochen.");
+        player.Next(window, "MatLauncher").Succeed();
         player.Next(window, "7-Zip").Succeed();
-        player.Next(window, "KeePassXC").Succeed();
         var libreOffice = player.Next(window, "LibreOffice");
         Assert.Equal("4 von 8 installiert", window.Headline.Text);
-        Assert.Equal(["Zoom", "LibreOffice", "Spotify", "Dateiendungen anzeigen", "Firefox", "VLC media player", "7-Zip", "KeePassXC"], Names(window));
+        Assert.Equal(["Zoom", "LibreOffice", "MatPhoto", "Dateiendungen anzeigen", "Firefox", "VLC media player", "MatLauncher", "7-Zip"], Names(window));
         UiTests.Settle(window, 40);
         UiTests.Save(window, $"runner-running-{theme}");
 
         // "Erneut versuchen" puts the step behind the waiting ones.
         Retry(window, "Zoom");
-        Assert.Equal(["LibreOffice", "Spotify", "Dateiendungen anzeigen", "Zoom", "Firefox"], Names(window).Take(5));
+        Assert.Equal(["LibreOffice", "MatPhoto", "Dateiendungen anzeigen", "Zoom", "Firefox"], Names(window).Take(5));
         libreOffice.Succeed();
-        player.Next(window, "Spotify").Succeed();
+        player.Next(window, "MatPhoto").Succeed();
         player.Next(window, "Dateiendungen anzeigen").Fail("Das Skript endete mit Code 1.");
         player.Next(window, "Zoom").Fail("Der Server antwortet nicht.");
         UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);
@@ -223,7 +223,38 @@ public sealed class BundleTests
         UiTests.Save(window, $"runner-done-{theme}");
         window.DoneButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.False(agentInstalled);
-        Assert.Equal(["VLC media player", "Zoom", "7-Zip", "KeePassXC", "LibreOffice", "Spotify", "Dateiendungen anzeigen", "Zoom", "Zoom", "Dateiendungen anzeigen"], player.Started);
+        Assert.Equal(["VLC media player", "Zoom", "MatLauncher", "7-Zip", "LibreOffice", "MatPhoto", "Dateiendungen anzeigen", "Zoom", "Zoom", "Dateiendungen anzeigen"], player.Started);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_window_asks_to_quit_an_app_that_must_not_be_ended(string theme)
+    {
+        using var data = new TestData();
+        using var look = new Look(theme);
+        var isRunning = true;
+        RunningApps.UseReaderForTests((_, _) => isRunning);
+        foreach (var name in new[] { "ThixShred", "MatLauncher" })
+        {
+            data.Install(name, name == "ThixShred" ? "0.1.1" : "0.1.42-20261119", OperatingSystem.IsMacOS() ? $"/Applications/{name}.app" : "", OperatingSystem.IsMacOS() ? "app" : "registry");
+        }
+
+        // no player: the real job refuses before anything is loaded
+        var window = Open(Bundle([.. Apps("matlauncher"), SampleCatalog.MatApp(9, "thixshred", "ThixShred") with { LeaveAloneWhileRunning = true }], []), _ => { });
+        UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);
+        Assert.Equal("ThixShred läuft gerade. Beende es zuerst.", Row(window, "ThixShred").Reason);
+        Assert.Equal("1 von 2 installiert", window.Headline.Text);
+        UiTests.Settle(window, 40);
+        UiTests.Save(window, $"runner-app-runs-{theme}");
+
+        isRunning = false;
+        using var player = new StepPlayer();
+        Retry(window, "ThixShred");
+        player.Next(window, "ThixShred").Succeed();
+        UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);
+        Assert.Equal("Alles drauf.", window.Headline.Text);
+        window.Close();
     }
 
     [AvaloniaTheory]
@@ -235,13 +266,14 @@ public sealed class BundleTests
         using var player = new StepPlayer();
         using var look = new Look(theme);
         var closed = 0;
-        var window = Open(Bundle(Apps(AppNames.Keys.Take(24).ToArray()), []), _ => closed++);
-        foreach (var name in AppNames.Values.Take(12))
+        var many = AppNames.Take(7).Concat(MatApps).Concat(AppNames.Skip(7)).Take(24).ToDictionary();
+        var window = Open(Bundle(Apps([.. many.Keys]), []), _ => closed++);
+        foreach (var name in many.Values.Take(12))
         {
             player.Next(window, name).Succeed();
         }
 
-        var current = player.Next(window, AppNames.Values.ElementAt(12));
+        var current = player.Next(window, many.Values.ElementAt(12));
         UiTests.Settle(window, 40);
         var icons = window.Icons;
         Assert.Equal(24, icons.Children.Count);
@@ -382,7 +414,7 @@ public sealed class BundleTests
     public void ThixInstall_itself_waits_as_the_last_step_with_its_own_icon()
     {
         using var data = new TestData();
-        var bundle = Bundle(Apps("vivaldi", "bitwarden", "powertoys"), [], withAgent: true);
+        var bundle = Bundle(Apps("vivaldi", "matlauncher", "powertoys"), [], withAgent: true);
         var window = new BundleWindow();
         window.Show();
         window.ShowSteps(BundleService.Prepare(Ticket(bundle), bundle));
@@ -392,7 +424,7 @@ public sealed class BundleTests
         }
 
         UiTests.Settle(window, 40);
-        Assert.Equal(["Vivaldi", "Bitwarden", "PowerToys", "ThixInstall"], Names(window));
+        Assert.Equal(["Vivaldi", "MatLauncher", "PowerToys", "ThixInstall"], Names(window));
         Assert.NotNull(PackageIcons.TileOf(Row(window, "ThixInstall").Icon!));
         UiTests.Save(window, "runner-agent");
         window.Close();
@@ -406,7 +438,15 @@ public sealed class BundleTests
         ["libreoffice"] = "LibreOffice", ["acrobat-reader"] = "Adobe Acrobat Reader", ["sumatrapdf"] = "SumatraPDF", ["notion"] = "Notion", ["7zip"] = "7-Zip",
         ["everything"] = "Everything", ["powertoys"] = "PowerToys", ["winscp"] = "WinSCP", ["keepassxc"] = "KeePassXC", ["bitwarden"] = "Bitwarden",
         ["vscode"] = "Visual Studio Code", ["notepadplusplus"] = "Notepad++", ["git"] = "Git", ["nodejs"] = "Node.js LTS", ["python"] = "Python 3.13", ["docker"] = "Docker Desktop",
-        ["putty"] = "PuTTY", ["thixclip"] = "ThixClip", ["thixfred"] = "ThixFred",
+        ["putty"] = "PuTTY",
+    };
+
+    /// <summary>Some of our own apps, in the order of the cloud.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> MatApps = new Dictionary<string, string>
+    {
+        ["matlauncher"] = "MatLauncher", ["matbill"] = "MatBill", ["matdo"] = "MatDo", ["matdrive"] = "MatDrive", ["matnote"] = "MatNote", ["matphoto"] = "MatPhoto",
+        ["thixcalc"] = "ThixCalc", ["thixclip"] = "ThixClip", ["thixfred"] = "ThixFred", ["thixmail"] = "ThixMail", ["thixpdf"] = "ThixPdf", ["thixshot"] = "ThixShot",
+        ["thixwrite"] = "ThixWrite",
     };
 
     internal static BundleTicket Ticket(BundleDto? bundle = null) => new("https://unreachable.invalid", "Token1234ABCD", bundle);
@@ -415,7 +455,9 @@ public sealed class BundleTests
         new("Token1234ABCD", "Büro-PC", AppInfo.Os, withAgent, withAgent, null, packages.ToList(), scripts, DateTimeOffset.Now);
 
     internal static PackageDto[] Apps(params string[] keys) =>
-        keys.Select((key, index) => SampleCatalog.Package(index + 1, key, AppNames[key], "Apps", key == "firefox" ? "133.0" : "1.0")).ToArray();
+        keys.Select((key, index) => MatApps.TryGetValue(key, out var name)
+            ? SampleCatalog.MatApp(index + 1, key, name)
+            : SampleCatalog.Package(index + 1, key, AppNames[key], "Apps", key == "firefox" ? "133.0" : "1.0")).ToArray();
 
     private static BundleWindow Open(BundleDto bundle, Action<bool> done)
     {

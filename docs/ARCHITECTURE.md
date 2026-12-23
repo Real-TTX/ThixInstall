@@ -34,7 +34,7 @@ src/ThixInstall.Cloud    Server (Docker, Port 4955): Razor Pages + MatUi, API /a
 
 ## Installieren: winget/choco/brew im Unterbau, die Cloud als Cache
 
-1. Die Cloud löst Pakete regelmäßig auf (alle 6 h und auf Knopfdruck):
+1. Die Cloud löst Pakete regelmäßig auf (alle 6 h, die eigenen Apps alle 30 Minuten, und auf Knopfdruck):
    - **winget**: Manifest aus `microsoft/winget-pkgs` (GitHub): höchste Version, Installer je Architektur
      (x64 → x64/x86, arm64 → arm64/x64/x86), bevorzugt Scope *machine*. Aus `InstallerType` werden Art und stille
      Parameter: `msi`/`wix` → MSI `/qn /norestart`, `nullsoft` → `/S`, `inno` → `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`,
@@ -47,7 +47,7 @@ src/ThixInstall.Cloud    Server (Docker, Port 4955): Razor Pages + MatUi, API /a
    - **Microsoft Store**: Version (oft keine: die App aktualisiert sich selbst) und Paketfamilie aus dem Store-Manifest; das Gerät ruft
      `winget install --id <Store-Id> --source msstore` als angemeldeter Benutzer auf (Store-Apps gehören einem Benutzer).
    - **Direkt**: URL + stille Parameter aus dem Katalog, SHA-256 optional; macOS dmg/zip (mit dem Namen der App) oder pkg.
-   - **Thix-App** (ThixFred, ThixClip, ThixNote …): das Update-Manifest des Release-Kanals der App auf GitHub
+   - **Thix-App** (die eigenen Mat- und Thix-Apps; welche es gibt, sagt der Live-Katalog des MatLaunchers): das Update-Manifest des Release-Kanals der App auf GitHub
      (`<repo>/releases/download/release-channel/<app>-update.json`): Version, Setup (Windows, auch für Arm) bzw. gezipptes Bundle je
      Prozessor (macOS) mit SHA-256, über den Cache. Dazu der Block `installer` (MatDesign SETUP-08): was das Setup anbietet –
      Desktop-Verknüpfung, Autostart, automatische Updates, Dateitypen, je mit Vorgabe; die Cloud speichert ihn bei der App.
@@ -56,7 +56,8 @@ src/ThixInstall.Cloud    Server (Docker, Port 4955): Razor Pages + MatUi, API /a
      Administrator an.
 2. Der `InstallPlan` im Katalog zeigt auf `/api/v1/downloads/{releaseId}`. Beim ersten Abruf lädt die Cloud die
    Datei von der Quelle, prüft die SHA-256 und legt sie unter `/data/cache` ab; danach kommt sie aus dem Cache
-   (LRU-Bereinigung bei Überschreiten der eingestellten Größe).
+   (LRU-Bereinigung bei Überschreiten der eingestellten Größe). Der Kanal einer Thix-App ersetzt die Datei unter derselben Adresse: vor dem Laden liest
+   die Cloud darum das Manifest neu. Die SHA-256 der Datei, die sie schickt, steht im Header `X-Content-SHA256`.
 3. Das Gerät lädt, prüft die SHA-256 und startet den Installer still; ohne Download-URL nimmt es den Paketmanager.
 
 **Beide Wege, jeder der Ausweichweg des anderen** (`InstallPlan.Route`, `InstallRoutes` im Core): der Plan trägt den Download aus dem Cache
@@ -71,13 +72,17 @@ winget fällt weg, wenn das Gerät keins hat. Ältere Clouds senden weder Ids no
 Treffer und eine Kategorie vor und markiert, was schon im Katalog ist. Beim Anlegen kommen Name, Herausgeber, Beschreibung und Homepage aus den
 Quellen (winget: Locale-Manifest), das Icon von Chocolatey oder der Homepage; danach wird aufgelöst.
 
-**Installationsoptionen der Thix-Apps** (SETUP-08): kreuzt jemand auf der Startseite eine Thix-App an, erscheinen ihre Fragen mit den Vorgaben;
+**Mat-Apps und MatLauncher**: die eigenen Apps liegen in der Kategorie „Mat-Apps“ (`MatAppCatalog`, siehe CLOUD.md). Wählt jemand auf der Startseite die erste
+davon, kommt der MatLauncher sichtbar und abwählbar mit: er hält die Mat-Apps aktuell, auch ohne ThixInstall und ohne Konto. Das ist allein Sache der
+Startseite; Server, Paket und Vertrag kennen keinen Begleiter und ergänzen nichts.
+
+**Installationsoptionen der Mat-Apps** (SETUP-08): kreuzt jemand auf der Startseite eine an, stehen ihre Fragen mit den Vorgaben unter „Mat-Apps einrichten“;
 die Antworten speichert das Paket (`BundleItem.InstallChoices`, nur was die App anbietet) und gibt sie im Plan mit (`InstallPlan.Choices`). Das
 Gerät baut daraus die Kommandozeile (`ThixAppSetup` im Vertrag): Windows `<App>Setup.exe --quiet --desktop-shortcut=yes|no --autostart=yes|no
 --automatic-updates=yes|no --file-types=.a,.b|none` (nur angebotene Optionen) und `--start`, wenn Autostart gewählt ist; ein Update ruft `--update`
 (die App behält ihre Wahl), eine App ohne `installer`-Block ebenfalls `--update`. macOS kopiert das Bundle nach /Programme und ruft
 `<App>.app/Contents/MacOS/<App> --configure <Optionen>`. Exit-Code 2 = die App hat die Optionen abgelehnt und nichts geändert (der Auftrag schlägt
-mit ihrer Meldung fehl). Ohne Auswahl (Katalog auf dem Gerät, Aufträge, Profile) gelten die Vorgaben der App. Thix-Apps installieren pro Benutzer:
+mit ihrer Meldung fehl). Ohne Auswahl (Katalog auf dem Gerät, Aufträge, Profile) gelten die Vorgaben der App. Mat-Apps installieren pro Benutzer:
 unter Windows führt sie – wie Store-Apps – die App in der Sitzung des Benutzers aus, nicht der Dienst.
 
 Erkennung installierter Apps: Windows über „Installierte Apps“ (Registry Uninstall, HKLM 64/32 Bit und die Benutzer) bzw. bei Store-Apps (MSIX)

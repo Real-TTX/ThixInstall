@@ -118,6 +118,7 @@ public sealed class RisingIcons : Panel
             Step = step;
             _icon.NameText = step.Name;
             _icon.Key = step.Key;
+            _icon.Publisher = step.Publisher;
             _icon.Glyph = step.Glyph;
             _icon.Image = step.Icon;
             step.PropertyChanged += (_, e) =>

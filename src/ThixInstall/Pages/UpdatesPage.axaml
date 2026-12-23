@@ -34,7 +34,7 @@
               <DataTemplate>
                 <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="6,12">
                   <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                    <controls:AppIcon Size="40" NameText="{Binding Name}" Key="{Binding Key}" Image="{Binding Icon}" />
+                    <controls:AppIcon Size="40" NameText="{Binding Name}" Key="{Binding Key}" Publisher="{Binding Publisher}" Image="{Binding Icon}" />
                     <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
                       <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding VersionChange}" Theme="{StaticResource MutedText}" />

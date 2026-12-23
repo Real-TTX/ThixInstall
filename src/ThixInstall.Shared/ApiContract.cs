@@ -47,8 +47,15 @@ public static class ApiContract
     /// <summary>
     /// GET: the installer of a resolved release, served from the cloud's download cache (fetched from its source on the
     /// first request and checked against its SHA-256). Public: the release id is not a secret, the file is public anyway.
+    /// <see cref="ContentSha256Header"/> names the SHA-256 of the file that is sent.
     /// </summary>
     public static string Download(long releaseId) => $"/api/v1/downloads/{releaseId}";
+
+    /// <summary>
+    /// The SHA-256 (hex) of the file a download sends, checked by the cloud against the source. Our own apps (<see cref="InstallMethod.ThixApp"/>) come out of a
+    /// rolling channel: after a new release the cloud sends the newer file, and a plan made before (a program with a packed bundle) still names the old checksum.
+    /// </summary>
+    public const string ContentSha256Header = "X-Content-SHA256";
 
     /// <summary>GET ?arch=x64|arm64: <see cref="BundleDto"/>, the selection behind a bundle (the token is its secret).</summary>
     public static string Bundle(string token) => $"/api/v1/bundles/{token}";

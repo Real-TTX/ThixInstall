@@ -89,7 +89,7 @@ public sealed class AppTileViewModel : ObservableObject
         InstallMethod.Homebrew => "Homebrew",
         InstallMethod.MicrosoftStore => "Microsoft Store",
         InstallMethod.Upload => T("Eigene Datei · Cloud-Cache", "Uploaded file · Cloud cache"),
-        InstallMethod.ThixApp => T("Thix-App · Cloud-Cache", "Thix app · Cloud cache"),
+        InstallMethod.ThixApp => T("Mat-App · Cloud-Cache", "Mat app · Cloud cache"),
         _ => "",
     };
 

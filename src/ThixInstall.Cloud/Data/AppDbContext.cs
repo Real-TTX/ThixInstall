@@ -50,6 +50,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IHttpCo
     /// <summary>Who changes something outside of a request (tests, background work); a request names its person itself.</summary>
     public long? ActingUserId { get; set; }
 
+    private bool _isUnattended;
+
+    /// <summary>
+    /// Saves what the server found out by itself, also within the request of a person (the resolved sources of a package): nobody stands in the audit columns
+    /// for it. <see cref="Business.MatAppCatalog"/> tells by UpdateUserId whether somebody changed a package.
+    /// </summary>
+    public async Task SaveUnattendedAsync(CancellationToken cancellationToken = default)
+    {
+        _isUnattended = true;
+        try
+        {
+            await SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _isUnattended = false;
+        }
+    }
+
     /// <summary>
     /// A record that hangs on a softly deleted one (the icon of a deleted package, the actions of a removed device, the sessions of a deleted account)
     /// is meant to disappear with it: the query filter of the parent hiding it is what we want, so EF's warning about it is off.
@@ -282,7 +301,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IHttpCo
     private void Stamp()
     {
         var now = DateTime.UtcNow;
-        var actor = ActingUserId ?? accessor?.HttpContext?.Items[ActorItem] as long?;
+        var actor = _isUnattended ? null : ActingUserId ?? accessor?.HttpContext?.Items[ActorItem] as long?;
         foreach (var entry in ChangeTracker.Entries<Entity>().ToList())
         {
             var entity = entry.Entity;

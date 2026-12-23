@@ -142,6 +142,11 @@ public static class AgentHost
                     throw new BusinessException(F("{0} gibt es nicht für dieses System.", "{0} is not available for this system.", package.Name));
                 }
 
+                if (request.Kind != ActionKind.Uninstall && RunningApps.IsLeftAlone(package))
+                {
+                    throw new BusinessException(RunningApps.Message(package));
+                }
+
                 return JobService.Enqueue(JobService.NewJob(request.Kind, ActionOrigin.Device, package: package, requestedBy: requestedBy));
             }
 
@@ -292,10 +297,7 @@ public static class AgentHost
                 (settings.LastAutoUpdate is not { } last || DateTimeOffset.Now - last > TimeSpan.FromHours(24)))
             {
                 SettingsStore.UpdateAgent(current => current with { LastAutoUpdate = DateTimeOffset.Now });
-                foreach (var package in CatalogService.AppsWithUpdates())
-                {
-                    JobService.Enqueue(JobService.NewJob(ActionKind.Update, ActionOrigin.Device, package: package, requestedBy: T("Automatische Updates", "Automatic updates")));
-                }
+                EnqueueAutomaticUpdates();
             }
 
             // Self update (the app does it itself when it hosts the agent; the service does it for an installed Windows).
@@ -317,6 +319,21 @@ public static class AgentHost
         catch (Exception exception) when (exception is BusinessException or IOException or UnauthorizedAccessException)
         {
             Log.Warning($"Agent timer: {exception.Message}");
+        }
+    }
+
+    /// <summary>Queues an update for every app with a newer version. An app that must not be ended and runs is left for the next day.</summary>
+    internal static void EnqueueAutomaticUpdates()
+    {
+        foreach (var package in CatalogService.AppsWithUpdates())
+        {
+            if (RunningApps.IsLeftAlone(package))
+            {
+                Log.Info($"{package.Name} is running: no automatic update now");
+                continue;
+            }
+
+            JobService.Enqueue(JobService.NewJob(ActionKind.Update, ActionOrigin.Device, package: package, requestedBy: T("Automatische Updates", "Automatic updates")));
         }
     }
 

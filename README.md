@@ -14,9 +14,9 @@ schickst. Eine einfache Version von Intune/Entra.
 - **winget, Microsoft Store, Chocolatey und Homebrew im Unterbau** – die Cloud löst die Installer auf (winget-Manifeste, Homebrew-API) und
   **cached die Downloads**: jedes Gerät lädt aus deiner Cloud, geprüft per SHA-256. Dazu direkte Downloads und **eigene Installer**
   (MSI, EXE, MSIX, DMG, PKG, ZIP), die du in die Cloud hochlädst – für Firmensoftware, die es in keinem Repository gibt.
-- **Thix-Apps** (ThixFred, ThixClip, ThixNote) direkt aus ihrem Release-Kanal: wer eine auf der Startseite ankreuzt, sieht die
-  Fragen ihres Setups – Desktop-Verknüpfung, Autostart, automatische Updates, Dateitypen, mit ihren Vorgaben – und das Gerät
-  installiert sie still mit genau diesen Antworten (MatDesign SETUP-08).
+- **Mat-Apps** in einem eigenen Abschnitt, immer so, wie der MatLauncher sie führt, und direkt aus ihrem Release-Kanal. Mit der ersten
+  kommt der **MatLauncher** ins Paket und hält sie aktuell (abwählbar). Wer mag, richtet sie gleich ein: Desktop-Verknüpfung, Autostart,
+  automatische Updates, Dateitypen (MatDesign SETUP-08).
 - **App hinzufügen mit einem Klick**: Namen eingeben, die Cloud sucht in allen Quellen, schlägt je System den passenden Treffer vor und füllt
   Name, Herausgeber, Beschreibung, Homepage und Icon selbst aus.
 - **ThixInstall auf dem Gerät** (Tray / Menüleiste): Katalog, Updates (einzeln, alle, oder automatisch täglich), Skripte,
@@ -103,7 +103,8 @@ Deinstallieren auch über „Installierte Apps“.
 **macOS** – das Paket von der Startseite laden (Zip mit `ThixInstall.app` und dem Ticket daneben) und ThixInstall öffnen,
 oder `ThixInstall-macOS-arm64.dmg` (Apple Silicon) bzw. `-x64.dmg` (Intel) aus dem Release-Kanal öffnen und ThixInstall in
 „Programme“ ziehen. Apps aus Casks installiert ThixInstall ohne Homebrew (der Download kommt aus der Cloud);
-Kommandozeilen-Werkzeuge (Formeln) brauchen Homebrew. Die App ist (noch) ad hoc signiert: beim ersten Start Rechtsklick › Öffnen.
+Kommandozeilen-Werkzeuge (Formeln) brauchen Homebrew. Die App ist (noch) ad hoc signiert,
+macOS hält sie beim ersten Start an: Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“.
 
 ## Versionen, Kanäle, Updates
 

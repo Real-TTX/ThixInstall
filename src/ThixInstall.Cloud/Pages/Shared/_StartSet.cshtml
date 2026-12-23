@@ -1,0 +1,13 @@
+@model StarterSet
+@* A ready-packed box of the start page: its first apps look out of it *@
+<button type="button" class="ti-set" data-set="@string.Join(' ', Model.Apps.Select(a => "p" + a.Id))" aria-pressed="false"
+        aria-label="@Model.Name: @string.Join(", ", Model.Apps.Select(a => a.Name))">
+    <span class="ti-set__peek">
+        <svg class="ti-set__back" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 20 16 0H184L198 20Z" /></svg>
+        @foreach (var app in Model.Apps.Take(4))
+        {
+            @Ui.Stage(app)
+        }
+    </span>
+    <span class="ti-set__front"><span>@Model.Name</span><small>@Ui.Count(Model.Apps.Count, "App", "Apps")</small>@Ui.Icon("check")</span>
+</button>

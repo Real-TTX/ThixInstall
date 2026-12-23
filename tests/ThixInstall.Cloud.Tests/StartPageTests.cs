@@ -63,12 +63,25 @@ public sealed partial class StartPageTests
     }
 
     [Theory]
-    [InlineData("vivaldi", IconFit.Full)]
-    [InlineData("thixnote", IconFit.Full)]
-    [InlineData("7zip", IconFit.Wide)]
-    [InlineData("firefox", IconFit.Normal)]
-    [InlineData("anything", IconFit.Normal)]
-    public void TheLibraryKnowsHowAnIconFillsItsTile(string key, IconFit fit) => Assert.Equal(fit, IconLibrary.FitOf(key));
+    [InlineData("vivaldi", null, "ti-stage--full ti-stage--vivaldi")]
+    [InlineData("tomorrow", IconStyle.OwnPublisher, "ti-stage--full ti-stage--own")] // also an app this build does not know
+    [InlineData("7zip", null, "ti-stage--wide")]
+    [InlineData("firefox", "Mozilla", "ti-stage")]
+    public void AnIconFillsItsTileInItsOwnWay(string key, string? publisher, string classes)
+        => Assert.Contains($"class=\"{(classes == "ti-stage" ? classes : "ti-stage " + classes)}\"", Ui.Stage(App(1, key) with { HasIcon = true, Publisher = publisher }).ToString());
+
+    /* ---- our own apps ---- */
+
+    [Fact]
+    public void TheCollectionsOfTheLauncherAreSetsOfTheMatAppsAVisitorSees()
+    {
+        PickerItem[] visible = [App(1, "matdo") with { IsMatApp = true }, App(2, "matnote") with { IsMatApp = true }, App(3, "thixpdf")];
+        var sets = StarterSets.ForMatApps(
+            [new MatCollection("a", "Papierlos", ["matnote", "gone", "matdo"]), new MatCollection("b", "Zu klein", ["matdo", "gone"]), new MatCollection("c", "Fremd", ["matdo", "thixpdf"])], visible);
+        var set = Assert.Single(sets);
+        Assert.Equal(("Papierlos", 2), (set.Name, set.Apps.Count));
+        Assert.Equal([2L, 1L], set.Apps.Select(a => a.Id));
+    }
 
     [Theory]
     [InlineData(0, 0, "ThixInstall")]
@@ -298,25 +311,14 @@ public sealed partial class StartPageTests
     {
         await using var test = await TestDatabase.CreateAsync();
         await test.AddUserAsync("admin", admin: true);
-        await using var app = Cloud(test);
-        var client = Browser(app);
-        _ = await client.GetAsync("/health"); // the start seeds the Thix apps
-
-        // ThixFred as if resolved, with every question a setup can ask
-        var db = test.NewContext();
-        var fred = await db.Packages.SingleAsync(p => p.Key == "thixfred");
-        fred.InstallerOptions = JsonSerializer.Serialize(new InstallerConfig
+        // with every question a setup can ask
+        var fred = await test.AddMatAppAsync("thixfred", 0, installer: new InstallerConfig
         {
             DesktopShortcut = new InstallerSwitch { Default = true }, Autostart = new InstallerSwitch { Default = true }, AutomaticUpdates = new InstallerSwitch { Default = true },
             FileTypes = [new InstallerFileType { Extension = ".md", Name = "Markdown", Default = true }, new InstallerFileType { Extension = ".txt", Name = "Text" }],
-        }, ApiContract.Json);
-        db.Releases.Add(new PackageRelease
-        {
-            PackageId = fred.Id, Os = TargetOs.Windows, Architecture = CpuArchitecture.X64, Method = InstallMethod.ThixApp, Version = "0.1.42-20261119",
-            InstallerUrl = "https://github.com/Real-TTX/ThixFred/releases/download/release-channel/ThixFredSetup.exe", InstallerKind = InstallerKind.Exe,
-            SilentArguments = "--quiet", FileName = "ThixFredSetup.exe", ResolvedDate = DateTime.UtcNow,
         });
-        await db.SaveChangesAsync();
+        await using var app = Cloud(test);
+        var client = Browser(app);
 
         var html = await GetAsync(client, "/?os=windows");
         Assert.Contains("data-thix-options=\"thixfred\"", html);
@@ -332,6 +334,13 @@ public sealed partial class StartPageTests
         Assert.Equal([fred.Id], template!.PackageIds);
         Assert.True(template.Choices[fred.Id].SameAs(new InstallChoices(false, false, true, [".txt"])));
 
+        // the page of a package names a choice somebody made, not the defaults of the app
+        Assert.Contains("ohne Autostart", await GetAsync(client, "/b/" + made));
+        var untouched = await PostAsync(client, "/?os=windows", json: true, token, ("PackageIds", Id(fred.Id)), (prefix + "DesktopShortcut", "true"),
+            (prefix + "Autostart", "true"), (prefix + "AutomaticUpdates", "true"), (prefix + "FileTypes", ""), (prefix + "FileTypes", ".md"));
+        using var second = JsonDocument.Parse(await untouched.Content.ReadAsStringAsync());
+        Assert.DoesNotContain("Autostart", await GetAsync(client, "/b/" + second.RootElement.GetProperty("token").GetString()));
+
         // the template shows the same answers again
         html = await GetAsync(client, "/?from=" + made);
         Assert.Equal([fred.Id], Picked(html));
@@ -340,5 +349,97 @@ public sealed partial class StartPageTests
         Assert.True(On(".txt"));
         Assert.DoesNotContain("checked", Regex.Match(html, $"<input[^>]*id=\"opt-{fred.Id}-shortcut\"[^>]*>").Value);
         Assert.Contains("checked", Regex.Match(html, $"<input[^>]*id=\"opt-{fred.Id}-updates\"[^>]*>").Value);
+    }
+
+    /// <summary>The Mat apps of the page in its order: key and what the server says about it ("launcher", "app").</summary>
+    private static List<(string Key, string Mark)> MatApps(string html)
+    {
+        var start = html.IndexOf("id=\"mat-apps\"", StringComparison.Ordinal);
+        return start < 0 ? [] : Regex.Matches(html[start..html.IndexOf("</section>", start, StringComparison.Ordinal)], "<label class=\"ti-app\"[^>]*data-key=\"([^\"]+)\"[^>]*>")
+            .Select(m => (m.Groups[1].Value, Regex.Match(m.Value, "data-mat=\"([^\"]*)\"").Groups[1].Value)).ToList();
+    }
+
+    [DbFact]
+    public async Task OurOwnAppsStandFirstInTheOrderOfTheLauncherWithItsCollections()
+    {
+        await using var test = await TestDatabase.CreateAsync();
+        await test.AddUserAsync("admin", admin: true, password: "admin-password");
+        await test.AddMatAppAsync("thixzip", 1, onMac: false);
+        await test.AddMatAppAsync("matdo", 2, installer: new InstallerConfig { Autostart = new InstallerSwitch() });
+        await test.AddMatAppAsync("matlauncher", 0);
+        await test.AddMatAppAsync("secret", 3, isPublic: false);
+        await using (var db = test.NewContext())
+        {
+            // an administrator moved one into another category: it is still one of ours; a foreign app in our category stands there without the mark
+            await db.Packages.Where(p => p.Key == "matdo").ExecuteUpdateAsync(s => s.SetProperty(p => p.Category, "Büro"));
+            var foreign = await test.AddPackageAsync("foreign");
+            await db.Packages.Where(p => p.Id == foreign.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.Category, MatAppCatalog.Category).SetProperty(p => p.SortOrder, 9));
+            await SettingService.SetAsync(db, MatAppCatalog.CollectionsKey, JsonSerializer.Serialize(new[] { new MatCollection("a", "Papierlos", ["matdo", "thixzip"]) }));
+        }
+
+        await using var app = Cloud(test);
+        var visitor = Browser(app);
+        var html = await GetAsync(visitor, "/?os=windows");
+        Assert.Equal([("matlauncher", "launcher"), ("thixzip", "app"), ("matdo", "app"), ("foreign", "")], MatApps(html));
+        Assert.Contains("Alle 4 zeigen", html);
+        Assert.Contains("aria-label=\"Papierlos: MATDO, THIXZIP\"", html);
+        Assert.True(html.IndexOf("id=\"start-sets\"", StringComparison.Ordinal) < html.IndexOf("id=\"mat-apps\"", StringComparison.Ordinal));
+        Assert.True(html.IndexOf("id=\"mat-apps\"", StringComparison.Ordinal) < html.IndexOf("aria-label=\"Browser\"", StringComparison.Ordinal));
+        Assert.DoesNotContain("aria-label=\"Büro\"", html);
+
+        // the other system: what is there for it, and no set of one app
+        html = await GetAsync(visitor, "/?os=macos");
+        Assert.Equal(["matlauncher", "matdo"], MatApps(html).Select(a => a.Key));
+        Assert.DoesNotContain("Papierlos", html);
+
+        // signed in too
+        var person = Browser(app);
+        await SignInAsync(person, "admin", "admin-password");
+        Assert.Equal(["matlauncher", "thixzip", "matdo", "secret", "foreign"], MatApps(await GetAsync(person, "/?os=windows")).Select(a => a.Key));
+    }
+
+    [DbFact]
+    public async Task TheLauncherComesAlongOnThePageOnlyNeverInThePost()
+    {
+        await using var test = await TestDatabase.CreateAsync();
+        await test.AddUserAsync("admin", admin: true);
+        var launcher = await test.AddMatAppAsync("matlauncher", 0);
+        var todo = await test.AddMatAppAsync("matdo", 1);
+        await using var app = Cloud(test);
+        var client = Browser(app);
+        const string Along = "data-companion=\"auto\"";
+
+        var html = await GetAsync(client, "/?os=windows&apps=matdo");
+        Assert.Equal([launcher.Id, todo.Id], Picked(html).Order());
+        Assert.Contains(Along, html);
+        Assert.Matches("<p class=\"ti-along\" id=\"pack-along\">MATLAUNCHER hält deine Mat-Apps aktuell.</p>", html);
+        Assert.Equal(2, Picked(await GetAsync(client, "/?os=macos&apps=matdo")).Count);
+
+        // named in the address it was picked by hand; without a Mat app nothing comes; taken out before, it stays out
+        html = await GetAsync(client, "/?os=windows&apps=matdo,matlauncher");
+        Assert.Equal(2, Picked(html).Count);
+        Assert.DoesNotContain(Along, html);
+        Assert.Single(Picked(await GetAsync(client, "/?os=windows&apps=firefox")));
+        html = await GetAsync(client, "/?os=windows&apps=matdo&without=matlauncher");
+        Assert.Equal([todo.Id], Picked(html));
+        Assert.Contains("data-without=\"matlauncher\"", html);
+        Assert.Contains("noindex", html);
+
+        // the post makes exactly what was ticked, and the template shows exactly that
+        var token = TokenField().Match(html).Groups[1].Value;
+        var response = await PostAsync(client, "/?os=windows", json: true, token, ("PackageIds", Id(todo.Id)));
+        using var answer = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var made = answer.RootElement.GetProperty("token").GetString()!;
+        Assert.Equal([todo.Id], (await BundleService.TemplateAsync(test.NewContext(), made))!.PackageIds);
+        html = await GetAsync(client, "/?from=" + made);
+        Assert.Equal([todo.Id], Picked(html));
+        Assert.DoesNotContain(Along, html);
+
+        // no launcher in this cloud: nothing comes, nothing breaks
+        await test.NewContext().Packages.Where(p => p.Id == launcher.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.IsPublic, false));
+        html = await GetAsync(client, "/?os=windows&apps=matdo");
+        Assert.Equal([todo.Id], Picked(html));
+        Assert.DoesNotContain("pack-along", html);
+        Assert.DoesNotContain("data-mat=\"launcher\"", html);
     }
 }

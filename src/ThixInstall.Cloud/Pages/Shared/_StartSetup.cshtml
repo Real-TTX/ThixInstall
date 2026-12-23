@@ -1,0 +1,37 @@
+@model StartSetup
+@{
+    // The questions of one Mat app's setup (SETUP-08), there while the app is picked; the page around it is Pages/Index.cshtml.
+    var p = Model.App;
+    var config = p.Installer!;
+    var prefix = $"Options[{p.Id}]";
+}
+<details class="ti-setup__app" name="mat-setup" data-show-if="#pkg-@p.Id" data-thix-options="@p.Key" hidden>
+    <summary>@Ui.Stage(p)<span>@p.Name</span>@Ui.Icon("chevron-down")</summary>
+    <div class="mat-form">
+        @if (config.DesktopShortcut is { } shortcut)
+        {
+            <ti-field name="@($"{prefix}.DesktopShortcut")" id="@($"opt-{p.Id}-shortcut")" kind="switch" label="Verknüpfung auf dem Desktop" value="@Model.Page.IsOn(p.Id, nameof(InstallOptionsForm.DesktopShortcut), shortcut.Default).ToString()" />
+        }
+        @if (config.Autostart is { } autostart)
+        {
+            <ti-field name="@($"{prefix}.Autostart")" id="@($"opt-{p.Id}-autostart")" kind="switch" label="Bei der Anmeldung starten" value="@Model.Page.IsOn(p.Id, nameof(InstallOptionsForm.Autostart), autostart.Default).ToString()" />
+        }
+        @if (config.AutomaticUpdates is { } updates)
+        {
+            <ti-field name="@($"{prefix}.AutomaticUpdates")" id="@($"opt-{p.Id}-updates")" kind="switch" label="Updates automatisch installieren" value="@Model.Page.IsOn(p.Id, nameof(InstallOptionsForm.AutomaticUpdates), updates.Default).ToString()" />
+        }
+        @if (config.FileTypes.Count > 0)
+        {
+            <fieldset class="mat-field mat-fieldset">
+                <legend class="mat-legend">Dateitypen mit @p.Name öffnen</legend>
+                <input type="hidden" name="@($"{prefix}.FileTypes")" value="" />
+                <div class="mat-checks">
+                    @foreach (var type in config.FileTypes)
+                    {
+                        <label class="mat-check"><input type="checkbox" name="@($"{prefix}.FileTypes")" value="@type.Extension" checked="@Model.Page.IsOn(p.Id, type.Extension, type.Default)" /><span class="mat-check__text">@type.Extension @(string.IsNullOrEmpty(type.Name) ? "" : $"({type.Name})")</span></label>
+                    }
+                </div>
+            </fieldset>
+        }
+    </div>
+</details>

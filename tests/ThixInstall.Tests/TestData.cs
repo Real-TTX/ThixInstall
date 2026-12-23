@@ -10,7 +10,7 @@ namespace ThixInstall.Tests;
 
 /// <summary>
 /// Every test gets its own data folder, an empty catalog and job list, an inventory of its own (no registry, no
-/// /Applications), a token store in memory and no machine policies. Nothing a test does touches the real computer.
+/// /Applications), no running programs, a token store in memory and no machine policies. Nothing a test does touches the real computer.
 /// </summary>
 internal sealed class TestData : IDisposable
 {
@@ -30,6 +30,7 @@ internal sealed class TestData : IDisposable
         JobService.ResetForTests();
         CatalogService.ResetForTests();
         InventoryService.UseReaderForTests(() => _installed.ToList());
+        RunningApps.UseReaderForTests((_, _) => false);
         AgentClient.UseInProcess();
         CoreLanguage.ResetForTests();
     }
@@ -52,6 +53,7 @@ internal sealed class TestData : IDisposable
         AccessPolicy.UsePolicyReaderForTests(null);
         TokenStore.UseMemoryForTests(false);
         InventoryService.UseReaderForTests(null);
+        RunningApps.UseReaderForTests(null);
         CatalogService.ResetForTests();
         SettingsStore.Reset();
         AppPaths.UseDirectoryForTests(null);
@@ -84,6 +86,17 @@ internal static class SampleCatalog
             : new InstallPlan { Method = InstallMethod.Winget, PackageId = $"{publisher ?? name}.{name}".Replace(" ", ""), Version = latest },
         Detection = new DetectionRule { DisplayName = name },
     };
+
+    /// <summary>One of our own apps as the cloud sends it: its setup comes from the cloud's cache.</summary>
+    public static PackageDto MatApp(long id, string key, string name, string latest = "0.1.42-20261119") =>
+        Package(id, key, name, "Mat-Apps", latest, IconStyle.OwnPublisher, featured: true) with
+        {
+            Install = new InstallPlan
+            {
+                Method = InstallMethod.ThixApp, Version = latest, DownloadUrl = ApiContract.Download(id),
+                InstallerKind = OperatingSystem.IsMacOS() ? InstallerKind.Zip : InstallerKind.Exe, AppBundleName = name + ".app",
+            },
+        };
 
     public static ScriptDto Script(long id, string name, ScriptContext context, string content) => new()
     {

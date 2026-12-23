@@ -85,6 +85,26 @@ public sealed class UiTests
     }
 
     [AvaloniaFact]
+    public void Installing_a_mat_app_adds_nothing_else()
+    {
+        using var data = Sample();
+        CatalogService.Store(SampleCatalog.Create() with { Packages = BundleTests.Apps("matlauncher", "matphoto", "matnote") });
+        var window = Open();
+        var catalog = (CatalogPage)window.PageHost.Content!;
+        WaitUntil(window, () => catalog.Groups.ItemsSource is IEnumerable<CatalogGroup> groups && groups.Any());
+        var tiles = ((IEnumerable<CatalogGroup>)catalog.Groups.ItemsSource!).SelectMany(group => group.Items).ToList();
+        var photo = tiles.Single(tile => tile.Key == "matphoto");
+        photo.IsSelected = true;
+        Settle(window);
+        Assert.Equal(["matphoto"], tiles.Where(tile => tile.IsSelected).Select(tile => tile.Key));
+        catalog.InstallButton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        WaitUntil(window, () => JobService.All().Count > 0 && !photo.IsSelected);
+        Assert.Equal(["matphoto"], JobService.All().Select(job => job.Package!.Key));
+        window.IsExiting = true;
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Screenshots_of_every_page_in_light_and_dark()
     {
         using var data = Sample();
@@ -172,12 +192,13 @@ public sealed class UiTests
         Application.Current!.RequestedThemeVariant = theme == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
         string[] categories = ["Browser", "Browser", "Browser", "Browser", "Kommunikation", "Kommunikation", "Kommunikation", "Kommunikation", "Kommunikation", "Kommunikation",
             "Medien", "Medien", "Medien", "Medien", "Medien", "Bilder", "Bilder", "Bilder", "Office", "Office", "Office", "Office", "Werkzeuge", "Werkzeuge", "Werkzeuge", "Werkzeuge",
-            "Sicherheit", "Sicherheit", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Eigene Apps", "Eigene Apps"];
+            "Sicherheit", "Sicherheit", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung"];
         CatalogService.Store(SampleCatalog.Create() with
         {
-            Packages = BundleTests.AppNames.Zip(categories).Select((app, index) => SampleCatalog.Package(index + 1, app.First.Key, app.First.Value, app.Second, "2.0")).ToList(),
+            Packages = BundleTests.AppNames.Zip(categories).Select((app, index) => SampleCatalog.Package(index + 1, app.First.Key, app.First.Value, app.Second, "2.0"))
+                .Concat(BundleTests.MatApps.Select((app, index) => SampleCatalog.MatApp(index + 101, app.Key, app.Value, "2.0"))).ToList(),
         });
-        foreach (var (name, version) in new[] { ("Firefox", "1.0"), ("Zoom", "2.0"), ("7-Zip", "2.0"), ("Git", "1.4") })
+        foreach (var (name, version) in new[] { ("Firefox", "1.0"), ("Zoom", "2.0"), ("7-Zip", "2.0"), ("Git", "1.4"), ("MatNote", "2.0"), ("ThixClip", "1.0") })
         {
             data.Install(name, version, OperatingSystem.IsMacOS() ? $"/Applications/{name}.app" : "", OperatingSystem.IsMacOS() ? "app" : "registry");
         }
@@ -195,6 +216,11 @@ public sealed class UiTests
         var buttons = catalog.Groups.GetVisualDescendants().OfType<ToggleButton>().ToList();
         Assert.Equal(tiles.Count, buttons.Count);
         ToggleButton Button(string key) => buttons.Single(button => ((AppTileViewModel)button.DataContext!).Key == key);
+
+        // our own apps stand first, in the order of the cloud
+        Assert.Equal("Mat-Apps", ((IEnumerable<CatalogGroup>)catalog.Groups.ItemsSource!).First().Name);
+        Assert.Equal("Mat-Apps", catalog.CategoryChoice.Items[1]);
+        Assert.Equal(BundleTests.MatApps.Keys, tiles.Take(BundleTests.MatApps.Count).Select(tile => tile.Key));
 
         // the columns run through all categories
         Assert.All(buttons, button => Assert.Equal(0, button.TranslatePoint(default, catalog.Groups)!.Value.X % 124, 3));
@@ -248,9 +274,16 @@ public sealed class UiTests
         Assert.Equal(new IconTile(Colors.Red, new PixelRect(12, 12, 168, 168)), tile);
         // only the apps whose icon is one, as on the start page: a red square with a line around it (Acrobat) stands on white
         var picture = Draw(context => context.DrawRectangle(Brushes.Red, null, new Rect(12, 12, 168, 168), 38, 38));
-        Assert.Equal(tile, PackageIcons.TileOf("vivaldi", picture));
-        Assert.Null(PackageIcons.TileOf("acrobat-reader", picture));
+        Assert.Equal(tile, PackageIcons.TileOf(IconStyle.FitOf("vivaldi", null), picture));
+        Assert.Null(PackageIcons.TileOf(IconStyle.FitOf("acrobat-reader", "Adobe"), picture));
         Assert.Null(PackageIcons.TileOf(Draw(_ => { })));
+
+        // our own apps, also one this build does not know; the publisher may come after the picture
+        var icon = new Controls.AppIcon { Size = 100, NameText = "MatNeu", Key = "matneu", Image = picture };
+        var shown = ((Panel)icon.Child!).Children.OfType<Image>().Single();
+        Assert.Equal((19, false), (shown.Margin.Left, shown.Source is CroppedBitmap));
+        icon.Publisher = IconStyle.OwnPublisher;
+        Assert.Equal((0, true), (shown.Margin.Left, shown.Source is CroppedBitmap));
         Assert.Null(PackageIcons.TileOf(Draw(context => context.DrawEllipse(Brushes.Red, null, new Rect(0, 0, 192, 192)))));
         Assert.Null(PackageIcons.TileOf(Draw(context => context.DrawRectangle(Brushes.Red, null, new Rect(0, 50, 192, 92)))));
         Assert.Null(PackageIcons.TileOf(Draw(context => context.DrawRectangle(null, new Pen(Brushes.Red, 12), new Rect(16, 6, 160, 180)))));

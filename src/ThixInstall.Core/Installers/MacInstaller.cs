@@ -1,3 +1,4 @@
+using ThixInstall.Core.Business;
 using ThixInstall.Core.Platform;
 using ThixInstall.Shared;
 
@@ -73,6 +74,12 @@ internal static class MacInstaller
         try
         {
             file = await Downloads.FetchAsync(plan, context);
+            if (RunningApps.IsLeftAlone(package))
+            {
+                // started while its setup was on the way
+                return JobOutcome.Fail(context, RunningApps.Message(package));
+            }
+
             context.Report(F("Installiere {0} …", "Installing {0} …", package.Name));
             switch (plan.InstallerKind)
             {

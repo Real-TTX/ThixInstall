@@ -1,3 +1,4 @@
+using ThixInstall.Core.Infrastructure;
 using ThixInstall.Shared;
 
 namespace ThixInstall.Core.Installers;
@@ -86,14 +87,17 @@ internal static class InstallRoutes
         return outcome ?? throw new InvalidOperationException("No way to install.");
     }
 
-    /// <summary>A way that may throw (the download from the cloud) as an outcome, so the next way can follow.</summary>
+    /// <summary>
+    /// A way that may throw (the download from the cloud: no answer, an error of the cloud, a wrong checksum) as an outcome, so the next way
+    /// can follow.
+    /// </summary>
     public static async Task<JobOutcome> TryAsync(Func<Task<JobOutcome>> route, JobContext context)
     {
         try
         {
             return await route();
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException or UnauthorizedAccessException or Models.BusinessException
+        catch (Exception exception) when (exception is CloudException or HttpRequestException or IOException or UnauthorizedAccessException or Models.BusinessException
                                               || exception is OperationCanceledException && !context.Cancellation.IsCancellationRequested)
         {
             return JobOutcome.Fail(context, exception is OperationCanceledException ? T("Zeitüberschreitung beim Herunterladen.", "Timeout while downloading.") : exception.Message);

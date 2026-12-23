@@ -81,7 +81,7 @@ body.ti-public { background-image: none; }
 .ti-start--in { --ti-top: var(--mat-topbar-h); grid-template-columns: minmax(0, 1fr) 348px; min-height: 0; }
 /* without a script the box cannot show what is in it, but it says that the ticks count; what needs the script is gone */
 @media (scripting: none) {
-  .ti-sets, .ti-find, .ti-bar__open .mat-icon { display: none; }
+  .ti-sets, .ti-shelf__more, .ti-find, .ti-bar__open .mat-icon { display: none; }
   :is(#pack-count, #bar-count) { font-size: 0; }
   :is(#pack-count, #bar-count)::before { content: "Klick auf eine App."; font-size: 14px; }
   .ti-start:has([data-item] input:checked) :is(#pack-count, #bar-count)::before { content: "Was angehakt ist, ist drin."; }
@@ -135,7 +135,7 @@ body.ti-public { background-image: none; }
 /* an icon that is a tile itself fills this one: enlarged by its own margin (--z), the corners cut to the shape */
 .ti-stage--full img { --z: 1.12; position: absolute; left: calc((1 - var(--z)) * 50%); top: calc((1 - var(--z)) * 50%); width: calc(100% * var(--z)); height: calc(100% * var(--z)); max-width: none; object-fit: cover; clip-path: inset(calc((1 - 1 / var(--z)) * 50%) round 21.5%); }
 .ti-stage--bitwarden img { --z: 1.03; }
-.ti-stage:is(.ti-stage--thixfred, .ti-stage--thixclip, .ti-stage--thixnote) img { --z: 1.16; }
+.ti-stage--own img { --z: 1.16; }
 .ti-stage--letter b { font-weight: 700; font-size: calc(var(--s) * .44); line-height: 1; color: var(--ti-slip-ink); }
 .ti-stage--slip { background: var(--ti-slip); color: var(--ti-slip-ink); }
 .ti-stage--slip > .mat-icon { width: 50%; height: 50%; stroke-width: 1.8; }
@@ -197,15 +197,50 @@ input:checked ~ .ti-app__name { font-weight: 650; letter-spacing: -.01em; }
 .ti-tip.is-up { top: auto; bottom: calc(100% + 4px); }
 .ti-app input:focus-visible ~ .ti-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 
-.ti-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: var(--mat-space-4); }
-.ti-options > .mat-card { margin-top: 20px; }
+/* ---- The Mat apps: the section before all categories ---- */
+.ti-start:not(.is-searching) .ti-shelf--own { grid-column: 1 / -1; }
+.ti-shelf--own > :not(.ti-app) { grid-column: 1 / -1; min-width: 0; }
+.ti-shelf__head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-block: -12px -10px; }
+.ti-shelf__head .ti-label { margin: 0; }
+.ti-shelf__more { display: none; gap: 5px; font-size: 14px; }
+.ti-shelf__more .mat-icon { transition: rotate .2s; }
+.ti-shelf__more[aria-expanded="true"] .mat-icon { rotate: 180deg; }
+.ti-shelf--own .ti-sets { grid-auto-columns: minmax(0, 1fr); margin-block: 2px 8px; }
+/* a search shows its hits and nothing else: every rule that shows the button or the options asks for it */
+.is-searching .ti-sets { display: none; }
+/* two rows, whatever fits beside each other; what is picked is always there */
+@media (scripting: enabled) {
+  .ti-start:not(.is-searching) .ti-shelf--own:has(> .ti-app:nth-of-type(19)) .ti-shelf__more { display: inline-flex; }
+  .ti-start:not(.is-searching) .is-folded > .ti-app:nth-of-type(n + 19):not(:has(input:checked), .is-kept) { display: none; }
+  @container side (max-width: 960px) { .ti-start:not(.is-searching) .ti-shelf--own:has(> .ti-app:nth-of-type(17)) .ti-shelf__more { display: inline-flex; } .ti-start:not(.is-searching) .is-folded > .ti-app:nth-of-type(n + 17):not(:has(input:checked), .is-kept) { display: none; } }
+  @container side (max-width: 860px) { .ti-start:not(.is-searching) .ti-shelf--own:has(> .ti-app:nth-of-type(15)) .ti-shelf__more { display: inline-flex; } .ti-start:not(.is-searching) .is-folded > .ti-app:nth-of-type(n + 15):not(:has(input:checked), .is-kept) { display: none; } }
+  @container side (max-width: 760px) { .ti-start:not(.is-searching) .ti-shelf--own:has(> .ti-app:nth-of-type(13)) .ti-shelf__more { display: inline-flex; } .ti-start:not(.is-searching) .is-folded > .ti-app:nth-of-type(n + 13):not(:has(input:checked), .is-kept) { display: none; } }
+  @container side (max-width: 650px) { .ti-start:not(.is-searching) .ti-shelf--own:has(> .ti-app:nth-of-type(11)) .ti-shelf__more { display: inline-flex; } .ti-start:not(.is-searching) .is-folded > .ti-app:nth-of-type(n + 11):not(:has(input:checked), .is-kept) { display: none; } }
+  @container side (max-width: 540px) { .ti-start:not(.is-searching) .ti-shelf--own:has(> .ti-app:nth-of-type(9)) .ti-shelf__more { display: inline-flex; } .ti-start:not(.is-searching) .is-folded > .ti-app:nth-of-type(n + 9):not(:has(input:checked), .is-kept) { display: none; } }
+}
+
+/* their install options: closed, in it a row for each picked app */
+.ti-setup { display: none; margin-top: 2px; }
+.ti-start:not(.is-searching) .ti-setup:has(.ti-setup__app:not([hidden])) { display: block; }
+@media (scripting: none) { .ti-shelf--own .ti-sets { display: none; } .ti-setup { display: block; } .ti-setup .ti-setup__app[hidden] { display: block !important; } }
+.ti-setup summary { list-style: none; }
+.ti-setup summary::-webkit-details-marker { display: none; }
+.ti-setup > summary { gap: 5px; font-size: 14px; }
+.ti-setup summary > .mat-icon { transition: rotate .2s; }
+.ti-setup details[open] > summary > .mat-icon, .ti-setup[open] > summary > .mat-icon { rotate: 180deg; }
+.ti-setup__list { max-width: 40rem; margin: 4px 0 8px; padding: 4px 18px; border-radius: 16px; background: var(--ti-raised); box-shadow: var(--ti-tile-shadow); }
+.ti-setup__app { --s: 30px; }
+.ti-setup__app:not([hidden]) ~ .ti-setup__app { border-top: 1px solid var(--mat-border); }
+.ti-setup__app summary { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 15px; font-weight: 500; cursor: pointer; }
+.ti-setup__app summary > .mat-icon { width: 20px; height: 20px; margin-left: auto; color: var(--mat-text-muted); }
+.ti-setup__app .ti-stage { box-shadow: none; }
 /* switches only: no room kept for a message, the rows as close as a finger allows */
-.ti-options .mat-form { gap: 0; padding-block: 12px 16px; }
-.ti-options .mat-error:empty { display: none; }
-.ti-options .mat-fieldset { margin-top: 10px; }
-.ti-options .mat-checks { gap: 0; }
-.ti-options .mat-legend { margin-bottom: 4px; }
-:is(.ti-options, .ti-extra) .mat-card__title { display: flex; align-items: center; gap: 10px; }
+.ti-setup .mat-form { gap: 0; padding: 0 0 16px 42px; }
+.ti-setup .mat-error:empty { display: none; }
+.ti-setup .mat-fieldset { margin-top: 10px; }
+.ti-setup .mat-checks { gap: 0; }
+.ti-setup .mat-legend { margin-bottom: 4px; }
+.ti-extra .mat-card__title { display: flex; align-items: center; gap: 10px; }
 
 .ti-opts { margin-top: 26px; }
 .ti-opts__row { --s: 46px; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 4px 24px; margin-top: 6px; }
@@ -262,6 +297,7 @@ input:checked ~ .ti-app__name { font-weight: 650; letter-spacing: -.01em; }
 .ti-slot { width: 74px; height: 13px; margin: 0 auto; border-radius: 7px; background: color-mix(in oklab, var(--mat-app-accent) 17%, var(--ti-card)); box-shadow: inset 0 2px 3px rgba(2, 39, 33, .16); }
 .ti-crate h2 { margin: 14px 0 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
 .ti-line { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 6px; font-size: 15px; color: var(--mat-text-muted); }
+.ti-along { margin: -8px 0 12px; font-size: 14px; line-height: 1.35; color: var(--mat-text-muted); }
 .ti-go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; padding: 0 10px; border: 0; border-radius: 15px; white-space: nowrap; background: var(--ti-go); color: var(--ti-on-go); font: inherit; font-size: 16.5px; font-weight: 650; text-decoration: none; cursor: pointer; transition: background-color .15s, transform .1s; }
 .ti-go:hover { background: var(--ti-go-hover); color: var(--ti-on-go); text-decoration: none; }
 .ti-go:active { transform: scale(.985); }

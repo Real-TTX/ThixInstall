@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using ThixInstall.Cloud.Data;
+using ThixInstall.Shared;
 
 namespace ThixInstall.Cloud.Business;
 
@@ -17,7 +18,8 @@ public sealed record CacheSummary(int Files, long Bytes, long MaxBytes);
 /// <summary>
 /// The download cache: every installer (and every desktop package of ThixInstall) is fetched once from its source, checked against its SHA-256 and
 /// kept under <c>/data/cache/&lt;sha256&gt;</c>; afterwards the cloud sends it itself. One download per source at a time (a lock per address);
-/// above the configured size the files used longest ago go first.
+/// above the configured size the files used longest ago go first. The rolling channel of our own apps replaces the file under the same address: what is not
+/// in the cache is fetched with the checksum of the current manifest (<see cref="RollingAsync"/>).
 /// </summary>
 public static class DownloadCache
 {
@@ -26,6 +28,9 @@ public static class DownloadCache
 
     /// <summary>The longest a fetch of one file may take.</summary>
     public static TimeSpan FetchTimeout { get; set; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>A manifest read this short time ago is not read again before a fetch.</summary>
+    private static readonly TimeSpan ManifestFresh = TimeSpan.FromMinutes(1);
 
     /// <summary>The largest file the cache takes (8 GB).</summary>
     public const long MaxFileBytes = 8L * 1024 * 1024 * 1024;
@@ -55,13 +60,73 @@ public static class DownloadCache
                 : Outcome<CachedFile>.Fail("Die hochgeladene Datei fehlt in der Cloud. Bitte sie neu hochladen.");
         }
 
-        var outcome = await GetAsync(db, release.InstallerUrl, release.Sha256, release.FileName, ct);
+        var outcome = release.Method == InstallMethod.ThixApp
+            ? await RollingAsync(db, release, ct)
+            : await GetAsync(db, release.InstallerUrl, release.Sha256, release.FileName, ct);
         if (outcome.Ok && release.Size != outcome.Value!.Size)
         {
             await db.Releases.Where(r => r.Id == releaseId).ExecuteUpdateAsync(s => s.SetProperty(r => r.Size, outcome.Value.Size), ct);
         }
 
         return outcome;
+    }
+
+    /// <summary>
+    /// The installer of one of our own apps. In the cache: that one, it fits the plans that are on their way. Else the manifest is read first, because the file
+    /// behind the address may be a newer one than the release we know; and once more when the fetch fails, for a release that came out in between.
+    /// </summary>
+    private static async Task<Outcome<CachedFile>> RollingAsync(AppDbContext db, PackageRelease release, CancellationToken ct)
+    {
+        var expected = Text.IsSha256(release.Sha256) ? release.Sha256!.ToLowerInvariant() : null;
+        if (await FindAsync(db, release.InstallerUrl!, expected, ct) is { } hit)
+        {
+            return Outcome<CachedFile>.Success(hit);
+        }
+
+        var current = await ResolveAgainAsync(db, release, DateTime.UtcNow - ManifestFresh, ct);
+        if (current?.InstallerUrl is null)
+        {
+            return Outcome<CachedFile>.Missing();
+        }
+
+        var outcome = await GetAsync(db, current.InstallerUrl, current.Sha256, current.FileName, ct);
+        if (outcome.Ok)
+        {
+            return outcome;
+        }
+
+        var newer = await ResolveAgainAsync(db, current, current.ResolvedDate.AddTicks(1), ct);
+        return newer?.InstallerUrl is null || (newer.InstallerUrl == current.InstallerUrl && newer.Sha256 == current.Sha256)
+            ? outcome
+            : await GetAsync(db, newer.InstallerUrl, newer.Sha256, newer.FileName, ct);
+    }
+
+    /// <summary>The release as its manifest names it now, unless it was resolved after <paramref name="notBefore"/>; many devices at once read it once.</summary>
+    private static async Task<PackageRelease?> ResolveAgainAsync(AppDbContext db, PackageRelease release, DateTime notBefore, CancellationToken ct)
+    {
+        var gate = Locks.GetOrAdd("package:" + release.PackageId, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            var known = await db.Releases.AsNoTracking().FirstOrDefaultAsync(r => r.Id == release.Id, ct);
+            if (known is null || known.ResolvedDate >= notBefore)
+            {
+                return known;
+            }
+
+            await ReleaseService.ResolveAsync(db, release.PackageId, ct);
+            return await db.Releases.AsNoTracking().FirstOrDefaultAsync(r => r.Id == release.Id, ct);
+        }
+        catch (DbUpdateException)
+        {
+            // the background resolver wrote the same release at this moment: its row counts
+            db.ChangeTracker.Clear();
+            return await db.Releases.AsNoTracking().FirstOrDefaultAsync(r => r.Id == release.Id, ct);
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     /// <summary>A file by its source address (and, when known, its SHA-256), from the cache or fetched now.</summary>

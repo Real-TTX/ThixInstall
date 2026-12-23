@@ -2,6 +2,9 @@
    box beside them, keeps the order in which things were picked, searches, and sends the form in the background so that the page can show the result.
    - A pick flies into the box, a click on something in the box takes it out. The starter sets add what is missing; switched off again, a set leaves what
      was picked by hand and what another chosen set holds.
+   - The first Mat app brings MatLauncher along (the server says which apps these are: data-mat), it leaves with the last one unless it was picked by hand.
+     Taken out, it does not come back by itself in this package, also not after a switch of the system ("without" in the address). An empty box is a new package.
+   - The entry of the browser's history keeps the package (history.state): Back shows it as it was, with what came along by itself.
    - "/" searches, Enter picks the first hit, Escape clears the search.
    - Windows / macOS: the address takes the keys along (apps, settings). What the other system does not have is named there and comes back with it.
    - While the package is made nothing can be changed; a change after it opens the box again, so that the result always shows what was packed.
@@ -29,7 +32,7 @@
 
   /* ---- what can be picked ---- */
   const items = new Map(all('[data-item]').map(element => [element.dataset.item, {
-    id: element.dataset.item, element, input: element.querySelector('input'), stage: element.querySelector('.ti-stage'), name: element.dataset.name, key: element.dataset.key,
+    id: element.dataset.item, element, input: element.querySelector('input'), stage: element.querySelector('.ti-stage'), name: element.dataset.name, label: element.querySelector('.ti-app__name, strong').textContent, key: element.dataset.key,
     words: wordsOf(element.dataset.name), starts: [element.dataset.name, element.dataset.find, element.dataset.item[0] === 'p' ? element.dataset.key : ''].flatMap(startsOf),
   }]));
   let picked = [];
@@ -39,14 +42,26 @@
   let packing = false;
   let answer = null;
 
+  /* ---- the companion of the Mat apps ---- */
+  const companion = [...items.values()].find(item => item.element.dataset.mat === 'launcher')?.id;
+  const cameAlong = form.dataset.companion === 'auto';
+  let refused = !!companion && (form.dataset.without || '').toLowerCase().split(',').includes(items.get(companion).key);
+  const isMat = id => items.get(id).element.dataset.mat === 'app';
+  const wall = $('mat-apps');
+  const tidy = () => all('.is-kept').forEach(element => element.classList.remove('is-kept'));
+  const setMore = open => { // the section of the Mat apps: all of them or the most important ones
+    const label = $('mat-more').querySelector('[data-more]');
+    wall.classList.toggle('is-folded', !open);
+    $('mat-more').setAttribute('aria-expanded', String(open));
+    label.textContent = open ? label.dataset.less : label.dataset.more;
+    tidy();
+  };
+
   /* What the search compares: small letters without accents, hyphens and dots do not count. */
   function wordsOf(text) { return (text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
   function tight(text) { return wordsOf(text).join(''); }
   /** A text from each of its words on, written as one: "Visual Studio Code" is visualstudiocode, studiocode, code. */
   function startsOf(text) { const words = wordsOf(text); return words.map((_, at) => words.slice(at).join('')); }
-
-  /** Where a long word may break: before the last consonant in front of a vowel ("Energiespar-plan"). */
-  const soft = text => text.replace(/\p{L}{12,}/gu, word => word.replace(/([aeiouyäöü][^aeiouyäöü]*?)(?=(?:sch|ch|ck|ph|th|[bfgkp][lr]|[dt]r|[^aeiouyäöü])[aeiouyäöü])/gi, '$1\u00AD'));
 
   /** The tile of an item for another place: without the mark, decoded at once so that it does not flash. */
   function tile(id) {
@@ -94,6 +109,7 @@
   function draw() {
     const before = new Map([...pile.children].map(li => [li.dataset.id, li.getBoundingClientRect()]));
     panel.dataset.state = ready ? 'ready' : picked.length ? 'open' : 'empty';
+    if (companion) { $('pack-along').hidden = !(picked.includes(companion) && picked.some(isMat)); }
     [...pile.children].forEach(li => { if (!picked.includes(li.dataset.id)) { li.remove(); } });
     const there = new Set([...pile.children].map(li => li.dataset.id));
     picked.filter(id => !there.has(id)).forEach(id => {
@@ -107,7 +123,7 @@
       stage.insertAdjacentHTML('beforeend', '<span class="ti-pile__out">' + icon('x') + '</span>');
       const name = document.createElement('span');
       name.className = 'ti-pile__name';
-      name.textContent = soft(items.get(id).name);
+      name.textContent = items.get(id).label; // it says where a long word may break
       button.append(stage, name);
       li.append(button);
       pile.append(li);
@@ -134,11 +150,31 @@
     $('pack-stack').replaceChildren(...picked.slice(-7).map(id => { const stage = tile(id); stage.dataset.id = id; return stage; }));
     all('.ti-set').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.set.split(' ').every(id => picked.includes(id)))));
     // the other system starts with the same choice, as far as it has it
-    const chosen = [...picked.map(id => items.get(id)), ...away];
+    // a companion that came by itself does so again over there; one that is not wanted is named
+    const chosen = [...picked.filter(id => id !== companion || byHand.has(id)).map(id => items.get(id)), ...away];
+    const without = companion && !picked.includes(companion) && (refused || picked.some(isMat)) ? '&without=' + items.get(companion).key : '';
     const keys = (kind, name) => { const list = chosen.filter(item => item.id[0] === kind && item.key).map(item => encodeURIComponent(item.key)).join(','); return list && '&' + name + '=' + list; };
-    all('[data-os-link]').forEach(link => { link.href = '/?os=' + link.dataset.osLink + keys('p', 'apps') + keys('s', 'settings'); });
+    all('[data-os-link]').forEach(link => { link.href = '/?os=' + link.dataset.osLink + keys('p', 'apps') + keys('s', 'settings') + without; });
     $('start-away').hidden = !away.length;
     $('start-away').textContent = away.length ? 'Nicht für ' + system + ': ' + away.map(item => item.name).join(', ') + '.' : '';
+    keep();
+  }
+
+  /* ---- the way back: the entry of the history knows the package, the checkboxes alone do not say what came along or was taken out ---- */
+  function keep() {
+    try {
+      history.replaceState({ ...history.state, pack: { picked, byHand: [...byHand], refused, away: away.map(({ id, key, name }) => ({ id, key, name })) } }, '');
+    } catch { /* too often for this browser: the last one counts */ }
+  }
+  /** Takes the package of this entry; false when there is none, or when somebody came anew (a link to the same address leaves the entry as it is). */
+  function restore() {
+    const pack = history.state && history.state.pack;
+    if (!pack || performance.getEntriesByType('navigation')[0]?.type === 'navigate') { return false; }
+    picked = pack.picked.filter(id => items.has(id));
+    byHand = new Set(pack.byHand.filter(id => picked.includes(id)));
+    ({ refused, away } = pack);
+    items.forEach(item => { item.input.checked = picked.includes(item.id); });
+    return true;
   }
 
   /* ---- the other system: the address brings the keys, the names of what is missing here come from the page before ---- */
@@ -156,10 +192,15 @@
       .filter(key => typeof names[kind + key] === 'string' && !here.has(sameKey(kind, key))).map(key => ({ id: kind, key, name: names[kind + key] })));
   }
 
-  /** The checkboxes follow; the toolkit shows and hides the install options of the Thix apps on a change of the form. */
-  function tick() {
+  /**
+   * The checkboxes follow; the toolkit shows and hides the install options of the Mat apps on a change of the form. What was clicked (still) stays where it is
+   * on the screen, also when a folded row over it opens or closes.
+   */
+  function tick(still) {
+    const top = still && still.getBoundingClientRect().top;
     items.forEach(item => { item.input.checked = picked.includes(item.id); });
     form.dispatchEvent(new Event('change', { bubbles: true }));
+    if (still) { [form.closest('.mat-main'), document.scrollingElement].forEach(view => { if (view) { view.scrollTop += still.getBoundingClientRect().top - top; } }); }
   }
 
   /* ---- into the box and out again: sideways evenly, a little up, then falling ---- */
@@ -188,15 +229,18 @@
       { transform: `translateY(${to.top}px) scale(1) rotate(0deg)` }], { duration: time, delay, fill: 'both' }).onfinish = () => { outer.remove(); land(); };
   }
 
-  /** origin: where a set stands, for the tiles that are out of sight. */
-  function add(ids, origin) {
+  /** set: the box somebody clicked; the tiles that are out of sight fly from there. */
+  function add(ids, set) {
     ids = ids.filter(id => items.has(id) && !picked.includes(id));
     if (!ids.length) { return; }
-    if (!origin) { ids.forEach(id => byHand.add(id)); }
+    if (!set) { ids.forEach(id => byHand.add(id)); }
+    const along = companion && !refused && ids.some(isMat) && !picked.some(isMat) && !picked.includes(companion) && !ids.includes(companion);
+    if (along) { ids.push(companion); }
+    const origin = set && set.querySelector('.ti-stage').getBoundingClientRect();
     const from = new Map(ids.map(id => { const rect = items.get(id).stage.getBoundingClientRect(); return [id, seen(rect) ? rect : origin]; }));
     ready = false;
     picked.push(...ids);
-    tick();
+    tick(set);
     draw();
     if (!phone.matches) { heap.scrollTop = -heap.scrollHeight; }
     ids.forEach((id, index) => {
@@ -209,17 +253,25 @@
       holder.style.opacity = '0';
       fly(id, from.get(id), to, index * 55, () => { holder.style.opacity = ''; crate.classList.remove('is-bumped'); void crate.offsetWidth; crate.classList.add('is-bumped'); });
     });
-    say(ids.map(id => items.get(id).name).join(', ') + ' im Paket. ' + words() + '.');
+    say(ids.map(id => items.get(id).name).join(', ') + ' im Paket. ' + (along ? $('pack-along').textContent + ' ' : '') + words() + '.');
   }
 
-  function take(ids) {
+  /** still: what was clicked on the page, a tile or a set. */
+  function take(ids, still) {
     ids = ids.filter(id => picked.includes(id));
     if (!ids.length) { return; }
+    if (ids.includes(companion)) {
+      refused = true;
+    } else if (picked.includes(companion) && !byHand.has(companion) && !picked.some(id => isMat(id) && !ids.includes(id))) {
+      ids.push(companion);
+    }
     const from = new Map(ids.map(id => [id, inBox(id)?.getBoundingClientRect()]));
     ready = false;
     picked = picked.filter(id => !ids.includes(id));
     ids.forEach(id => byHand.delete(id));
-    tick();
+    if (!picked.length) { refused = false; } // empty: a new package
+    if (still && still.matches('[data-item]')) { still.classList.add('is-kept'); } // it does not fold away under the pointer
+    tick(still);
     draw();
     if (!phone.matches) {
       ids.forEach((id, index) => {
@@ -239,7 +291,7 @@
     const others = all('.ti-set[aria-pressed="true"]').filter(set => set !== button).flatMap(set => set.dataset.set.split(' '));
     const free = ids.filter(id => !others.includes(id));
     const own = free.filter(id => !byHand.has(id));
-    take(own.length ? own : free.length ? free : ids);
+    take(own.length ? own : free.length ? free : ids, button);
   }
 
   /* ---- packing: the server makes the package, the lid closes, the download starts ---- */
@@ -392,7 +444,7 @@
     });
     const left = [...items.values()].filter(item => !item.element.hidden);
     if ($('start-opts')) { $('start-opts').hidden = !left.some(item => item.id[0] === 's'); }
-    if ($('start-sets')) { $('start-sets').hidden = query !== ''; }
+    form.classList.toggle('is-searching', query !== ''); // without the sets, and nothing is folded away
     $('start-none').hidden = left.length > 0 || !query;
     hit?.element.classList.remove('is-hit');
     hit = query ? left.find(item => tight(item.name).startsWith(whole) || tight(item.key) === whole) || left.find(item => tight(item.name).includes(whole)) || left[0] || null : null;
@@ -405,11 +457,11 @@
   $('start-side').addEventListener('change', event => {
     const item = event.target.closest('[data-item]');
     if (!item) { changed(event); return; }
-    if (event.target.checked) { add([item.dataset.item]); } else { take([item.dataset.item]); }
+    if (event.target.checked) { add([item.dataset.item]); } else { take([item.dataset.item], item); }
   });
   $('start-side').addEventListener('input', changed);
   all('.ti-set').forEach(button => button.addEventListener('click', () => {
-    if (button.getAttribute('aria-pressed') === 'true') { takeSet(button); } else { add(button.dataset.set.split(' '), button.querySelector('.ti-stage').getBoundingClientRect()); }
+    if (button.getAttribute('aria-pressed') === 'true') { takeSet(button); } else { add(button.dataset.set.split(' '), button); }
   }));
   all('[data-os-link]').forEach(link => link.addEventListener('click', keepNames));
   $('skip-pack').addEventListener('click', event => {
@@ -423,7 +475,13 @@
     take([li.dataset.id]);
     (next ? next.querySelector('button') : go).focus({ preventScroll: true, focusVisible: false });
   });
-  $('pack-empty').addEventListener('click', () => { away = []; take([...picked]); if (phone.matches) { sheet(false); } });
+  $('mat-more')?.addEventListener('click', () => setMore(wall.classList.contains('is-folded')));
+  $('pack-empty').addEventListener('click', () => {
+    away = [];
+    take([...picked]);
+    tidy();
+    if (phone.matches) { sheet(false); }
+  });
   form.addEventListener('submit', event => { event.preventDefault(); pack(event.submitter); });
   $('pack-edit').addEventListener('click', () => { morph(reopen); go.focus({ preventScroll: true }); });
   $('pack-again').addEventListener('click', () => { say('Der Download läuft.'); location.assign(answer.downloads[0].url); });
@@ -479,10 +537,14 @@
   addEventListener('resize', fit);
   phone.addEventListener('change', () => { sheet(false); draw(); });
 
-  /* ---- start: what the server ticked, or what the browser restored ---- */
+  /* ---- start: the package of this entry of the history, else what the server ticked ---- */
   function read() {
-    picked = [...items.values()].filter(item => item.input.checked).map(item => item.id);
-    byHand = new Set(picked);
+    if (!restore()) {
+      picked = [...items.values()].filter(item => item.input.checked).map(item => item.id);
+      byHand = new Set(picked);
+      if (cameAlong) { byHand.delete(companion); }
+      findAway();
+    }
     ready = false;
     pile.replaceChildren();
     draw();
@@ -490,10 +552,7 @@
     reach();
     form.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  findAway();
   read();
-  addEventListener('pageshow', event => {
-    const now = [...items.values()].filter(item => item.input.checked).length;
-    if (event.persisted ? !ready : now !== picked.length) { read(); }
-  });
+  // the browser puts its own ticks back after this script ran: the package counts
+  addEventListener('pageshow', event => { if (!event.persisted && [...items.values()].some(item => item.input.checked !== picked.includes(item.id))) { read(); } });
 })();

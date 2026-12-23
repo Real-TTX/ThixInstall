@@ -190,7 +190,7 @@ public sealed class MaintenanceService(IServiceScopeFactory scopes, ILogger<Main
 }
 
 /// <summary>
-/// Keeps the catalog fresh: every 15 minutes it resolves the packages whose sources are older than six hours (winget, Homebrew) and looks for the
+/// Keeps the catalog fresh: every 15 minutes it resolves the packages whose sources are due (winget and Homebrew after six hours, our own apps after 30 minutes) and looks for the
 /// icons of packages that have none yet. One package after the other, a failure is written into its release.
 /// </summary>
 public sealed class ResolverService(IServiceScopeFactory scopes, ILogger<ResolverService> logger) : BackgroundService
@@ -210,7 +210,12 @@ public sealed class ResolverService(IServiceScopeFactory scopes, ILogger<Resolve
         try
         {
             CatalogService.ResolveNow = () => _wake.Release();
-            await Task.WhenAny(Task.Delay(TimeSpan.FromSeconds(20), stoppingToken), _wake.WaitAsync(stoppingToken));
+            // a new cloud shows the Mat apps as soon as it can: their catalog, their logos and their manifests at once, no installer
+            if (await SyncMatAppsAsync(stoppingToken) == 0)
+            {
+                await Task.WhenAny(Task.Delay(TimeSpan.FromSeconds(20), stoppingToken), _wake.WaitAsync(stoppingToken));
+            }
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 await RunOnceAsync(stoppingToken);
@@ -230,19 +235,7 @@ public sealed class ResolverService(IServiceScopeFactory scopes, ILogger<Resolve
 
     public async Task RunOnceAsync(CancellationToken ct)
     {
-        try
-        {
-            using var scope = scopes.CreateScope();
-            var added = await MatAppCatalog.SyncAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), ct);
-            if (added > 0)
-            {
-                logger.LogInformation("{Apps} new Mat apps from the catalog of MatLauncher.", added);
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            logger.LogWarning(ex, "Reading the catalog of MatLauncher failed.");
-        }
+        await SyncMatAppsAsync(ct);
 
         IReadOnlyList<long> due;
         using (var scope = scopes.CreateScope())
@@ -282,6 +275,27 @@ public sealed class ResolverService(IServiceScopeFactory scopes, ILogger<Resolve
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning(ex, "Fetching icons failed.");
+        }
+    }
+
+    /// <summary>Reads the catalog of MatLauncher when it is due (<see cref="MatAppCatalog.Interval"/>); a failure waits for the next round. Returns how many apps are new.</summary>
+    private async Task<int> SyncMatAppsAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var added = await MatAppCatalog.SyncAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), ct);
+            if (added > 0)
+            {
+                logger.LogInformation("{Apps} new Mat apps from the catalog of MatLauncher.", added);
+            }
+
+            return added;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Reading the catalog of MatLauncher failed.");
+            return 0;
         }
     }
 }

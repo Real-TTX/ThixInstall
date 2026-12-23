@@ -174,7 +174,7 @@ public sealed class InstallOptionsTests : IDisposable
     [Fact]
     public void A_refused_setup_names_its_reason_and_thix_apps_run_as_the_user()
     {
-        var package = SampleCatalog.Package(9, "thixfred", "ThixFred", "Thix-Apps", "0.1.42-20261119") with
+        var package = SampleCatalog.Package(9, "thixfred", "ThixFred", "Mat-Apps", "0.1.42-20261119") with
         {
             Install = new InstallPlan { Method = InstallMethod.ThixApp, DownloadUrl = ApiContract.Download(4), InstallerKind = InstallerKind.Exe },
             Installer = Fred,

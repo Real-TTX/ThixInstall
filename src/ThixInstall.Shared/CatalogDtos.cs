@@ -51,6 +51,12 @@ public sealed record PackageDto
     /// updates, file types, each with its default. Null for every other app and for Thix apps whose manifest has none.
     /// </summary>
     public InstallerConfig? Installer { get; init; }
+
+    /// <summary>
+    /// The app works on a job for hours (its entry in the catalog of MatLauncher has "leaveAloneWhileRunning") and must never be updated while it runs:
+    /// its setup would end it. Null = the cloud does not say; the device is then careful with every app of <see cref="InstallMethod.ThixApp"/>.
+    /// </summary>
+    public bool? LeaveAloneWhileRunning { get; init; }
 }
 
 /// <summary>

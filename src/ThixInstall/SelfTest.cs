@@ -86,7 +86,7 @@ internal static class SelfTest
             var config = new InstallerConfig { Autostart = new InstallerSwitch { Default = true }, FileTypes = [new InstallerFileType { Extension = ".md", Name = "Notiz" }] };
             var back = JsonSerializer.Deserialize<PackageDto>(JsonSerializer.Serialize(new PackageDto
             {
-                Id = 1, Key = "thixnote", Name = "ThixNote", Category = "Thix-Apps", Installer = config,
+                Id = 1, Key = "matnote", Name = "MatNote", Category = "Mat-Apps", Installer = config,
                 Install = new InstallPlan { Method = InstallMethod.ThixApp, Choices = new InstallChoices(Autostart: false, FileTypes: [".md"]) },
             }, ApiContract.Json), ApiContract.Json);
             Ensure(back?.Installer?.FileTypes is [{ Extension: ".md" }] && back.Install?.Choices?.Autostart == false, "install options of a Thix app not read back");

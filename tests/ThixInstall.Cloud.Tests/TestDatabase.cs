@@ -99,6 +99,32 @@ public sealed class TestDatabase : IAsyncDisposable
         return package;
     }
 
+    /// <summary>One of our own apps as if the catalog of MatLauncher was read and its manifest resolved.</summary>
+    public async Task<Package> AddMatAppAsync(string key, int order, bool isPublic = true, bool onMac = true, InstallerConfig? installer = null)
+    {
+        var package = new Package
+        {
+            Key = key, Name = key.ToUpperInvariant(), Category = MatAppCatalog.Category, Publisher = IconStyle.OwnPublisher, IsPublic = isPublic, SortOrder = order,
+            WindowsMethod = InstallMethod.ThixApp, MacMethod = onMac ? InstallMethod.ThixApp : null, ThixRepository = "Real-TTX/" + key, ThixManifest = key + "-update.json",
+            InstallerOptions = installer is null ? null : System.Text.Json.JsonSerializer.Serialize(installer, ApiContract.Json), IconFetchDate = DateTime.UtcNow, ResolvedDate = DateTime.UtcNow,
+        };
+        Db.Packages.Add(package);
+        await Db.SaveChangesAsync();
+        foreach (var (os, architecture) in ReleaseService.Platforms.Where(p => onMac || p.Os == TargetOs.Windows))
+        {
+            Db.Releases.Add(new PackageRelease
+            {
+                PackageId = package.Id, Os = os, Architecture = architecture, Method = InstallMethod.ThixApp, Version = "0.1.42-20261119",
+                InstallerUrl = $"https://github.com/Real-TTX/{key}/releases/download/release-channel/{key}-{os}.{(os == TargetOs.Windows ? "exe" : "zip")}",
+                InstallerKind = os == TargetOs.Windows ? InstallerKind.Exe : InstallerKind.Zip, SilentArguments = os == TargetOs.Windows ? "--quiet" : null,
+                FileName = key + (os == TargetOs.Windows ? "Setup.exe" : ".zip"), ResolvedDate = DateTime.UtcNow,
+            });
+        }
+
+        await Db.SaveChangesAsync();
+        return package;
+    }
+
     public async Task<Script> AddScriptAsync(string key, TargetOs os, bool isPublic = true)
     {
         var script = new Script

@@ -24,6 +24,7 @@ public sealed class ThixAppTests
           "installer": {
             "desktopShortcut": { "default": false },
             "autostart": { "default": true },
+            "minimizeToTray": { "default": true }, "cliPath": { "default": false },
             "fileTypes": [ { "extension": ".md", "name": "Markdown-Notiz", "default": true }, { "extension": "TXT", "name": "Text" },
                            { "extension": ".a b", "name": "kaputt" }, { "extension": ".md", "name": "doppelt" } ]
           },
@@ -47,6 +48,7 @@ public sealed class ThixAppTests
         Assert.False(installer.DesktopShortcut!.Default);
         Assert.True(installer.Autostart!.Default);
         Assert.Null(installer.AutomaticUpdates);
+        // questions this cloud does not know yet (minimizeToTray, cliPath) are left out and disturb nothing
         Assert.Equal(new[] { ".md", ".txt" }, installer.FileTypes.Select(type => type.Extension));
 
         var windows = ThixAppResolver.ReleasesFor(manifest, "Real-TTX/ThixFred", "ThixFred.app", TargetOs.Windows);
@@ -92,6 +94,16 @@ public sealed class ThixAppTests
         // nothing picked for it, or an app without options: nothing stored (the defaults)
         Assert.Null(BundleService.ChoicesJson(package, new Dictionary<long, InstallChoices>()));
         Assert.Null(BundleService.ChoicesJson(package with { Installer = null }, picked));
+    }
+
+    [Fact]
+    public void WithoutAFileForTheSystemAnAppHasNoPlan()
+    {
+        var package = new Package { Key = "thixshot", Name = "ThixShot", Category = MatAppCatalog.Category, WindowsMethod = InstallMethod.ThixApp };
+        var release = new PackageRelease { Method = InstallMethod.ThixApp, Os = TargetOs.Windows, Architecture = CpuArchitecture.X64, Version = "0.1.1", Error = "kein Paket" };
+        Assert.Null(ReleaseService.Plan(package, null, TargetOs.Windows));
+        Assert.Null(ReleaseService.Plan(package, release, TargetOs.Windows));
+        Assert.Null(ReleaseService.Plan(package, release, TargetOs.MacOS));
     }
 
     [DbFact]
@@ -160,6 +172,7 @@ public sealed class ThixAppTests
     {
         await using var test = await TestDatabase.CreateAsync();
         var anna = await test.AddUserAsync("anna", password: "anna-password");
+        var fred = await test.AddMatAppAsync("thixfred", 0);
         await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
@@ -167,18 +180,7 @@ public sealed class ThixAppTests
             b.UseSetting("DataDirectory", Directory.CreateTempSubdirectory("thixinstall-test-").FullName);
         });
         var client = app.CreateClient();
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ApiContract.Catalog + "?os=windows")).StatusCode); // the start seeds the Thix apps
-
-        // ThixFred as if resolved
-        var db = test.NewContext();
-        var fred = await db.Packages.SingleAsync(p => p.Key == "thixfred");
-        db.Releases.Add(new PackageRelease
-        {
-            PackageId = fred.Id, Os = TargetOs.Windows, Architecture = CpuArchitecture.X64, Method = InstallMethod.ThixApp, Version = "0.1.42-20261119",
-            InstallerUrl = "https://github.com/Real-TTX/ThixFred/releases/download/release-channel/ThixFredSetup.exe", InstallerKind = InstallerKind.Exe,
-            SilentArguments = "--quiet", FileName = "ThixFredSetup.exe", ResolvedDate = DateTime.UtcNow,
-        });
-        await db.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ApiContract.Catalog + "?os=windows")).StatusCode);
 
         async Task<IReadOnlyList<PackageDto>> CatalogAsync(bool feature)
         {

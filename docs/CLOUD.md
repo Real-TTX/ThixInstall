@@ -43,9 +43,10 @@ Data/                   Entities.cs (alle Tabellen), AppDbContext.cs (PascalCase
 Business/  (statische Klassen, jede Prüfung mit Actor)
   CatalogService        Apps und Skripte (Admin), Katalog für Geräte/Startseite (anonym: nur öffentliche), Icons
   ReleaseService        löst Quellen je OS/Architektur in PackageRelease auf (winget, Store, Chocolatey mit Version, Direkt, Upload,
-                        Cask/Formel); InstallPlan für Geräte
+                        Cask/Formel; fällige Mat-Apps zuerst); InstallPlan für Geräte (ohne Datei für das System kein Plan: die App fehlt dort)
   WingetResolver        winget-pkgs auf GitHub → neueste Version → Installer je Architektur/Scope/Sprache → Art + stille Parameter
-  ThixAppResolver       Thix-Apps: das Update-Manifest des Release-Kanals auf GitHub → Version, Setup bzw. Zip je Prozessor, der Block
+  MatAppCatalog         die eigenen Apps (Mat und Thix) samt Logo, Reihenfolge und Zusammenstellungen aus dem Live-Katalog des MatLaunchers
+  ThixAppResolver       die Quelle „Thix-App“: das Update-Manifest des Release-Kanals auf GitHub → Version, Setup bzw. Zip je Prozessor, der Block
                         "installer" (SETUP-08, bereinigt: nur schlichte Endungen) → Package.InstallerOptions
   BrewResolver          formulae.brew.sh: Cask (dmg/zip mit einer App, pkg) oder Formel; Intel nimmt die passende "variation"
   DownloadCache         /api/v1/downloads/{id}: einmal laden, SHA-256 prüfen, in /data/cache ablegen, LRU über der eingestellten Größe;
@@ -58,8 +59,8 @@ Business/  (statische Klassen, jede Prüfung mit Actor)
                         (OData-Feed: Suche, neueste Version), BrewIndex (cask.json/formula.json, kompakt im Speicher), SourceFiles (Listen täglich neu)
   AgentService          Desktop-Pakete: Upload unter /data/agent oder GitHub-Release des Kanals (Manifest 10 min gemerkt, Dateien über den Cache)
   StarterSets           „Fertig gepackt“ auf der Startseite: Das Nötigste, Büro, Familie, Kreativ, Entwicklung – App-Schlüssel je System, gefüllt nur mit
-                        dem, was der Besucher sieht; unter zwei Apps fällt ein Set weg
-  IconLibrary           Adressen der scharfen Icons; wie ein Icon auf seiner Kachel steht (normal, breit, randlos)
+                        dem, was der Besucher sieht; unter zwei Apps fällt ein Set weg. Nach derselben Regel die Zusammenstellungen der Mat-Apps
+  IconLibrary           Adressen der scharfen Icons (wie ein Icon auf seiner Kachel steht, sagt `IconStyle` in Shared: normal, breit, randlos)
   BundleService         Pakete anlegen/lesen/löschen, Vorlage für /?from= (je Thix-App die gewählten Installationsoptionen, im Plan als Choices); Download: Windows = Setup + Ticket als Anhang, macOS = Zip der App + .thixinstall-Datei
   DeviceService         Enrollment (Passwort, Profil-Schlüssel, Paket-Token), Token-Prüfung (nur SHA-256 gespeichert), Inventar, Profil, Entfernen
   ActionService         Aufträge: senden (nur mit Sync), Profil anwenden, Long Poll, start/finish/report, abbrechen, Listen
@@ -71,7 +72,7 @@ Controls/               ti-field, ti-buttons, ti-table, ti-tabs (je eine Code-Ba
 Pages/                  Index (Startseite „Die Kiste“), Bundles/Public (/b/{token}, das gepackte Paket), Devices (Liste, Detail mit Tabs, Push), Actions, Bundles,
                         Catalog/Packages + Catalog/Scripts (Admin), Profiles (Admin), Admin/Users, Admin/Cache, Admin/Settings, Account, About, Error
 wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-), css/start.css (Startseite + Paketseite, Farben --ti-*),
-                        css/start-phone.css (Kiste als Leiste unten; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Packen), offline.js, pwa.js, sw.js,
+                        css/start-phone.css (Kiste als Leiste unten; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Begleiter, Packen), offline.js, pwa.js, sw.js,
                         manifest.webmanifest, offline.html, robots.txt, llms.txt, img/ (Logos aus tools/render-icons.js, app-icons.svg: windows, apple)
 ```
 
@@ -79,8 +80,8 @@ wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-
 
 | Seite | Wer | Inhalt |
 |---|---|---|
-| `/` | alle | „Die Kiste“: links die Apps als Icons je Kategorie, darüber „Fertig gepackt“ (`StarterSets`), darunter „Einstellungen“ (die Skripte); rechts das offene Paket mit dem, was drin ist (Klick nimmt heraus) und „Für Windows/Mac herunterladen“. Windows/macOS umschaltbar (Vorgabe aus dem User-Agent; Apps und Einstellungen gehen mit; was es dort nicht gibt, steht in einer Zeile und ist nach dem Zurückschalten wieder da), Suche (`/`, Enter nimmt den ersten Treffer, Escape leert; Bindestriche und Leerzeichen zählen nicht, der Schlüssel einer App zählt mit). Ein Set nimmt beim Ausschalten nur mit, was es gebracht hat, nicht was von Hand gewählt ist oder zu einem anderen gewählten Set gehört. Eine gewählte Thix-App zeigt ihre Installationsoptionen (Schalter mit ihren Vorgaben). Angemeldet: „Optionen“ mit Name, „ThixInstall mitinstallieren“, Profil, „Nur ThixInstall herunterladen“. |
-| `/?apps=firefox,vlc&settings=win-dark-mode&os=windows`, `/?from={token}` | alle | Startseite mit Auswahl: Schlüssel von Apps und Skripten (`win-…` und `mac-…` mit gleichem Namen sind dieselbe Einstellung) oder der Inhalt eines Pakets samt Installationsoptionen; nur, was der Besucher sehen darf |
+| `/` | alle | „Die Kiste“: links die Apps als Icons je Kategorie, darüber „Fertig gepackt“ (`StarterSets`) und der Abschnitt „Mat-Apps“ (siehe unten), darunter „Einstellungen“ (die Skripte); rechts das offene Paket mit dem, was drin ist (Klick nimmt heraus) und „Für Windows/Mac herunterladen“. Windows/macOS umschaltbar (Vorgabe aus dem User-Agent; Apps und Einstellungen gehen mit; was es dort nicht gibt, steht in einer Zeile und ist nach dem Zurückschalten wieder da), Suche (`/`, Enter nimmt den ersten Treffer, Escape leert; Bindestriche und Leerzeichen zählen nicht, der Schlüssel einer App zählt mit). Ein Set nimmt beim Ausschalten nur mit, was es gebracht hat, nicht was von Hand gewählt ist oder zu einem anderen gewählten Set gehört. Angemeldet: „Optionen“ mit Name, „ThixInstall mitinstallieren“, Profil, „Nur ThixInstall herunterladen“. |
+| `/?apps=firefox,vlc&settings=win-dark-mode&os=windows`, `/?from={token}` | alle | Startseite mit Auswahl: Schlüssel von Apps und Skripten (`win-…` und `mac-…` mit gleichem Namen sind dieselbe Einstellung) oder der Inhalt eines Pakets samt Installationsoptionen; nur, was der Besucher sehen darf. Mit einer Mat-App unter `apps` kommt der MatLauncher dazu, außer mit `without=matlauncher`; eine Vorlage zeigt genau das Paket |
 | `/b/{token}` | wer den Link hat | das gepackte Paket: Inhalt, Download je Plattform (startet nie von selbst), drei Schritte, Link zum Weitergeben, „Als Vorlage nehmen“ |
 | `/Devices` | Benutzer: eigene, Admin: alle | Liste mit Sync, Updates, offenen Aufträgen; Detail mit Tabs Übersicht · Software · Aufträge · Einstellungen (Profil, Entfernen); „Auftrag senden“ |
 | `/Actions` | wie Geräte | alle Aufträge mit Filter Status/Herkunft; Detail mit Ausgabe, Abbrechen (wartend) |
@@ -90,6 +91,19 @@ wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-
 | `/Catalog/Scripts` | Admin | Skripte; Tabs Allgemein · Skript (Shell, Kontext System/Benutzer, Text, Zeitgrenze) |
 | `/Profiles` | Admin | Tabs Allgemein · Inhalte (Reihenfolge) · Geräte („Auftrag an alle“) · Registrierung (Schlüssel, stille Installation, Download) |
 | `/Admin/Users`, `/Admin/Cache`, `/Admin/Settings` | Admin | Benutzer; Cache (Belegung, löschen, leeren); Einstellungen: Allgemein (öffentlicher Katalog, Cache-Größe, Weg zuerst: Cloud-Cache oder Paketmanager) · Desktop-App (Kanal, Uploads) · Quellen (GitHub-Token) |
+
+**Mat-Apps.** Der Abschnitt steht gleich nach „Fertig gepackt“, auf beiden Systemen, in der Reihenfolge des Launchers (`Package.SortOrder`, MatLauncher zuerst).
+Eine App gehört dazu, wenn sie aus der Quelle `ThixApp` kommt, auch wenn ein Administrator sie in eine andere Kategorie legt; der Server schreibt das als
+`data-mat="launcher|app"` an die Kachel, das Skript kennt keine Namen.
+
+- Zu sehen sind zwei Reihen, dahinter „Alle N zeigen“. Das Einklappen ist reines CSS (Klasse `is-folded`, je Breite der Spalte): Angekreuztes bleibt
+  sichtbar, die Suche findet alles, ohne Skript stehen alle da. Darunter die Zusammenstellungen des Launchers als Sets.
+- **Begleiter**: Die erste Mat-App (Klick, Set, Enter, Adresse) bringt den MatLauncher mit, sichtbar in der Kiste und mit einem Satz. Nimmt man ihn heraus,
+  bleibt er in diesem Paket draußen, auch nach dem Wechsel des Systems (`without=` in der Adresse). Mit der letzten Mat-App geht er wieder, außer er ist
+  von Hand gewählt. Eine leere Kiste ist ein neues Paket, ob mit „Leeren“ oder Stück für Stück. Was drin ist, was von selbst kam und was abgewählt wurde,
+  steht im Verlauf des Browsers (`history.state`): „Zurück“ zeigt das Paket, wie es war. Der POST ergänzt nie etwas: gepackt wird, was angekreuzt ist. Fehlt der Launcher im Katalog, passiert nichts.
+- **Installationsoptionen** (SETUP-08): die zugeklappte Zeile „Mat-Apps einrichten“ erscheint, wenn eine gewählte App etwas fragt, darin je App ein
+  aufklappbarer Eintrag. Ohne Zutun gelten die Vorgaben. Die Paketseite nennt nur, was davon abweicht.
 
 **Packen.** `js/start.js` schickt das Formular im Hintergrund (`Accept: application/json`, Antiforgery wie immer) und bekommt
 `{ token, link, downloads: [{ platform, label, url }] }` oder mit 400/401 `{ error }`. `downloads` nennt nur, wofür die Cloud ein Programm hat: bei
@@ -127,7 +141,7 @@ CacheMaxGigabytes, DesktopChannel, GitHubToken, Seeded).
 
 ## Auflösen und Cache
 
-- Jedes Paket wird beim Speichern und danach alle 6 h aufgelöst (`ResolverService`, „Jetzt auflösen“, „Alle auflösen“). winget kostet eine
+- Jedes Paket wird beim Speichern und danach alle 6 h aufgelöst, Mat-Apps alle 30 Minuten (`ResolverService`, „Jetzt auflösen“, „Alle auflösen“). winget kostet eine
   GitHub-API-Anfrage pro Paket (ohne Token 60 pro Stunde: für große Kataloge unter Einstellungen › Quellen ein Token hinterlegen).
 - winget-Typen: msi/wix → MSI `/qn /norestart`, nullsoft `/S`, inno `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-` (+ `/ALLUSERS` bei Scope machine),
   burn `/quiet /norestart`, exe nur mit `InstallerSwitches.Silent`, msix/appx → MSIX; `Silent` ersetzt, `Custom` ergänzt. zip/portable/exe ohne Schalter:
@@ -143,19 +157,29 @@ CacheMaxGigabytes, DesktopChannel, GitHubToken, Seeded).
 - Suche („App hinzufügen“): der winget-Index (`cdn.winget.microsoft.com/cache/source2.msix`, ~4 MB) und die Homebrew-Listen (~50 MB) liegen in
   `/data/sources` und werden höchstens täglich neu geladen (beim Öffnen der Seite angestoßen; die alte Liste dient, bis die neue da ist); Store
   und Chocolatey werden live gefragt. Antworten bleiben 5 Minuten gemerkt.
-- Der Cache prüft die SHA-256 des Releases; passt sie nicht, wird die Datei verworfen. Ein Schloss pro Adresse verhindert doppelte Downloads.
+- Der Cache prüft die SHA-256 des Releases; passt sie nicht, wird die Datei verworfen (Mat-Apps: siehe unten). Ein Schloss pro Adresse verhindert doppelte Downloads.
 - Der `InstallPlan` trägt Cache und Paketmanager (`WingetId`, `ChocoId`) und den Weg, den das Gerät zuerst nimmt (`Route`): die Wahl der App
   (`Package.WindowsRoute`/`MacRoute`, leer = Einstellung) oder die Einstellung `InstallRoute` (Standard: Cloud-Cache zuerst). Bei winget als
   Quelle ist die Chocolatey-Id der Ausweichweg (optional, geprüft); bei Chocolatey als Quelle die winget-Id, soweit bekannt.
-- Thix-Apps: `https://github.com/<repo>/releases/download/release-channel/<manifest>` (leer: Repository-Name in Kleinbuchstaben + `-update.json`);
+- Mat-Apps: `docs/catalog.json` im Repository MatLauncher (Zweig main), beim Start und dann alle sechs Stunden. Neue Apps kommen von selbst in die Kategorie
+  „Mat-Apps“; was ein Administrator geändert oder gelöscht hat, bleibt so; nur Repositories unter `Real-TTX/` zählen. Geladen werden der Katalog, die Logos und
+  die kleinen Manifeste, nie ein Installer: den holt der Cache erst, wenn ein Gerät ihn abruft. Als Änderung zählt `Package.UpdateUserId`; „Jetzt auflösen“
+  setzt ihn nicht (`AppDbContext.SaveUnattendedAsync`). Ein neues Logo (`iconSha256`, geladene in der Einstellung `MatAppLogos`) ersetzt das alte; ein
+  hochgeladenes Icon bleibt, ein entferntes kommt nicht wieder. Eine neue Cloud löst die Mat-Apps gleich nach dem Start
+  und vor allen anderen auf. Welche App nie aktualisiert werden darf, während sie läuft
+  (`leaveAloneWhileRunning`, Einstellung `MatAppsLeftAlone`), steht im Katalog für die Geräte. Ohne Netz (oder mit `THIXINSTALL_RESOLVE=off`) gibt es keine Mat-Apps und der Abschnitt fehlt.
+- Quelle Thix-App: `https://github.com/<repo>/releases/download/release-channel/<manifest>` (leer: Repository-Name in Kleinbuchstaben + `-update.json`);
   Windows nimmt `packages.win-x64` (oder `setup`) für x64 und Arm, macOS `osx-arm64`/`osx-x64` (Zip mit `<Name>.app`). Der Block `installer` wird bei
-  jedem Auflösen neu gelesen; ist GitHub nicht erreichbar, bleiben Release und Optionen. Eine neue Cloud – und einmal jede ältere (Einstellung
-  `SeededThixApps`) – legt ThixFred, ThixClip und ThixNote in der Kategorie „Thix-Apps“ an (ohne Icon-Suche: die Homepage ist GitHub).
+  jedem Auflösen neu gelesen (unbekannte Fragen darin bleiben unbeachtet); ist GitHub nicht erreichbar, bleiben Release und Optionen.
+- Der Kanal der Mat-Apps rollt: ein neues Release ersetzt die Datei unter derselben Adresse. Darum werden sie alle 30 Minuten aufgelöst, und was nicht im
+  Cache liegt, holt `DownloadCache` mit der Prüfsumme des Manifests von jetzt (scheitert das, liest er es noch einmal). Ein Gerät mit einem älteren Plan
+  bekommt dann die neuere Datei; ihre SHA-256 steht im Header `X-Content-SHA256`.
 - Icons: einmal pro Paket `apple-touch-icon.png`, dann `favicon.ico` der Homepage (nur echte Bilder, erkannt an den ersten Bytes); hochgeladene
   SVGs ohne `<script>` und mit eigener CSP ausgeliefert.
 
 ## Bekannte Grenzen
 
+- Mat-Apps, die für Windows nur ein `.msi` veröffentlichen (heute ThixShot und MatTalk), fehlen dort: die Quelle Thix-App startet nur ein `Setup.exe`.
 - Chocolatey, Homebrew-Formeln und der Microsoft Store laufen immer über die Kommandozeile des Geräts (kein Cache).
 - Beim ersten Abruf einer Datei lädt die Cloud sie ganz von der Quelle, bevor das Gerät das erste Byte bekommt (mit „winget/Chocolatey/Homebrew
   zuerst“ lädt das Gerät selbst beim Hersteller).

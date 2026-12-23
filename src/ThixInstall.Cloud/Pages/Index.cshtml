@@ -16,7 +16,8 @@
     var isWindows = Model.Os == TargetOs.Windows;
     var hasPicks = Model.PackageIds.Count + Model.ScriptIds.Count > 0;
     var contents = Ui.Contents(Model.PackageIds.Count, Model.ScriptIds.Count);
-    var isEmptyCatalog = Model.Shelves.Count == 0 && Model.Scripts.Count == 0;
+    var isEmptyCatalog = Model.MatApps.Count + Model.Shelves.Count + Model.Scripts.Count == 0;
+    var setups = Model.MatApps.Where(p => p.Installer is not null).ToList();
 }
 @section Head {
     <link rel="stylesheet" href="~/css/start.css" asp-append-version="true" />
@@ -26,7 +27,7 @@
     <script src="~/js/start.js" asp-append-version="true"></script>
 }
 
-<form class="ti-start @(Model.SignedIn ? "ti-start--in" : "")" id="start-form" method="post" action="/?os=@osKey" asp-antiforgery="true" novalidate data-os="@osKey">
+<form class="ti-start @(Model.SignedIn ? "ti-start--in" : "")" id="start-form" method="post" action="/?os=@osKey" asp-antiforgery="true" novalidate data-os="@osKey" data-companion="@(Model.CompanionCameAlong ? "auto" : null)" data-without="@Model.WithoutQuery">
     @* Enter in a field sends the form with its first submit button: that has to be the package, not "Nur ThixInstall herunterladen" *@
     <button type="submit" class="mat-sr-only" tabindex="-1" aria-hidden="true">Herunterladen</button>
     <a class="mat-skip" id="skip-pack" href="#paket">Zum Paket springen</a>
@@ -89,79 +90,58 @@
                     <div class="ti-sets__row">
                         @foreach (var set in Model.Sets)
                         {
-                            <button type="button" class="ti-set" data-set="@string.Join(' ', set.Apps.Select(a => "p" + a.Id))" aria-pressed="false"
-                                    aria-label="@set.Name: @string.Join(", ", set.Apps.Select(a => a.Name))">
-                                <span class="ti-set__peek">
-                                    <svg class="ti-set__back" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 20 16 0H184L198 20Z" /></svg>
-                                    @foreach (var app in set.Apps.Take(4))
-                                    {
-                                        @Ui.Stage(app)
-                                    }
-                                </span>
-                                <span class="ti-set__front"><span>@set.Name</span><small>@Ui.Count(set.Apps.Count, "App", "Apps")</small>@Ui.Icon("check")</span>
-                            </button>
+                            <partial name="_StartSet" model="set" />
                         }
                     </div>
                 </section>
             }
 
             <div class="ti-wall" id="start-wall">
+                @if (Model.MatApps.Count > 0)
+                {
+                    @* Our own apps: the most important ones in two rows, the rest behind the button (css/start.css counts them per width; without a script all stand there) *@
+                    <section class="ti-shelf ti-shelf--own is-folded" id="mat-apps" aria-labelledby="mat-title">
+                        <div class="ti-shelf__head">
+                            <h2 class="ti-label" id="mat-title">@MatAppCatalog.Category</h2>
+                            <button type="button" class="ti-text-btn ti-shelf__more" id="mat-more" aria-expanded="false" aria-controls="mat-apps"><span data-more="Alle @Model.MatApps.Count zeigen" data-less="Weniger zeigen">Alle @Model.MatApps.Count zeigen</span>@Ui.Icon("chevron-down")</button>
+                        </div>
+                        @foreach (var p in Model.MatApps)
+                        {
+                            <partial name="_StartApp" model="new StartApp(p, Model.PackageIds.Contains(p.Id), IsCompanion: p.Id == Model.Companion?.Id)" />
+                        }
+                        @if (Model.MatSets.Count > 0)
+                        {
+                            <div class="ti-sets ti-sets__row" role="group" aria-label="@MatAppCatalog.Category, fertig gepackt">
+                                @foreach (var set in Model.MatSets)
+                                {
+                                    <partial name="_StartSet" model="set" />
+                                }
+                            </div>
+                        }
+                        @if (setups.Count > 0)
+                        {
+                            @* The install options (SETUP-08), prefilled with the defaults of the apps: closed, and only there while a Mat app with options is picked *@
+                            <details class="ti-setup" id="mat-setup">
+                                <summary class="ti-text-btn"><span>@MatAppCatalog.Category einrichten</span>@Ui.Icon("chevron-down")</summary>
+                                <div class="ti-setup__list">
+                                    @foreach (var p in setups)
+                                    {
+                                        <partial name="_StartSetup" model="new StartSetup(p, Model)" />
+                                    }
+                                </div>
+                            </details>
+                        }
+                    </section>
+                }
                 @foreach (var shelf in Model.Shelves)
                 {
                     <section class="ti-shelf" data-n="@Math.Min(shelf.Columns, 12)" aria-label="@shelf.Category">
                         <h2 class="ti-label">@shelf.Category</h2>
                         @foreach (var p in shelf.Items)
                         {
-                            <label class="ti-app" data-item="p@(p.Id)" data-key="@p.Key" data-name="@p.Name" data-find="@($"{p.Note} {p.Description} {p.Category}")">
-                                <input type="checkbox" id="pkg-@p.Id" name="PackageIds" value="@p.Id" checked="@Model.PackageIds.Contains(p.Id)" aria-label="@p.Name" aria-describedby="@(p.Description is null ? null : $"tip-{p.Id}")" />
-                                @Ui.Stage(p, tick: true)
-                                <span class="ti-app__name">@p.Name</span>
-                                @if (p.Description is not null)
-                                {
-                                    <span class="ti-tip" id="tip-@p.Id">@p.Description</span>
-                                }
-                            </label>
+                            <partial name="_StartApp" model="new StartApp(p, Model.PackageIds.Contains(p.Id))" />
                         }
                     </section>
-                }
-            </div>
-
-            @* The install options of a picked Thix app (SETUP-08): the questions of its setup, prefilled with its defaults; a card shows while its app is picked *@
-            <div class="ti-options">
-                @foreach (var p in Model.Shelves.SelectMany(s => s.Items).Where(p => p.Installer is not null))
-                {
-                    var config = p.Installer!;
-                    var prefix = $"Options[{p.Id}]";
-                    <div class="mat-card" data-show-if="#pkg-@p.Id" data-thix-options="@p.Key" hidden>
-                        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("settings")@p.Name einrichten</h2></div>
-                        <div class="mat-card__body mat-form">
-                            @if (config.DesktopShortcut is { } shortcut)
-                            {
-                                <ti-field name="@($"{prefix}.DesktopShortcut")" id="@($"opt-{p.Id}-shortcut")" kind="switch" label="Verknüpfung auf dem Desktop" value="@Model.IsOn(p.Id, nameof(InstallOptionsForm.DesktopShortcut), shortcut.Default).ToString()" />
-                            }
-                            @if (config.Autostart is { } autostart)
-                            {
-                                <ti-field name="@($"{prefix}.Autostart")" id="@($"opt-{p.Id}-autostart")" kind="switch" label="Bei der Anmeldung starten" value="@Model.IsOn(p.Id, nameof(InstallOptionsForm.Autostart), autostart.Default).ToString()" />
-                            }
-                            @if (config.AutomaticUpdates is { } updates)
-                            {
-                                <ti-field name="@($"{prefix}.AutomaticUpdates")" id="@($"opt-{p.Id}-updates")" kind="switch" label="Updates automatisch installieren" value="@Model.IsOn(p.Id, nameof(InstallOptionsForm.AutomaticUpdates), updates.Default).ToString()" />
-                            }
-                            @if (config.FileTypes.Count > 0)
-                            {
-                                <fieldset class="mat-field mat-fieldset">
-                                    <legend class="mat-legend">Dateitypen mit @p.Name öffnen</legend>
-                                    <input type="hidden" name="@($"{prefix}.FileTypes")" value="" />
-                                    <div class="mat-checks">
-                                        @foreach (var type in config.FileTypes)
-                                        {
-                                            <label class="mat-check"><input type="checkbox" name="@($"{prefix}.FileTypes")" value="@type.Extension" checked="@Model.IsOn(p.Id, type.Extension, type.Default)" /><span class="mat-check__text">@type.Extension @(string.IsNullOrEmpty(type.Name) ? "" : $"({type.Name})")</span></label>
-                                        }
-                                    </div>
-                                </fieldset>
-                            }
-                        </div>
-                    </div>
                 }
             </div>
 
@@ -175,7 +155,7 @@
                             <label class="ti-opt" data-item="s@(s.Id)" data-key="@s.Key" data-name="@s.Name" data-find="@($"{s.Description} {s.Category} Einstellung Skript")">
                                 <input type="checkbox" name="ScriptIds" value="@s.Id" checked="@Model.ScriptIds.Contains(s.Id)" aria-label="@s.Name" aria-describedby="@(s.Description is null ? null : $"about-{s.Id}")" />
                                 @Ui.Stage(s, tick: true)
-                                <span class="ti-opt__text"><strong>@s.Name</strong>@if (s.Description is not null) {<small id="about-@s.Id">@s.Description</small>}</span>
+                                <span class="ti-opt__text"><strong>@Ui.Soft(s.Name)</strong>@if (s.Description is not null) {<small id="about-@s.Id">@s.Description</small>}</span>
                             </label>
                         }
                     </div>
@@ -221,6 +201,10 @@
                     <span id="pack-count">@(hasPicks ? contents : "Klick auf eine App.")</span>
                     <button type="button" class="ti-text-btn" id="pack-empty" hidden>Leeren</button>
                 </div>
+                @if (Model.Companion is { } companion)
+                {
+                    <p class="ti-along" id="pack-along" hidden="@(!Model.HasMatApp || !Model.PackageIds.Contains(companion.Id))">@companion.Name hält deine Mat-Apps aktuell.</p>
+                }
                 <p class="ti-wrong" id="pack-error" role="alert" hidden></p>
                 <button type="submit" class="ti-go" id="pack-go">@Ui.Icon("download")<span>Für @(isWindows ? "Windows" : "Mac") herunterladen</span></button>
                 @if (Model.SignedIn)

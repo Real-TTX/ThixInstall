@@ -7,7 +7,8 @@ public sealed record StarterSet(string Key, string Name, IReadOnlyList<PickerIte
 
 /// <summary>
 /// The starter sets of the start page ("Fertig gepackt"): a few apps that belong together, named by the keys of the catalog, per system. A set only
-/// ever holds what the caller passes in (what the visitor sees), so an app that is gone or not public just drops out of it.
+/// ever holds what the caller passes in (what the visitor sees), so an app that is gone or not public just drops out of it. The Mat apps have sets of
+/// their own: the collections of MatLauncher (<see cref="ForMatApps"/>).
 /// </summary>
 public static class StarterSets
 {
@@ -43,6 +44,16 @@ public static class StarterSets
         var byKey = visible.Where(p => !p.IsScript).ToDictionary(p => p.Key, StringComparer.Ordinal);
         return Sets
             .Select(s => new StarterSet(s.Key, s.Name, (os == TargetOs.MacOS ? s.Mac : s.Windows).Select(key => byKey.GetValueOrDefault(key)).OfType<PickerItem>().ToList()))
+            .Where(s => s.Apps.Count >= MinApps)
+            .ToList();
+    }
+
+    /// <summary>The collections of MatLauncher as sets, made of the Mat apps the visitor sees.</summary>
+    public static IReadOnlyList<StarterSet> ForMatApps(IEnumerable<MatCollection> collections, IEnumerable<PickerItem> visible)
+    {
+        var byKey = visible.Where(p => p.IsMatApp).ToDictionary(p => p.Key, StringComparer.Ordinal);
+        return collections
+            .Select(c => new StarterSet(c.Id, c.Name, c.Keys.Select(key => byKey.GetValueOrDefault(key)).OfType<PickerItem>().ToList()))
             .Where(s => s.Apps.Count >= MinApps)
             .ToList();
     }

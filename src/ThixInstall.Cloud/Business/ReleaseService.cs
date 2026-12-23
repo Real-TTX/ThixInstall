@@ -12,12 +12,18 @@ public sealed record ReleaseView(long Id, TargetOs Os, CpuArchitecture Architect
 /// <summary>
 /// Resolves the sources of the packages into releases (<see cref="PackageRelease"/>), one per system and architecture: winget and Homebrew through their
 /// resolvers, the Microsoft Store and Chocolatey as a plan for the command line (with the version their services name), a direct download and an
-/// uploaded installer as they are. Runs every six hours for every package (<see cref="DueAsync"/>), at once
+/// uploaded installer as they are. Runs every six hours for every package, more often for our own apps (<see cref="DueAsync"/>), at once
 /// after a package was saved, and by the button "Jetzt auflösen". A failure keeps the last release and writes its message into it.
 /// </summary>
 public static class ReleaseService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// Our own apps come out of a rolling channel, some of them daily: a new release replaces the file under the same address, and the checksum of the old one
+    /// fits nothing any more. Each of them is one small manifest.
+    /// </summary>
+    public static readonly TimeSpan ThixAppInterval = TimeSpan.FromMinutes(30);
 
     public static readonly IReadOnlyList<(TargetOs Os, CpuArchitecture Architecture)> Platforms =
     [
@@ -25,13 +31,20 @@ public static class ReleaseService
         (TargetOs.MacOS, CpuArchitecture.Arm64), (TargetOs.MacOS, CpuArchitecture.X64),
     ];
 
-    /// <summary>The packages whose sources were not resolved within <see cref="Interval"/>.</summary>
+    /// <summary>
+    /// The packages whose sources were not resolved within <see cref="Interval"/> (our own apps: <see cref="ThixAppInterval"/>). Our own apps come first: each of
+    /// them is one small manifest, while a winget app may have to wait for the limit of GitHub's API.
+    /// </summary>
     public static async Task<IReadOnlyList<long>> DueAsync(AppDbContext db, CancellationToken ct = default)
     {
-        var limit = DateTime.UtcNow - Interval;
+        var now = DateTime.UtcNow;
+        var limit = now - Interval;
+        var thixLimit = now - ThixAppInterval;
         return await db.Packages.AsNoTracking()
-            .Where(p => p.ResolvedDate == null || p.ResolvedDate < limit)
-            .OrderBy(p => p.ResolvedDate)
+            .Where(p => p.ResolvedDate == null || p.ResolvedDate < limit
+                || (p.ResolvedDate < thixLimit && (p.WindowsMethod == InstallMethod.ThixApp || p.MacMethod == InstallMethod.ThixApp)))
+            .OrderBy(p => p.WindowsMethod == InstallMethod.ThixApp || p.MacMethod == InstallMethod.ThixApp ? 0 : 1).ThenBy(p => p.ResolvedDate != null).ThenBy(p => p.ResolvedDate)
+            .ThenBy(p => p.SortOrder)
             .Select(p => p.Id)
             .ToListAsync(ct);
     }
@@ -131,7 +144,7 @@ public static class ReleaseService
         }
 
         package.ResolvedDate = now;
-        await db.SaveChangesAsync(ct);
+        await db.SaveUnattendedAsync(ct);
         return errors;
 
         async Task ResolveSystemAsync(TargetOs os, Func<Task<IReadOnlyDictionary<CpuArchitecture, ResolvedRelease>?>> resolve)
@@ -348,10 +361,11 @@ public static class ReleaseService
         };
         var windowsManagers = os == TargetOs.Windows && method is InstallMethod.Winget or InstallMethod.Chocolatey;
         var route = (os == TargetOs.Windows ? package.WindowsRoute : package.MacRoute) ?? defaultRoute;
-        if (release is null || release.Method != method)
+        // a download, an upload or a Thix app needs the file of its release (the address in the cloud); the package managers work without one
+        var needsFile = method is InstallMethod.Direct or InstallMethod.Upload or InstallMethod.ThixApp;
+        if (release is null || release.Method != method || (needsFile && (release.InstallerUrl is null || release.InstallerKind is null)))
         {
-            // a download, an upload or a Thix app needs its release (the address in the cloud); the package managers work without one
-            return method is InstallMethod.Direct or InstallMethod.Upload or InstallMethod.ThixApp
+            return needsFile
                 ? null
                 : new InstallPlan
                 {

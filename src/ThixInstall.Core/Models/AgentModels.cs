@@ -87,7 +87,11 @@ public sealed record CatalogApp(
     bool IsInstalled,
     bool IsUpdateAvailable,
     // A job for this app is queued or running.
-    bool IsBusy);
+    bool IsBusy)
+{
+    /// <summary>One of our own apps (Mat and Thix): the source of the package says so, not its name.</summary>
+    internal bool IsMatApp => Package.Install?.Method == InstallMethod.ThixApp;
+}
 
 /// <summary>The catalog as the app shows it.</summary>
 public sealed record CatalogSnapshot(
@@ -98,6 +102,23 @@ public sealed record CatalogSnapshot(
     string? Message)
 {
     public static CatalogSnapshot Empty(string message) => new([], [], null, message);
+
+    /// <summary>The categories as the catalog shows them: the one of our own apps (most of its apps are) first, the others by name.</summary>
+    public IReadOnlyList<string> Categories() => Apps.GroupBy(app => app.Package.Category)
+        .OrderByDescending(group => group.Count(app => app.IsMatApp) * 2 > group.Count()).ThenBy(group => group.Key, StringComparer.CurrentCultureIgnoreCase)
+        .Select(group => group.Key).ToList();
+
+    /// <summary>
+    /// The apps by category. Our own apps keep the order of the cloud (the important ones first, MatLauncher at the top), the others
+    /// come by name, the featured ones first.
+    /// </summary>
+    public IReadOnlyList<CatalogApp> ByCategory()
+    {
+        var categories = Categories().Select((name, index) => (name, index)).ToDictionary(category => category.name, category => category.index);
+        return Apps.OrderBy(app => categories[app.Package.Category])
+            .ThenByDescending(app => app.IsMatApp).ThenByDescending(app => app.Package.IsFeatured)
+            .ThenBy(app => app.IsMatApp ? "" : app.Package.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
 }
 
 /// <summary>Everything the main window shows about the agent; polled by the app.</summary>

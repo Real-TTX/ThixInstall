@@ -107,7 +107,7 @@
                   <DataTemplate>
                     <Border Classes="step" Classes.failed="{Binding IsFailed}" Classes.quiet="{Binding IsQuiet}" AutomationProperties.Name="{Binding SpokenText}">
                       <Grid ColumnDefinitions="Auto,*,Auto">
-                        <controls:AppIcon Size="32" NameText="{Binding Name}" Key="{Binding Key}" Image="{Binding Icon}" Glyph="{Binding Glyph}" />
+                        <controls:AppIcon Size="32" NameText="{Binding Name}" Key="{Binding Key}" Publisher="{Binding Publisher}" Image="{Binding Icon}" Glyph="{Binding Glyph}" />
                         <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
                           <TextBlock Classes="name" Text="{Binding Name}" FontSize="15" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding Reason}" IsVisible="{Binding IsFailed}" FontSize="13" Foreground="{DynamicResource FailedTextBrush}"

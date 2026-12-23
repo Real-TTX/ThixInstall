@@ -10,7 +10,7 @@ everything silently. With an account the bundle can also install **ThixInstall i
 account, shows updates, installs from the catalog and - with **Sync** on - runs the actions sent from the cloud (a simple
 Intune/Entra). **Profiles** bundle apps and scripts for devices and allow auto-enrollment with a key. Underneath it uses
 **winget / Chocolatey / Homebrew**; the cloud resolves the installers (winget manifests, Homebrew cask API) and **caches the
-downloads** - devices take the cache or the package manager first (a setting, per app overridable), the other one is the fallback; further sources are the **Microsoft Store**, direct downloads, **installers uploaded** to the cloud and the **Thix apps** (their update manifest on GitHub; the start page asks the install options of SETUP-08 and the device passes them to the quiet setup), and "App hinzufügen"
+downloads** - devices take the cache or the package manager first (a setting, per app overridable), the other one is the fallback; further sources are the **Microsoft Store**, direct downloads, **installers uploaded** to the cloud and **our own apps** (Mat and Thix, below), and "App hinzufügen"
 searches all sources at once (`src/ThixInstall.Cloud/Business/Sources`). The design (data model, modes, installing) is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the server is
 [docs/CLOUD.md](docs/CLOUD.md). Desktop UI in **German and English** (MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language
 (Einstellungen › Allgemein) overrides it at the next start; the cloud's web pages are German; code, comments and identifiers English.
@@ -20,13 +20,25 @@ Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own lo
 `node <MatDesign>/tools/matdesktop-copy.js src/ThixInstall`). Cloud: ASP.NET Core
 **Razor Pages**, EF Core + **PostgreSQL**, **MatUi** of the sister project MatDesign (copied into `wwwroot/matui`).
 
+**Our own apps ("Mat-Apps"):** source `InstallMethod.ThixApp` (the update manifest of the app on GitHub; the start page asks the install options
+of SETUP-08, the device passes them to the quiet setup). That method says what a Mat app is, never the name or key. They are not seeded:
+`Business/MatAppCatalog` of the cloud reads the live catalog of MatLauncher (`docs/catalog.json` on its main branch; at the start of the server and every
+6 hours) for names, logos, order and collections, so a new app needs no release of ThixInstall. It takes only repositories of `Real-TTX/`, downloads no
+installer, and leaves packages an administrator changed or deleted alone (a resolve is no change: `AppDbContext.SaveUnattendedAsync`). Their channel is rolling, the
+file of a new release replaces the old one under the same address: they are resolved every 30 minutes, and `DownloadCache` reads the manifest before it fetches. The category "Mat-Apps" stands first on the start page and in the desktop catalog,
+in the order of that catalog (MatLauncher at the top).
+**MatLauncher is the companion:** on the start page the first Mat app picked brings it along, visibly; taken out it stays out (an empty box is a new package), and it leaves with the last
+Mat app unless it was picked by hand. The browser's history entry keeps that state, so Back shows the same package. Only the page does that: the server adds nothing to a POST, a template shows the old package as it was, and the desktop catalog
+never adds an app.
+
 ## Build / run / test
 
 - `dotnet build ThixInstall.slnx` – expected: 0 warnings, 0 errors. Desktop projects target `net10.0` (`DesktopTargetFramework`).
 - `dotnet test tests/ThixInstall.Tests` – business layer (versions, tickets, recognising apps, catalog view), the agent against
   `FakeCloud` (in memory: enroll, catalog, actions pushed and finished, permissions), real scripts through the job runner, and
   the **UI rendered headless** (`UiTests`; with `THIXINSTALL_SCREENSHOTS=<folder>` screenshots of every page in light and
-  dark – look at them; with `THIXINSTALL_ICONS=<folder>` of `<key>.png` files with real icons instead of letters). `BundleTests` drives the
+  dark – look at them; with `THIXINSTALL_ICONS=<folder>` of `<key>.png` files with real icons instead of letters; the logos of the Mat apps are in
+  MatLauncher, `src/MatLauncher/Assets/apps`). `BundleTests` drives the
   runner's window through every state with `StepPlayer` (BundleService.UseStepRunnerForTests), no installer runs. Tests never touch the real data, registry values, Keychain or LaunchAgents (`TestData`: own folder,
   own inventory reader, token store in memory, no policies).
 - `dotnet test tests/ThixInstall.Cloud.Tests` – see docs/CLOUD.md (with `THIXINSTALL_TEST_DB` also against PostgreSQL);
@@ -61,14 +73,16 @@ Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own lo
 
 ```
 src/ThixInstall.Shared   the contract: ApiContract (routes, limits, JSON; the header X-ThixInstall-Features: "thix-apps" – without it
-                         the cloud leaves Thix apps out, an older ThixInstall cannot read InstallMethod.ThixApp), DTOs (catalog, plans, bundles, devices, actions),
+                         the cloud leaves our own apps out, an older ThixInstall cannot read InstallMethod.ThixApp), DTOs (catalog, plans, bundles, devices, actions),
                          BundleTicket (the trailer of a bundle program / .thixinstall file), AppVersion (version compare),
+                         IconStyle (FitOf(key, publisher): how an icon stands on its tile – THE one list, for the start page and the desktop app;
+                         everything of the publisher "Matthias Schmoldt" is a tile of its own and fills it, also an app this build does not know),
                          InstallerOptions.cs (SETUP-08 of MatDesign, one contract for every Thix app: InstallerConfig = installer.json
                          / the "installer" block of an update manifest, InstallChoices, ThixAppSetup = THE command line ThixInstall
                          passes to a Thix app: Windows "--quiet <options> [--start]" or "--update", macOS "--configure <options>")
 src/ThixInstall.Core     (no UI)
   Models/                AppSettings (per user: look, window), AgentSettings (+ CloudConnection), JobRecord, AgentStatus,
-                         CatalogApp/Snapshot, JobRequest, ConnectRequest, AgentSettingsChange, AgentCaller, BusinessException,
+                         CatalogApp/CatalogSnapshot (Categories, ByCategory: our own apps first, in the cloud's order), JobRequest, ConnectRequest, AgentSettingsChange, AgentCaller, BusinessException,
                          SetupAction/SetupRequest (the setup part of a command line), BundleRun (the steps of a bundle and the open ones)
   Business/              static classes: AgentHost (the agent: start/stop, timers, every request of the app with its permission
                          checks), JobService (queue, one job at a time, history jobs.json, user-context scripts and Store apps for the app: RunClaimedAsync),
@@ -78,12 +92,16 @@ src/ThixInstall.Core     (no UI)
                          Models/BundleRun: RunAsync works off its open steps, Retry puts a failed one behind them, ThixInstall itself stays last), InstallService (Windows:
                          Program Files, service "ThixInstall Agent", HKLM uninstall entry), UpdateService (OTA from GitHub),
                          AutostartService (HKLM/HKCU Run, LaunchAgent), AccessPolicy (policies), MacAppBundle, SettingsService,
+                         RunningApps (an app with `LeaveAloneWhileRunning` – ThixShred, ThixRescue, MatTalk work for hours – is never updated while it runs: its setup
+                         would kill it. Every install and update job asks before the download and again before the setup; update all and automatic updates leave it
+                         out; the flag comes from the cloud, null = unknown = careful with every ThixApp),
                          InstallerOptions (ThixInstall's own setup, SETUP-08: installer.json – embedded, and as "installer" in the
                          update manifest – offers desktop shortcut, autostart, automatic updates, no file types; Parse of
                          --quiet|--install / --update / --configure / --uninstall with --desktop-shortcut=yes|no --autostart=yes|no
                          --automatic-updates=yes|no --file-types=none|default [--start] and the older --no-autostart/--desktop/
                          --no-auto-update; a wrong value = exit code 2, nothing done; Current/Apply)
-  Installers/            InstallRoutes (cache and package managers in the order of the plan, each the fallback of the other),
+  Installers/            InstallRoutes (cache and package managers in the order of the plan, each the fallback of the other; a download the cloud
+                         refuses or that has a wrong checksum is a failed way like any other, the next one follows),
                          WindowsInstaller (cached download → MSI/EXE/MSIX, winget/choco (installs Chocolatey when missing)/msstore; silent uninstall), MacInstaller
                          (DMG/ZIP → /Applications, PKG via installer, else brew), ScriptRunner, Downloads, JobContext/JobOutcome,
                          ThixAppInstall (a Thix app: Windows runs its setup with ThixAppSetup's arguments, macOS copies the bundle and
@@ -118,9 +136,8 @@ src/ThixInstall          (Avalonia app)
                          writes the end of every step (a failed one with exit code and the installer's output, never a script's)
   Setup/                 SetupWindow (Windows install / update / uninstall assistant; the questions and defaults from installer.json;
                          runs the work elevated with the options of SETUP-08, tails its log)
-  Controls/              ONE code base per control: AppIcon (picture on a white stage, coloured letter, or the sign of a script; an icon that is a tile of its
-                         own fills the stage: PackageIcons has the same lists as the cloud's IconLibrary (FullTiles, WideSymbols) – change both; TileOf cuts the
-                         empty margin off), StatusChip, Toolbar, ActionBar,
+  Controls/              ONE code base per control: AppIcon (picture on a white stage, coloured letter, or the sign of a script; IconStyle says whether it
+                         fills the stage, so always bind Key and Publisher; PackageIcons.TileOf cuts the empty margin of a tile off), StatusChip, Toolbar, ActionBar,
                          FormField, SettingRow, InfoBar, IconView, IconLabel
   ViewModels/            AppTileViewModel, ScriptRowViewModel, JobRowViewModel (ObservableObject)
   Tray/                  TrayIcon (open, running job, updates, update all, catalog, refresh, settings, update, quit), NotificationToast

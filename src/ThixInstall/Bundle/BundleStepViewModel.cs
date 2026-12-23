@@ -34,7 +34,9 @@ public sealed class BundleStepViewModel : ObservableObject
 
     public string Name => _step.Package?.Name ?? _step.Script?.Name ?? "ThixInstall";
 
-    public string Key => _step.Package?.Key ?? (IsAgent ? PackageIcons.AgentKey : "");
+    public string Key => _step.Package?.Key ?? (IsAgent ? IconStyle.AgentKey : "");
+
+    public string? Publisher => _step.Package?.Publisher;
 
     /// <summary>The sign of a script; null for an app, which has a picture or a letter.</summary>
     public Geometry? Glyph => _step.Script is { } script ? Ui.ScriptIcon(script.Key) : null;

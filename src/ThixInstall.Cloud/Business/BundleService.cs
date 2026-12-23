@@ -222,6 +222,10 @@ public static partial class BundleService
         }
     }
 
+    /// <summary>The picked options when they are not what the app does anyway: the page of a bundle only names a choice somebody made.</summary>
+    private static InstallChoices? Changed(Package package, InstallChoices? choices)
+        => choices is not null && ReleaseService.InstallerOf(package) is { } config && choices.SameAs(ThixAppSetup.Effective(config, null)) ? null : choices;
+
     /// <summary>The picked options in words for the page of a bundle: "Desktop-Verknüpfung · Autostart · ohne automatische Updates".</summary>
     public static string? Describe(InstallChoices? choices)
     {
@@ -286,6 +290,7 @@ public static partial class BundleService
                 i.PackageId, i.ScriptId, i.InstallChoices,
                 PackageName = i.Package != null ? i.Package.Name : null, PackageKey = i.Package != null ? i.Package.Key : null,
                 PackageCategory = i.Package != null ? i.Package.Category : null, PackageDescription = i.Package != null ? i.Package.Description : null,
+                i.Package,
                 HasIcon = i.PackageId != null && db.PackageIcons.Any(x => x.PackageId == i.PackageId),
                 ScriptName = i.Script != null ? i.Script.Name : null, ScriptKey = i.Script != null ? i.Script.Key : null,
                 ScriptCategory = i.Script != null ? i.Script.Category : null, ScriptDescription = i.Script != null ? i.Script.Description : null,
@@ -293,7 +298,7 @@ public static partial class BundleService
             .ToListAsync(ct);
         var packages = items.Where(i => i.PackageId != null && i.PackageName != null)
             .Select(i => new PickerItem(i.PackageId!.Value, i.PackageKey!, i.PackageName!, i.PackageDescription, i.PackageCategory!, i.HasIcon, false, null, false,
-                Describe(ParseChoices(i.InstallChoices)))).ToList();
+                Describe(Changed(i.Package!, ParseChoices(i.InstallChoices))), Publisher: i.Package!.Publisher)).ToList();
         var scripts = items.Where(i => i.ScriptId != null && i.ScriptName != null)
             .Select(i => new PickerItem(i.ScriptId!.Value, i.ScriptKey!, i.ScriptName!, i.ScriptDescription, i.ScriptCategory!, false, false, null, true, null)).ToList();
         return new BundleView(bundle.Id, bundle.Token.ToString("N"), bundle.Name, bundle.Os, bundle.IncludesAgent, bundle.Profile?.Name, bundle.Owner?.DisplayName,

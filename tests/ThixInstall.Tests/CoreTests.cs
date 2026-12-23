@@ -1,3 +1,4 @@
+using System.Net;
 using ThixInstall.Core.Business;
 using ThixInstall.Core.Infrastructure;
 using ThixInstall.Core.Installers;
@@ -210,6 +211,43 @@ public sealed class CoreTests
         Assert.Contains("the wire is cut", context.Combine(null));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound, null, "Diesen Installer gibt es nicht (mehr).")]
+    [InlineData(HttpStatusCode.BadGateway, null, "Diesen Installer gibt es nicht (mehr).")]
+    [InlineData(HttpStatusCode.OK, "00", "Die heruntergeladene Datei ist beschädigt (Prüfsumme stimmt nicht).")]
+    public async Task A_download_the_cloud_refuses_or_damages_hands_over_to_the_next_way(HttpStatusCode status, string? sha256, string reason)
+    {
+        using var data = new TestData();
+        CloudClient.HandlerForTests = () => new Answer(status);
+        var context = new JobContext("https://unreachable.invalid", null, (_, _) => { }, CancellationToken.None);
+        var plan = new InstallPlan { Method = InstallMethod.Winget, DownloadUrl = "/api/v1/downloads/7", InstallerKind = InstallerKind.Exe, Sha256 = sha256 };
+        var tried = new List<InstallRouteStep>();
+        async Task<JobOutcome> Run(InstallRouteStep route)
+        {
+            tried.Add(route);
+            return route == InstallRouteStep.Cache
+                ? new JobOutcome(true, 0, await Downloads.FetchAsync(plan, context))
+                : new JobOutcome(true, 0, context.Combine("ok"));
+        }
+
+        var outcome = await InstallRoutes.RunAsync([InstallRouteStep.Cache, InstallRouteStep.Winget], Run, context);
+        Assert.True(outcome.Succeeded);
+        Assert.Equal([InstallRouteStep.Cache, InstallRouteStep.Winget], tried);
+        Assert.Contains($"Der Installer aus der Cloud hat nicht geklappt ({reason}) – versuche winget", outcome.Output);
+
+        // the only way (a Mat app): the job fails with the reason
+        var alone = await InstallRoutes.RunAsync([InstallRouteStep.Cache], Run, context);
+        Assert.Equal((false, reason), (alone.Succeeded, alone.Message));
+    }
+
+    private sealed class Answer(HttpStatusCode status) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => Task.FromResult(new HttpResponseMessage(status)
+        {
+            Content = new StringContent("""{"message":"Diesen Installer gibt es nicht (mehr)."}""", System.Text.Encoding.UTF8, "application/json"),
+        });
+    }
+
     private sealed class BrokenDownload(bool begins) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => begins
@@ -247,6 +285,24 @@ public sealed class CoreTests
         Assert.False(snapshot.Apps.Single(app => app.Package.Key == "git").IsInstalled);
         Assert.Equal(["firefox"], CatalogService.AppsWithUpdates().Select(package => package.Key));
         Assert.Equal(2, snapshot.Scripts.Count);
+    }
+
+    [Fact]
+    public void Our_own_apps_come_first_in_the_order_of_the_cloud()
+    {
+        using var data = new TestData();
+        var catalog = SampleCatalog.Create();
+        CatalogService.Store(catalog with
+        {
+            Packages = [.. catalog.Packages, SampleCatalog.MatApp(90, "matlauncher", "MatLauncher"), SampleCatalog.MatApp(91, "thixfred", "ThixFred"), SampleCatalog.MatApp(92, "matdo", "MatDo"),
+                // an administrator moved one of them: "Browser" is still an ordinary category
+                SampleCatalog.MatApp(93, "thixtunnel", "ThixTunnel") with { Category = "Browser" },
+                // and put another app beside ours
+                SampleCatalog.Package(94, "putty", "PuTTY", "Mat-Apps", "0.81")],
+        });
+        var snapshot = CatalogService.Snapshot(new HashSet<long>());
+        Assert.Equal(["Mat-Apps", "Browser", "Entwicklung", "Medien", "Sicherheit", "Werkzeuge"], snapshot.Categories());
+        Assert.Equal(["matlauncher", "thixfred", "matdo", "putty", "thixtunnel", "firefox", "chrome", "vscode"], snapshot.ByCategory().Take(8).Select(app => app.Package.Key));
     }
 
     [Theory]
