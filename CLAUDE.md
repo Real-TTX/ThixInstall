@@ -15,7 +15,7 @@ searches all sources at once (`src/ThixInstall.Cloud/Business/Sources`). The des
 [docs/CLOUD.md](docs/CLOUD.md). Desktop UI in **German and English** (MatDesign docs/LANGUAGES.md): the system decides, the setting Sprache/Language
 (Einstellungen › Allgemein) overrides it at the next start; the cloud's web pages are German; code, comments and identifiers English.
 
-Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own look, "Apple-like") with **MatDesktop 0.6.2** (copied from MatDesign into
+Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own look, "Apple-like") with **MatDesktop 0.6.3** (copied from MatDesign into
 `src/ThixInstall/MatDesktop`: only its language and restart parts are used, its theme is not loaded; never edit the copy, copy again with
 `node <MatDesign>/tools/matdesktop-copy.js src/ThixInstall`). Cloud: ASP.NET Core
 **Razor Pages**, EF Core + **PostgreSQL**, **MatUi** of the sister project MatDesign (copied into `wwwroot/matui`).

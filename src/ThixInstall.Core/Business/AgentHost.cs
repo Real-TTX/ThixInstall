@@ -55,6 +55,9 @@ public static class AgentHost
         _timer = new Timer(_ => OnTimer(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5));
     }
 
+    /// <summary>Whether the program could start again now: the automatic update waits until it can (the app answers for the display of a Mac, MatDisplay).</summary>
+    public static Func<bool> CanStartAgain { get; set; } = () => true;
+
     public static void Stop()
     {
         _timer?.Dispose();
@@ -301,7 +304,7 @@ public static class AgentHost
             }
 
             // Self update (the app does it itself when it hosts the agent; the service does it for an installed Windows).
-            if (settings.CheckForUpdates && UpdateService.CanUpdate && (UpdateService.LastCheck is not { } checkedAt || DateTimeOffset.Now - checkedAt > UpdateService.CheckInterval))
+            if (settings.CheckForUpdates && UpdateService.CanUpdate && CanStartAgain() && (UpdateService.LastCheck is not { } checkedAt || DateTimeOffset.Now - checkedAt > UpdateService.CheckInterval))
             {
                 _ = Task.Run(async () =>
                 {
