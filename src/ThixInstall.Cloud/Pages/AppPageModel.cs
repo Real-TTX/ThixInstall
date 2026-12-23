@@ -18,6 +18,9 @@ public abstract class AppPageModel : PageModel
 
     protected Actor Actor => Me.Actor;
 
+    /// <summary>The whole address of a page of this cloud, as the browser reached it (behind a proxy: the forwarded host and scheme).</summary>
+    protected string AbsoluteUrl(string path) => $"{Request.Scheme}://{Request.Host}{Request.PathBase}{path}";
+
     protected void Flash(string message) => TempData["Flash"] = message;
 
     protected void FlashError(string message) => TempData["FlashError"] = message;

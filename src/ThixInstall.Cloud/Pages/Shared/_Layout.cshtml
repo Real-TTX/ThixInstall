@@ -19,6 +19,7 @@
 <html lang="de" data-app="@Ui.AppId" data-look="airy" data-dlg-ok="OK" data-dlg-cancel="Abbrechen" data-dlg-close="Schließen" data-dlg-confirm="Bitte bestätigen" data-dlg-notice="Hinweis" data-dlg-input="Eingabe" data-copied="Kopiert" data-msg-required="Bitte ausfüllen." data-msg-type="Bitte einen gültigen Wert eingeben." @Html.Raw(themeAttr)>
 <head>
     <partial name="_Head" model="title" />
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
     <a class="mat-skip" href="#main">Zum Inhalt springen</a>
@@ -160,7 +161,6 @@
     <script src="~/matui/matui.js" asp-append-version="true"></script>
     <script src="~/js/offline.js" asp-append-version="true"></script>
     <script src="~/js/pwa.js" asp-append-version="true"></script>
-    <script src="~/js/app.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

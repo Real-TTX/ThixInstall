@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using ThixInstall.Core.Infrastructure;
 using ThixInstall.Shared;
 
@@ -27,9 +28,30 @@ internal static class Downloads
             ? F("Lade {0} aus der Cloud ({1:0.0} MB)", "Downloading {0} from the Cloud ({1:0.0} MB)", name, size / 1024.0 / 1024.0)
             : F("Lade {0} aus der Cloud", "Downloading {0} from the Cloud", name));
         using var client = CloudClient.Create(context.CloudUrl ?? plan.DownloadUrl, context.Token);
-        await client.DownloadAsync(plan.DownloadUrl, target, plan.Sha256, new Progress<double>(fraction => context.Report(T("Lade herunter …", "Downloading …"), fraction)), context.Cancellation);
+        try
+        {
+            await client.DownloadAsync(plan.DownloadUrl, target, plan.Sha256, new DownloadProgress(context), context.Cancellation);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or HttpIOException or IOException { InnerException: SocketException })
+        {
+            // the person reads a sentence, the output of the job keeps what .NET says
+            context.Step(exception.Message);
+            throw new Models.BusinessException(exception is HttpRequestException
+                ? T("Der Download-Server antwortet nicht.", "The download server does not answer.")
+                : T("Der Download ist abgebrochen.", "The download was interrupted."));
+        }
+
         context.Step(string.IsNullOrWhiteSpace(plan.Sha256) ? T("Heruntergeladen (keine Prüfsumme bekannt)", "Downloaded (no checksum known)") : T("Heruntergeladen, Prüfsumme stimmt", "Downloaded, checksum matches"));
         return target;
+    }
+
+    /// <summary>
+    /// Reports at once and in order. Progress&lt;T&gt; would report on other threads: a late "Lade herunter …" after
+    /// "Installiere …" stays on the screen for the whole installation.
+    /// </summary>
+    private sealed class DownloadProgress(JobContext context) : IProgress<double>
+    {
+        public void Report(double fraction) => context.Report(T("Lade herunter …", "Downloading …"), fraction);
     }
 
     public static void Remove(string? file)

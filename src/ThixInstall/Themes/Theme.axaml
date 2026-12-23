@@ -4,6 +4,7 @@
   <!--
     The look of ThixInstall: light and calm like a Mac app (white surfaces, soft grey sidebar, one teal accent), with a dark
     variant that follows the system or the setting (Einstellungen > Allgemein > Erscheinungsbild).
+    Texts keep 4.5:1 on every ground they stand on (also on a hovered or chosen row and on their soft tint).
     Colours are theme resources: always use them with DynamicResource, so a switch of the theme reaches every control.
     Named looks are ControlThemes (Theme="{StaticResource PrimaryButton}").
   -->
@@ -20,8 +21,8 @@
       <SolidColorBrush x:Key="HoverBrush" Color="#F1F3F6" />
       <SolidColorBrush x:Key="PressedBrush" Color="#E8EBF0" />
       <SolidColorBrush x:Key="TextBrush" Color="#111827" />
-      <SolidColorBrush x:Key="TextMutedBrush" Color="#6B7280" />
-      <SolidColorBrush x:Key="TextFaintBrush" Color="#9CA3AF" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#5B626F" />
+      <SolidColorBrush x:Key="TextFaintBrush" Color="#666D7A" />
       <SolidColorBrush x:Key="AccentBrush" Color="#0F7B6C" />
       <SolidColorBrush x:Key="AccentHoverBrush" Color="#0C6A5D" />
       <SolidColorBrush x:Key="AccentPressedBrush" Color="#0A5C50" />
@@ -30,15 +31,43 @@
       <SolidColorBrush x:Key="AccentTextBrush" Color="#0D6E61" />
       <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="SelectionBrush" Color="#EAF6F3" />
-      <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#C81E1E" />
       <SolidColorBrush x:Key="DangerSoftBrush" Color="#FEF2F2" />
       <SolidColorBrush x:Key="DangerBorderBrush" Color="#FBCACA" />
-      <SolidColorBrush x:Key="SuccessBrush" Color="#16A34A" />
+      <SolidColorBrush x:Key="SuccessBrush" Color="#15803D" />
       <SolidColorBrush x:Key="SuccessSoftBrush" Color="#ECFDF3" />
-      <SolidColorBrush x:Key="WarningBrush" Color="#B45309" />
+      <SolidColorBrush x:Key="WarningBrush" Color="#A84C07" />
       <SolidColorBrush x:Key="WarningSoftBrush" Color="#FFF7E6" />
       <SolidColorBrush x:Key="KeyCapBrush" Color="#E6F5F2" />
       <SolidColorBrush x:Key="ShadowBrush" Color="#14000000" />
+
+      <!-- The stage of an app icon (white in both themes: the icons are drawn for it) and the slip of a script -->
+      <SolidColorBrush x:Key="StageBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="StageLineBrush" Color="#120F2824" />
+      <SolidColorBrush x:Key="SlipBrush" Color="#C4E4DC" />
+      <SolidColorBrush x:Key="SlipInkBrush" Color="#0B5A4F" />
+      <BoxShadows x:Key="StageShadow">0 1 1 0 #0F0A2823, 0 5 12 -4 #330A2823</BoxShadows>
+
+      <!-- The bundle runner: the open box on its teal field -->
+      <LinearGradientBrush x:Key="BoxFieldBrush" StartPoint="0,0" EndPoint="0,300">
+        <GradientStop Offset="0" Color="#0F7B6C" />
+        <GradientStop Offset="1" Color="#0B6256" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="BoxFieldLineBrush" Color="#0D6F61" />
+      <SolidColorBrush x:Key="OnFieldBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OnFieldSoftBrush" Color="#D3EEE8" />
+      <SolidColorBrush x:Key="OnFieldHoverBrush" Color="#29FFFFFF" />
+      <SolidColorBrush x:Key="BoxFlapBrush" Color="#57A599" />
+      <SolidColorBrush x:Key="BoxFrontBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BoxTrackBrush" Color="#D7E6E3" />
+      <SolidColorBrush x:Key="BoxFillBrush" Color="#0F7B6C" />
+      <SolidColorBrush x:Key="BoxMarkBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BoxMarkInkBrush" Color="#0F7B6C" />
+      <SolidColorBrush x:Key="BoxMarkBadBrush" Color="#C62A45" />
+      <SolidColorBrush x:Key="FailedRowBrush" Color="#FBE9EC" />
+      <SolidColorBrush x:Key="FailedTextBrush" Color="#B3203B" />
+      <BoxShadows x:Key="BoxFrontShadow">0 -5 12 -5 #80022721</BoxShadows>
+      <BoxShadows x:Key="BoxIconShadow">0 3 8 -1 #73021E1A</BoxShadows>
 
       <!-- Fluent controls (inputs, combo boxes, switches) in these colours -->
       <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
@@ -47,9 +76,9 @@
       <SolidColorBrush x:Key="TextControlBorderBrush" Color="#E0E3E8" />
       <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#C9CED6" />
       <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#0F7B6C" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8A919C" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8A919C" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#A0A6AF" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#666D7A" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#666D7A" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#666D7A" />
       <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F8F9FB" />
       <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#F1F3F6" />
@@ -78,7 +107,7 @@
       <SolidColorBrush x:Key="PressedBrush" Color="#33333A" />
       <SolidColorBrush x:Key="TextBrush" Color="#F2F2F5" />
       <SolidColorBrush x:Key="TextMutedBrush" Color="#A3A3AD" />
-      <SolidColorBrush x:Key="TextFaintBrush" Color="#74747E" />
+      <SolidColorBrush x:Key="TextFaintBrush" Color="#96969F" />
       <SolidColorBrush x:Key="AccentBrush" Color="#17907E" />
       <SolidColorBrush x:Key="AccentHoverBrush" Color="#22A38F" />
       <SolidColorBrush x:Key="AccentPressedBrush" Color="#127566" />
@@ -97,15 +126,41 @@
       <SolidColorBrush x:Key="KeyCapBrush" Color="#1B3D38" />
       <SolidColorBrush x:Key="ShadowBrush" Color="#40000000" />
 
+      <SolidColorBrush x:Key="StageBrush" Color="#EEF1F0" />
+      <SolidColorBrush x:Key="StageLineBrush" Color="#00000000" />
+      <SolidColorBrush x:Key="SlipBrush" Color="#BFE3DA" />
+      <SolidColorBrush x:Key="SlipInkBrush" Color="#0B4C43" />
+      <BoxShadows x:Key="StageShadow">0 1 2 0 #59000000, 0 5 12 -4 #73000000</BoxShadows>
+
+      <LinearGradientBrush x:Key="BoxFieldBrush" StartPoint="0,0" EndPoint="0,300">
+        <GradientStop Offset="0" Color="#0B4C43" />
+        <GradientStop Offset="1" Color="#083A33" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="BoxFieldLineBrush" Color="#0A443C" />
+      <SolidColorBrush x:Key="OnFieldBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OnFieldSoftBrush" Color="#A9D8CE" />
+      <SolidColorBrush x:Key="OnFieldHoverBrush" Color="#24FFFFFF" />
+      <SolidColorBrush x:Key="BoxFlapBrush" Color="#2C6F64" />
+      <SolidColorBrush x:Key="BoxFrontBrush" Color="#18211F" />
+      <SolidColorBrush x:Key="BoxTrackBrush" Color="#2B3B38" />
+      <SolidColorBrush x:Key="BoxFillBrush" Color="#5FD4BF" />
+      <SolidColorBrush x:Key="BoxMarkBrush" Color="#5FD4BF" />
+      <SolidColorBrush x:Key="BoxMarkInkBrush" Color="#05241F" />
+      <SolidColorBrush x:Key="BoxMarkBadBrush" Color="#C62A45" />
+      <SolidColorBrush x:Key="FailedRowBrush" Color="#3A2027" />
+      <SolidColorBrush x:Key="FailedTextBrush" Color="#FF9DB0" />
+      <BoxShadows x:Key="BoxFrontShadow">0 -5 12 -5 #99000000</BoxShadows>
+      <BoxShadows x:Key="BoxIconShadow">0 3 8 -1 #80000000</BoxShadows>
+
       <SolidColorBrush x:Key="TextControlBackground" Color="#2B2B31" />
       <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#2E2E35" />
       <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#2B2B31" />
       <SolidColorBrush x:Key="TextControlBorderBrush" Color="#3A3A42" />
       <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#4A4A53" />
       <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#17907E" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#8B8B95" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#8B8B95" />
-      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#74747E" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#96969F" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#96969F" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#96969F" />
       <SolidColorBrush x:Key="ComboBoxBackground" Color="#2B2B31" />
       <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#303037" />
       <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#34343B" />
@@ -250,6 +305,24 @@
     </Style>
   </ControlTheme>
 
+  <!-- The one button in a row that needs an answer ("Erneut versuchen"): dark on light, light on dark. -->
+  <ControlTheme x:Key="InkButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <Setter Property="Background" Value="{DynamicResource TextBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource BoxFrontBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="MinHeight" Value="38" />
+    <Style Selector="^:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Opacity" Value="0.86" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource TextBrush}" />
+      <Setter Property="Opacity" Value="0.72" />
+    </Style>
+  </ControlTheme>
+
   <ControlTheme x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource DangerBorderBrush}" />
@@ -318,6 +391,89 @@
     </Style>
     <Style Selector="^:pointerover">
       <Setter Property="Foreground" Value="White" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The same on the teal field of the bundle runner: as wide as the system's own, up to the edge of the window. -->
+  <ControlTheme x:Key="FieldCaptionButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+    <Setter Property="Width" Value="46" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Cursor" Value="Arrow" />
+    <Setter Property="Foreground" Value="{DynamicResource OnFieldBrush}" />
+    <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource OnFieldBrush}" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource OnFieldHoverBrush}" />
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#Frame">
+      <Setter Property="BorderBrush" Value="{DynamicResource OnFieldBrush}" />
+    </Style>
+  </ControlTheme>
+  <ControlTheme x:Key="FieldCloseCaptionButton" TargetType="Button" BasedOn="{StaticResource FieldCaptionButton}">
+    <Style Selector="^:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="#E81123" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A choice field: as high as a button, its text in the middle, so both stand in one row. -->
+  <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="Padding" Value="12,0,0,0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </ControlTheme>
+
+  <!-- A tick box is a square with soft corners; with the radius of the buttons it looks like a radio button. -->
+  <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+    <Setter Property="CornerRadius" Value="5" />
+  </ControlTheme>
+
+  <!--
+    ===== The wall of apps: the icon on its stage, the name and the state below =====
+    Chosen = ring, tint and a tick at the icon's corner (never only the colour); the icon keeps its colours.
+  -->
+  <ControlTheme x:Key="WallTile" TargetType="ToggleButton">
+    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Width" Value="120" />
+    <Setter Property="Padding" Value="6,14,6,10" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <!-- The keyboard focus is the line below, not Fluent's black frame. -->
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="Frame" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="2" CornerRadius="18" />
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}" />
+          <Border Name="Tick" Width="24" Height="24" CornerRadius="12" Background="{DynamicResource AccentBrush}"
+                  BorderBrush="{DynamicResource AccentSoftBrush}" BorderThickness="2" HorizontalAlignment="Right" VerticalAlignment="Top"
+                  Margin="0,6,14,0" IsVisible="False">
+            <controls:IconView Data="{StaticResource Icon.Check}" Width="12" Height="12" StrokeWidth="3.6" Foreground="{DynamicResource OnAccentBrush}" />
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    </Style>
+    <Style Selector="^:checked">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Frame">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#Tick">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#Frame">
+      <Setter Property="BorderBrush" Value="{DynamicResource TextBrush}" />
     </Style>
   </ControlTheme>
 
@@ -462,6 +618,14 @@
     </Style>
     <Style Selector="^:focus-visible /template/ Border#Line">
       <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The hint in an empty field in a colour of ours: Fluent draws it with half the opacity of the text, too faint to read. -->
+  <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+    <Style Selector="^:empty /template/ TextBlock#PART_Watermark">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFaintBrush}" />
     </Style>
   </ControlTheme>
 

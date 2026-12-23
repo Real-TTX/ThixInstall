@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ThixInstall.Cloud.Data;
+using ThixInstall.Shared;
 
 namespace ThixInstall.Cloud.Business;
 
@@ -117,6 +118,21 @@ public static class AgentService
 
         var manifest = await ManifestAsync(db, ct);
         return manifest?.Packages?.ContainsKey(platform.Key) == true || (platform.Key == "win-x64" && !string.IsNullOrEmpty(manifest?.Setup));
+    }
+
+    /// <summary>The platforms of a system the cloud has a program for: what a bundle can be downloaded as.</summary>
+    public static async Task<IReadOnlyList<string>> AvailableAsync(AppDbContext db, TargetOs os, CancellationToken ct = default)
+    {
+        var available = new List<string>();
+        foreach (var platform in Platforms.Where(p => p.Key.StartsWith("win-", StringComparison.Ordinal) == (os == TargetOs.Windows)))
+        {
+            if (await IsAvailableAsync(db, platform.Key, ct))
+            {
+                available.Add(platform.Key);
+            }
+        }
+
+        return available;
     }
 
     /// <summary>The package of a platform: an upload first, else the file of the GitHub release (through the cache).</summary>

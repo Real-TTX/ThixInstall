@@ -1,5 +1,18 @@
 namespace ThixInstall.Cloud.Business;
 
+/// <summary>How the icon of an app stands on its white tile (the start page, the package page).</summary>
+public enum IconFit
+{
+    /// <summary>A symbol with room around it.</summary>
+    Normal,
+
+    /// <summary>A wide or thin symbol that needs less room around it to look as large as the others.</summary>
+    Wide,
+
+    /// <summary>The icon is a tile of its own: it fills the tile to its edges.</summary>
+    Full,
+}
+
 /// <summary>
 /// Where the cloud finds a sharp icon of an app: an address of its own for the apps of the seeded catalog, for every other app the public collection
 /// "Dashboard Icons" (homarr-labs, PNG with a height of 512 px) under the name of the app. Always PNG: the desktop app does not draw SVG.
@@ -33,10 +46,22 @@ public static class IconLibrary
         ["obs"] = "https://obsproject.com/assets/images/new_icon_small-r.png",
         ["inkscape"] = "https://media.inkscape.org/static/images/inkscape-logo.png",
         ["rectangle"] = "https://rectangleapp.com/apple-touch-icon.png",
+        ["the-unarchiver"] = "https://theunarchiver.com/images/unarchiver.png",
         ["thixfred"] = OwnApps + "thixfred.png",
         ["thixclip"] = OwnApps + "thixclip.png",
         ["thixnote"] = OwnApps + "matnote.png",
     };
+
+    /// <summary>The icons that are tiles themselves: on a white tile they would look like a stamp.</summary>
+    private static readonly HashSet<string> FullTiles = new(StringComparer.Ordinal) { "vivaldi", "bitwarden", "rectangle", "thixfred", "thixclip", "thixnote" };
+
+    private static readonly HashSet<string> WideSymbols = new(StringComparer.Ordinal)
+    {
+        "7zip", "sumatrapdf", "docker", "nextcloud", "notepadplusplus", "gimp", "acrobat-reader", "the-unarchiver",
+    };
+
+    /// <summary>How the icon of an app fills its tile.</summary>
+    public static IconFit FitOf(string key) => FullTiles.Contains(key) ? IconFit.Full : WideSymbols.Contains(key) ? IconFit.Wide : IconFit.Normal;
 
     /// <summary>The address to try for an app; null when its name gives none.</summary>
     public static string? UrlFor(string key, string name)

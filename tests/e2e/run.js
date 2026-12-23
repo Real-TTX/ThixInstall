@@ -1,5 +1,5 @@
-// Browser checks of ThixInstall.Cloud against a running stack: the setup assistant (or the sign-in), the start page of a visitor (tick apps, make a
-// bundle, its page), a device through the API (enroll, inventory, an action sent from the browser and finished by the device), the pages of the
+// Browser checks of ThixInstall.Cloud against a running stack: the setup assistant (or the sign-in), the start page of a visitor (pick apps, a
+// ready-packed set, the search, pack them, the page of the package, the page as a template), a device through the API (enroll, inventory, an action sent from the browser and finished by the device), the pages of the
 // administration, at desktop width and at 390 px, light and dark. Screenshots go to SHOTS (default: tests/e2e/shots); LOOK at them.
 //
 //   cd tests/e2e && npm install && node run.js http://localhost:4955
@@ -91,25 +91,74 @@ async function pick(page, input, value) {
     const anon = await visitor.newPage();
     watch(anon);
     await anon.goto(base + '/?os=windows');
-    check(await anon.locator('.ti-tile').count() > 20, 'the catalog shows the apps as tiles');
-    check(await anon.locator('[data-bulk-bar]').isHidden(), 'the bar to create a bundle waits for a tick');
+    const box = (p) => p.locator('#paket').getAttribute('data-state');
+    const count = (p) => p.locator('#pack-count').innerText();
+    check(await anon.locator('.ti-app').count() > 20, 'the catalog shows the apps as icons');
+    check(await box(anon) === 'empty' && await count(anon) === 'Klick auf eine App.', 'the box is empty and says what to do');
     await shot(anon, 'cloud-start');
-    for (const name of ['Firefox', 'VLC media player', '7-Zip', 'Dateiendungen anzeigen']) {
-      await anon.locator('.ti-tile', { hasText: name }).first().click();
+    for (const key of ['firefox', 'vlc', '7zip']) {
+      await anon.click('.ti-app[data-key="' + key + '"]');
     }
-    check(await anon.locator('[data-bulk-count]').innerText() === '4', 'four ticks are counted');
-    await anon.fill('#picker-search', 'zip');
-    check(await anon.locator('.ti-tile:visible').count() < 5, 'the search narrows the tiles');
-    await anon.fill('#picker-search', '');
+    await anon.locator('.ti-opt', { hasText: 'Dateiendungen anzeigen' }).click();
+    check(await count(anon) === '3 Apps, 1 Einstellung', 'three apps and a setting are in the box');
+    check(await anon.locator('#pack-pile li').count() === 4, 'the box shows each of them');
+
+    await anon.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+    await anon.keyboard.press('/');
+    await anon.keyboard.type('spot');
+    check(await anon.locator('.ti-app:visible').count() < 5, 'the search narrows the apps');
+    await anon.keyboard.press('Enter');
+    check(await anon.isChecked('.ti-app[data-key="spotify"] input'), 'Enter picks the first hit');
+    for (const [words, key] of [['7zip', '7zip'], ['vscode', 'vscode'], ['vs code', 'vscode'], ['mail', 'thunderbird'], ['e-mail', 'thunderbird']]) {
+      await anon.fill('#picker-search', words);
+      check(await anon.locator('.ti-app[data-key="' + key + '"]').isVisible(), 'the search finds ' + key + ' for "' + words + '"');
+    }
+    await anon.keyboard.press('Escape');
+    check(await anon.locator('.ti-app:visible').count() > 20, 'Escape brings all apps back');
+    await anon.click('#pack-pile button[aria-label^="Spotify"]');
+    check(!await anon.isChecked('.ti-app[data-key="spotify"] input') && await count(anon) === '3 Apps, 1 Einstellung', 'a click in the box takes an app out');
+
+    const set = anon.locator('.ti-set').first();
+    await set.click();
+    check(await set.getAttribute('aria-pressed') === 'true' && await anon.isChecked('.ti-app[data-key="keepassxc"] input'), 'a ready-packed set adds what is missing');
+    const second = anon.locator('.ti-set').nth(1);
+    await second.click();
+    await set.click();
+    check(await second.getAttribute('aria-pressed') === 'true' && !await anon.isChecked('.ti-app[data-key="keepassxc"] input') && await anon.isChecked('.ti-app[data-key="vlc"] input'),
+      'a set switched off leaves the other set and what was picked by hand');
+    await second.click();
+    check(await count(anon) === '3 Apps, 1 Einstellung', 'and the second one leaves what was there before');
+    await anon.waitForTimeout(700);
     await shot(anon, 'cloud-start-picked');
     // the view as a visitor sees it (a full-page picture repeats the sticky bars)
     await anon.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
     await anon.screenshot({ path: path.join(shots, 'cloud-start-view.png') });
-    await Promise.all([anon.waitForNavigation(), anon.click('[data-bulk-bar] button[type=submit]')]);
-    check(/\/b\/[0-9a-f]{32}$/.test(anon.url()), 'creating the bundle leads to its page');
-    const bundleToken = anon.url().split('/').pop();
-    check((await anon.content()).includes('Für Windows herunterladen'), 'the bundle page offers the Windows download');
+    // the download itself is not part of this check: 204 leaves the page as it is
+    await anon.route('**/download?platform=*', (route) => route.fulfill({ status: 204 }));
+    await anon.click('#pack-go');
+    await anon.waitForSelector('#paket[data-state=ready]');
+    const link = await anon.inputValue('#pack-link');
+    check(/\/b\/[0-9a-f]{32}$/.test(link), 'the closed box shows the link to pass on');
+    const bundleToken = link.split('/').pop();
+    const hasProgram = await anon.locator('#done-missing').isHidden();
+    check(await anon.innerText('#done-title') === (hasProgram ? 'Dein Paket ist fertig' : 'Dein Paket ist gespeichert'), 'the box says whether there is a download');
+    await anon.waitForTimeout(500);
+    await anon.screenshot({ path: path.join(shots, 'cloud-start-done.png') });
+    check(await anon.locator('#done-inside li').count() === 4, 'and shows what was packed');
+    await anon.goto(base + '/b/' + bundleToken);
+    const parcel = await anon.innerText('.ti-parcel');
+    check(parcel.includes(hasProgram ? 'Für Windows herunterladen' : 'fehlt in dieser Cloud noch'), 'the page of the package offers the Windows download (or says that there is none)');
+    check(await anon.locator('.ti-goods li').count() === 4, 'and shows what is in it');
     await shot(anon, 'cloud-bundle');
+    await Promise.all([anon.waitForNavigation(), anon.click('.ti-after a')]);
+    check(await count(anon) === '3 Apps, 1 Einstellung', 'as a template it opens the start page with the same content');
+    await Promise.all([anon.waitForNavigation(), anon.click('[data-os-link=macos]')]);
+    check(await anon.isChecked('.ti-app[data-key="firefox"] input') && await count(anon) === '2 Apps, 1 Einstellung', 'the other system keeps what it has');
+    check(await anon.innerText('#start-away') === 'Nicht für macOS: 7-Zip.', 'and says what it does not have');
+    await Promise.all([anon.waitForNavigation(), anon.click('[data-os-link=windows]')]);
+    check(await count(anon) === '3 Apps, 1 Einstellung' && await anon.locator('#start-away').isHidden(), 'back again everything is there');
+    await anon.goto(base + '/?os=windows&apps=firefox,no-such-app');
+    check(await count(anon) === '1 App', 'an address can bring apps along');
     const bundle = await api('GET', '/api/v1/bundles/' + bundleToken + '?arch=x64');
     check(bundle.status === 200 && bundle.data.packages.length === 3 && bundle.data.scripts.length === 1, 'the program finds the bundle by its token (3 apps, 1 script)');
     await anon.goto(base + '/?os=macos');
@@ -209,8 +258,9 @@ async function pick(page, input, value) {
     const night = await dark.newPage();
     watch(night);
     await night.goto(base + '/?os=windows');
-    await night.locator('.ti-tile', { hasText: 'Firefox' }).first().click();
-    await night.locator('.ti-tile', { hasText: 'Spotify' }).first().click();
+    await night.click('.ti-app[data-key="firefox"]');
+    await night.click('.ti-app[data-key="spotify"]');
+    await night.waitForTimeout(700);
     await night.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
     await night.screenshot({ path: path.join(shots, 'cloud-start-dark.png') });
     await signIn(night, admin);
@@ -223,8 +273,14 @@ async function pick(page, input, value) {
     await mobile.goto(base + '/?os=windows');
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, 'the start page fits a phone without sideways scrolling');
-    await mobile.locator('.ti-tile', { hasText: 'Firefox' }).first().tap();
-    await shot(mobile, 'cloud-phone-start');
+    await mobile.tap('.ti-app[data-key="firefox"]');
+    check(await mobile.innerText('#bar-count') === '1 App', 'the bar at the bottom counts');
+    await mobile.waitForTimeout(700);
+    await mobile.screenshot({ path: path.join(shots, 'cloud-phone-start.png') });
+    await mobile.tap('#pack-open');
+    await mobile.waitForTimeout(500);
+    check(await mobile.locator('#pack-pile li').isVisible(), 'and opens the box');
+    await mobile.screenshot({ path: path.join(shots, 'cloud-phone-box.png') });
     await mobile.goto(base + '/b/' + bundleToken);
     await shot(mobile, 'cloud-phone-bundle');
     await signIn(mobile, admin);

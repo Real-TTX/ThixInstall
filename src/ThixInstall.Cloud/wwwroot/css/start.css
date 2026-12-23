@@ -1,0 +1,339 @@
+/* ==========================================================================
+   ThixInstall.Cloud: "Die Kiste" - the start page (the apps on the left, the open box on the right) and the page of a package (the packed box).
+   Prefix ti-, like app.css. The colours of the box are the --ti-* tokens below, derived from the accent; everything else is --mat-* of the toolkit.
+   Phones (and narrow windows beside the menu): start-phone.css. No sizes from style attributes (the policy of the cloud blocks them): how many
+   columns a category takes is written in data-n, the page script sets --n, --s and --c through the DOM.
+   ========================================================================== */
+
+[data-app="thixinstall"] {
+  --ti-field: var(--mat-app-accent);                                              /* the wall behind the box */
+  --ti-field-low: color-mix(in oklab, var(--mat-app-accent) 80%, black);
+  --ti-on-field: white;
+  --ti-inside: color-mix(in oklab, var(--mat-app-accent) 72%, black);             /* looking into the open box */
+  --ti-rim: color-mix(in oklab, var(--mat-app-accent) 62%, white);
+  --ti-card: var(--mat-surface);                                                  /* the front of the box */
+  --ti-card-2: color-mix(in oklab, var(--mat-app-accent) 9%, white);
+  --ti-go: var(--mat-app-accent);                                                 /* main button, mark of a chosen app */
+  --ti-go-hover: color-mix(in oklab, var(--mat-app-accent) 86%, black);
+  --ti-on-go: white;
+  --ti-stage: white;                                                              /* the tile of an icon */
+  --ti-stage-on: oklch(from var(--mat-app-accent) .922 .038 h);                     /* the same tile, chosen */
+  --ti-stage-line: color-mix(in srgb, var(--mat-text) 8%, transparent);
+  --ti-slip: color-mix(in oklab, var(--mat-app-accent) 24%, white);               /* the tile of a setting */
+  --ti-slip-ink: color-mix(in oklab, var(--mat-app-accent) 74%, black);
+  --ti-track: color-mix(in oklab, var(--mat-app-accent) 16%, var(--mat-bg));
+  --ti-carton: color-mix(in oklab, var(--mat-app-accent) 32%, white);             /* the back of a small box */
+  --ti-raised: var(--mat-surface);
+  --ti-tape: color-mix(in oklab, var(--mat-app-accent) 82%, white);
+  --ti-tip: var(--mat-text);
+  --ti-on-tip: var(--mat-surface);
+  --ti-tile-shadow: 0 1px 1px rgba(10, 40, 35, .06), 0 5px 12px -4px rgba(10, 40, 35, .20);
+  --ti-pile-shadow: 0 1px 2px rgba(2, 30, 26, .24), 0 8px 14px -5px rgba(2, 30, 26, .42);
+  --ti-box-shadow: 0 -5px 12px -6px rgba(2, 39, 33, .5), 0 24px 34px -18px rgba(2, 30, 26, .7);
+}
+
+/* dark, written twice like the tokens of the toolkit: chosen in the account, or by the system */
+:root[data-theme="dark"][data-app="thixinstall"] {
+  --ti-field: color-mix(in oklab, var(--mat-app-accent) 66%, black);
+  --ti-field-low: color-mix(in oklab, var(--mat-app-accent) 50%, black);
+  --ti-inside: color-mix(in oklab, var(--mat-app-accent) 42%, black);
+  --ti-rim: color-mix(in oklab, var(--mat-app-accent) 90%, white);
+  --ti-card: color-mix(in oklab, var(--mat-app-accent) 14%, var(--mat-surface));
+  --ti-card-2: color-mix(in oklab, var(--mat-app-accent) 28%, var(--mat-surface));
+  --ti-go: #5fd4bf;
+  --ti-go-hover: #7be0ce;
+  --ti-on-go: #05241f;
+  --ti-stage: #eef1f0;
+  --ti-stage-on: color-mix(in oklab, #5fd4bf 34%, #eef1f0);
+  --ti-stage-line: transparent;
+  --ti-slip: color-mix(in oklab, #5fd4bf 40%, #eef1f0);
+  --ti-track: color-mix(in oklab, var(--mat-app-accent) 16%, var(--mat-bg));
+  --ti-carton: color-mix(in oklab, var(--mat-app-accent) 50%, var(--mat-bg));
+  --ti-raised: color-mix(in oklab, var(--mat-app-accent) 16%, var(--mat-surface));
+  --ti-tile-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 6px 14px -5px rgba(0, 0, 0, .6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"])[data-app="thixinstall"] {
+    --ti-field: color-mix(in oklab, var(--mat-app-accent) 66%, black);
+    --ti-field-low: color-mix(in oklab, var(--mat-app-accent) 50%, black);
+    --ti-inside: color-mix(in oklab, var(--mat-app-accent) 42%, black);
+    --ti-rim: color-mix(in oklab, var(--mat-app-accent) 90%, white);
+    --ti-card: color-mix(in oklab, var(--mat-app-accent) 14%, var(--mat-surface));
+    --ti-card-2: color-mix(in oklab, var(--mat-app-accent) 28%, var(--mat-surface));
+    --ti-go: #5fd4bf;
+    --ti-go-hover: #7be0ce;
+    --ti-on-go: #05241f;
+    --ti-stage: #eef1f0;
+    --ti-stage-on: color-mix(in oklab, #5fd4bf 34%, #eef1f0);
+    --ti-stage-line: transparent;
+    --ti-slip: color-mix(in oklab, #5fd4bf 40%, #eef1f0);
+    --ti-track: color-mix(in oklab, var(--mat-app-accent) 16%, var(--mat-bg));
+    --ti-carton: color-mix(in oklab, var(--mat-app-accent) 50%, var(--mat-bg));
+    --ti-raised: color-mix(in oklab, var(--mat-app-accent) 16%, var(--mat-surface));
+    --ti-tile-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 6px 14px -5px rgba(0, 0, 0, .6);
+  }
+}
+
+/* ---- Frame: the apps left, the box right --------------------------------------------------------------------------- */
+body.ti-public { background-image: none; }
+.ti-bleed { padding: 0; gap: 0; }
+.ti-start { --ti-top: 0px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; flex: 1; min-height: 100vh; }
+.ti-start--in { --ti-top: var(--mat-topbar-h); grid-template-columns: minmax(0, 1fr) 348px; min-height: 0; }
+/* without a script the box cannot show what is in it, but it says that the ticks count; what needs the script is gone */
+@media (scripting: none) {
+  .ti-sets, .ti-find, .ti-bar__open .mat-icon { display: none; }
+  :is(#pack-count, #bar-count) { font-size: 0; }
+  :is(#pack-count, #bar-count)::before { content: "Klick auf eine App."; font-size: 14px; }
+  .ti-start:has([data-item] input:checked) :is(#pack-count, #bar-count)::before { content: "Was angehakt ist, ist drin."; }
+  .ti-start:has([data-item] input:checked) .ti-seats { display: none; }
+}
+.ti-start :focus-visible, .ti-counter :focus-visible { outline: 3px solid var(--ti-go); outline-offset: 3px; box-shadow: none; }
+.ti-side { min-width: 0; container: side / inline-size; }
+.ti-side__in { max-width: 1160px; margin: 0 auto; padding: 0 44px 48px; }
+
+.ti-head { position: sticky; top: var(--ti-top); z-index: 50; background: var(--mat-bg); }
+.ti-head__in { display: flex; align-items: center; gap: var(--mat-space-4); max-width: 1160px; margin: 0 auto; padding: var(--mat-space-4) 44px; }
+.ti-start--in .ti-head:not(.is-stuck) { background: none; }
+.ti-start--in .ti-head__in { padding-top: var(--mat-space-2); }
+.ti-start--in .ti-side__in, .ti-start--in .ti-head__in { padding-inline: 32px; }
+
+.ti-os { display: flex; padding: 3px; border-radius: 12px; background: var(--ti-track); }
+.ti-brand + .ti-os { margin-left: var(--mat-space-3); }
+.ti-os a { display: flex; align-items: center; gap: var(--mat-space-2); height: 38px; padding: 0 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--mat-text-muted); text-decoration: none; }
+.ti-os a:hover { color: var(--mat-text); }
+.ti-os a[aria-current] { background: var(--ti-raised); color: var(--mat-text); box-shadow: 0 1px 3px rgba(10, 40, 35, .16); }
+.ti-os svg { width: 15px; height: 15px; fill: currentColor; }
+.ti-os a + a svg { width: 19px; height: 19px; margin: -2px -2px 0; }
+
+.ti-find { position: relative; flex: 1 1 160px; max-width: 340px; }
+.ti-find .mat-icon { position: absolute; left: 14px; top: 12px; width: 20px; height: 20px; color: var(--mat-text-muted); pointer-events: none; }
+.ti-find input { width: 100%; height: 44px; padding: 0 42px; border: 1px solid var(--mat-border); border-radius: 12px; background: var(--mat-surface); color: var(--mat-text); font: inherit; font-size: 15px; }
+.ti-find input::-webkit-search-cancel-button { appearance: none; width: 14px; height: 14px; margin-right: -26px; background: var(--mat-text-muted); clip-path: polygon(12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%, 0 12%); cursor: pointer; }
+.ti-find input::placeholder { color: var(--mat-text-muted); opacity: 1; }
+.ti-find input:focus-visible { outline-offset: 0; }
+.ti-find kbd { position: absolute; right: 11px; top: 11px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--mat-border-strong); border-radius: 6px; font: 600 12px/1 var(--mat-font); color: var(--mat-text-muted); pointer-events: none; }
+.ti-find input:is(:focus, :not(:placeholder-shown)) ~ kbd { display: none; }
+@media (hover: none) { .ti-find kbd { display: none; } }
+@container side (max-width: 760px) { .ti-find kbd { display: none; } .ti-find input { padding-right: 14px; } .ti-find input::-webkit-search-cancel-button { margin-right: 0; } .ti-os svg { display: none; } .ti-side__in, .ti-head__in { padding-inline: 28px; } }
+
+.ti-lead { padding-top: 14px; }
+.ti-start--in .ti-lead { padding-top: 6px; }
+.ti-lead h1 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.ti-lead p { margin: 8px 0 0; font-size: 16px; color: var(--mat-text-muted); }
+.ti-away { margin: 14px 0 0; font-size: 15px; font-weight: 600; color: var(--mat-accent-text); }
+.ti-side__in > .mat-alert, .ti-side__in > .mat-empty { margin-top: var(--mat-space-5); }
+.ti-label { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; color: var(--mat-text-muted); }
+.ti-foot { margin: 44px 0 0; font-size: 13px; color: var(--mat-text-muted); }
+.ti-text-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--mat-accent-text); cursor: pointer; text-decoration: none; }
+.ti-text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ti-text-btn .mat-icon { width: 18px; height: 18px; }
+
+/* ---- The tile of an app: its icon on white, the same size and shape for all ---------------------------------------- */
+.ti-stage { position: relative; display: grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: 24%; background: var(--ti-stage); box-shadow: 0 0 0 1px var(--ti-stage-line), var(--ti-tile-shadow); }
+.ti-stage img { display: block; width: 62%; height: 62%; object-fit: contain; -webkit-user-drag: none; }
+.ti-stage--wide img { width: 74%; height: 74%; }
+/* an icon that is a tile itself fills this one: enlarged by its own margin (--z), the corners cut to the shape */
+.ti-stage--full img { --z: 1.12; position: absolute; left: calc((1 - var(--z)) * 50%); top: calc((1 - var(--z)) * 50%); width: calc(100% * var(--z)); height: calc(100% * var(--z)); max-width: none; object-fit: cover; clip-path: inset(calc((1 - 1 / var(--z)) * 50%) round 21.5%); }
+.ti-stage--bitwarden img { --z: 1.03; }
+.ti-stage:is(.ti-stage--thixfred, .ti-stage--thixclip, .ti-stage--thixnote) img { --z: 1.16; }
+.ti-stage--letter b { font-weight: 700; font-size: calc(var(--s) * .44); line-height: 1; color: var(--ti-slip-ink); }
+.ti-stage--slip { background: var(--ti-slip); color: var(--ti-slip-ink); }
+.ti-stage--slip > .mat-icon { width: 50%; height: 50%; stroke-width: 1.8; }
+.ti-tick { position: absolute; z-index: 2; right: -6px; bottom: -6px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ti-go); color: var(--ti-on-go); box-shadow: 0 0 0 3px var(--mat-bg); transform: scale(0); transition: transform .22s cubic-bezier(.3, 1.5, .5, 1); pointer-events: none; }
+.ti-tick .mat-icon { width: 16px; height: 16px; stroke-width: 3; }
+
+/* ---- Fertig gepackt: small boxes ----------------------------------------------------------------------------------- */
+.ti-sets { margin-top: 22px; }
+.ti-sets__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 220px); gap: 16px; margin-top: 10px; }
+.ti-set { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 6px 6px 16px 16px; cursor: pointer; }
+.ti-set__peek { --s: 34px; position: relative; display: flex; justify-content: center; gap: 5px; height: 32px; padding-top: 4px; overflow: hidden; }
+.ti-set__back { position: absolute; inset: 12px 0 0; width: 100%; height: 20px; fill: var(--ti-carton); }
+.ti-set .ti-stage { transition: transform .28s var(--mat-ease); box-shadow: 0 0 0 1px var(--ti-stage-line), 0 2px 5px -1px rgba(10, 40, 35, .22); }
+.ti-set:hover .ti-stage { transform: translateY(-2px); }
+.ti-set__front { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 46px; padding: 0 14px; border-radius: 5px 5px 15px 15px; background: var(--ti-raised); box-shadow: 0 -3px 7px -4px rgba(10, 40, 35, .3), 0 8px 16px -10px rgba(10, 40, 35, .35); font-size: 15px; font-weight: 650; white-space: nowrap; transition: background-color .2s, color .2s; }
+.ti-set small { font-size: 13px; font-weight: 400; color: var(--mat-text-muted); }
+.ti-set__front .mat-icon { display: none; width: 18px; height: 18px; stroke-width: 2.8; }
+.ti-set[aria-pressed="true"] .ti-set__front { background: var(--ti-go); color: var(--ti-on-go); }
+.ti-set[aria-pressed="true"] small { display: none; }
+.ti-set[aria-pressed="true"] .ti-set__front .mat-icon { display: block; }
+.ti-set[aria-pressed="true"] .ti-stage { transform: translateY(12px); }
+@container side (max-width: 960px) { .ti-set small { display: none; } .ti-set__peek { --s: 32px; gap: 4px; } .ti-set__peek .ti-stage:last-child { display: none; } }
+@container side (max-width: 760px) { .ti-sets__row { gap: 10px; } .ti-set__front { padding: 0 10px; font-size: 14px; } }
+@container side (min-width: 541px) and (max-width: 640px) { .ti-set__front { padding: 0 8px; font-size: 13.5px; } }
+/* no room beside the name: the mark sits at the corner, like on an app */
+@container side (min-width: 541px) and (max-width: 760px) { .ti-set .ti-set__front .mat-icon { position: absolute; right: -7px; bottom: -7px; width: 24px; height: 24px; padding: 5px; border-radius: 50%; background: var(--ti-go); box-shadow: 0 0 0 3px var(--mat-bg); } }
+
+/* ---- The apps: categories side by side, so that the rows are full --------------------------------------------------- */
+.ti-wall { --cols: 9; --s: 68px; --spill: 16px; display: grid; grid-template-columns: repeat(var(--cols), var(--s)); column-gap: calc((100% - var(--cols) * var(--s)) / (var(--cols) - 1)); row-gap: 20px; grid-auto-flow: dense; margin-top: 26px; }
+.ti-shelf { grid-column: span min(var(--n, 12), var(--cols)); display: grid; grid-template-columns: subgrid; align-content: start; min-width: 0; }
+.ti-shelf[data-n="2"] { --n: 2; } .ti-shelf[data-n="3"] { --n: 3; } .ti-shelf[data-n="4"] { --n: 4; } .ti-shelf[data-n="5"] { --n: 5; } .ti-shelf[data-n="6"] { --n: 6; }
+.ti-shelf[data-n="7"] { --n: 7; } .ti-shelf[data-n="8"] { --n: 8; } .ti-shelf[data-n="9"] { --n: 9; } .ti-shelf[data-n="10"] { --n: 10; } .ti-shelf[data-n="11"] { --n: 11; }
+.ti-shelf .ti-label { grid-column: 1 / -1; margin-bottom: 2px; white-space: nowrap; }
+@container side (min-width: 1000px) { .ti-wall { --spill: 21px; } }
+@container side (min-width: 1240px) { .ti-wall { --s: 74px; --spill: 22px; } }
+@container side (max-width: 960px) { .ti-wall { --cols: 8; } }
+@container side (max-width: 860px) { .ti-wall { --cols: 7; } }
+@container side (max-width: 760px) { .ti-wall { --cols: 6; } }
+@container side (max-width: 650px) { .ti-wall { --cols: 5; } }
+@container side (max-width: 540px) { .ti-wall { --cols: 4; } }
+
+.ti-app { position: relative; display: flex; flex-direction: column; align-items: center; min-height: calc(var(--s) + 57px); margin: 0 calc(var(--spill) * -1); padding: 8px 0 6px; border-radius: 16px; cursor: pointer; user-select: none; }
+.ti-app input, .ti-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ti-app .ti-stage, .ti-opt .ti-stage { transition: transform .18s var(--mat-ease), background-color .2s, box-shadow .2s; }
+@media (hover: hover) { .ti-app:hover .ti-stage { transform: translateY(-3px) scale(1.04); } .ti-opt:hover .ti-stage { transform: scale(1.05); } }
+.ti-app:active .ti-stage { transform: scale(.93); }
+.ti-app__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 9px; font-size: 13px; line-height: 17px; text-align: center; text-wrap: balance; }
+/* chosen: a ring, a soft tint, the mark, the name heavier - the icon keeps its colours */
+input:checked + .ti-stage { background: var(--ti-stage-on); box-shadow: 0 0 0 2px var(--mat-bg), 0 0 0 4px var(--ti-go), var(--ti-tile-shadow); }
+input:checked + .ti-stage--slip { background: var(--ti-slip); }
+input:checked + .ti-stage .ti-tick { transform: scale(1); }
+input:checked ~ .ti-app__name { font-weight: 650; letter-spacing: -.01em; }
+.ti-app input:focus-visible + .ti-stage, .ti-opt input:focus-visible + .ti-stage { outline: 3px solid var(--mat-text); outline-offset: 5px; }
+.ti-app.is-hit .ti-stage, .ti-opt.is-hit .ti-stage { outline: 3px solid var(--mat-text); outline-offset: 5px; }
+
+/* under the name: over the tile it would hide the names of the categories */
+.ti-tip { position: absolute; z-index: 60; left: calc(50% + var(--shift, 0px)); top: var(--drop, 100%); width: max-content; max-width: 340px; padding: 5px 11px; border-radius: 9px; background: var(--ti-tip); color: var(--ti-on-tip); font-size: 13px; line-height: 1.35; text-align: center; opacity: 0; visibility: hidden; transform: translate(-50%, -4px); transition: opacity .14s, transform .14s, visibility .14s; pointer-events: none; }
+@media (hover: hover) { .ti-app:hover .ti-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: .5s; } }
+.ti-tip.is-up { top: auto; bottom: calc(100% + 4px); }
+.ti-app input:focus-visible ~ .ti-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+
+.ti-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: var(--mat-space-4); }
+.ti-options > .mat-card { margin-top: 20px; }
+/* switches only: no room kept for a message, the rows as close as a finger allows */
+.ti-options .mat-form { gap: 0; padding-block: 12px 16px; }
+.ti-options .mat-error:empty { display: none; }
+.ti-options .mat-fieldset { margin-top: 10px; }
+.ti-options .mat-checks { gap: 0; }
+.ti-options .mat-legend { margin-bottom: 4px; }
+:is(.ti-options, .ti-extra) .mat-card__title { display: flex; align-items: center; gap: 10px; }
+
+.ti-opts { margin-top: 26px; }
+.ti-opts__row { --s: 46px; display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 4px 24px; margin-top: 6px; }
+.ti-opt { position: relative; display: flex; align-items: center; gap: 16px; min-height: 66px; padding: 8px 4px 8px 0; cursor: pointer; }
+.ti-opt .ti-tick { width: 22px; height: 22px; right: -8px; bottom: -8px; }
+.ti-opt .ti-tick .mat-icon { width: 13px; height: 13px; }
+.ti-opt strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.ti-opt small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--mat-text-muted); }
+.ti-none { margin: 40px 0; font-size: 16px; }
+.ti-extra { max-width: 40rem; margin-top: 34px; scroll-margin-top: 90px; }
+
+/* ---- The box -------------------------------------------------------------------------------------------------------- */
+.ti-panel { position: sticky; top: var(--ti-top); height: calc(100vh - var(--ti-top)); height: calc(100dvh - var(--ti-top)); display: flex; flex-direction: column; padding: 20px 26px 30px; background: linear-gradient(var(--ti-field), var(--ti-field-low)); color: var(--ti-on-field); overflow: hidden; }
+.ti-panel:focus { outline: none; }
+.ti-panel:focus-visible { outline: 3px solid var(--ti-on-field); outline-offset: -7px; border-radius: 0; }
+.ti-start--in .ti-panel { padding-inline: 22px; }
+.ti-start--in .ti-crate__open { padding-inline: 20px; }
+.ti-start--in .ti-go { font-size: 15.5px; }
+.ti-shut, .ti-scrim, .ti-bar { display: none; }
+.ti-room { position: relative; flex: 1 1 0; min-height: 0; }
+.ti-flap { position: absolute; left: 0; bottom: 0; width: 100%; height: 96px; overflow: visible; fill: var(--ti-inside); stroke: url(#ti-rim); stroke-width: 5; stroke-linejoin: round; transform-origin: 50% 100%; transition: transform .3s ease-in; }
+/* the edge fades into the box: the names of the lowest row stand there; scrolled, they pass the upper edge too */
+.ti-flap stop { stop-color: var(--ti-rim); }
+.ti-flap stop + stop { stop-color: var(--ti-inside); }
+.ti-room:has(.is-small) .ti-flap { height: 86px; }
+.ti-room:has(.is-up) .ti-flap stop { stop-color: var(--ti-inside); }
+.ti-seats { position: absolute; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; gap: 14px; transition: opacity .25s; }
+.ti-seats i { width: 60px; height: 60px; border: 2px dashed color-mix(in srgb, var(--ti-on-field) 34%, transparent); border-radius: 24%; }
+.ti-panel:not([data-state="empty"]) .ti-seats { opacity: 0; }
+/* the newest lies on top; more than fits scrolls, from the bottom up */
+.ti-heap { position: absolute; inset: 0 -14px; display: flex; flex-direction: column-reverse; overflow: hidden auto; padding: 14px 14px 4px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ti-on-field) 45%, transparent) transparent; }
+.ti-heap.is-long { mask-image: linear-gradient(transparent, black 26px); }
+.ti-heap.is-long.is-up { mask-image: linear-gradient(transparent, black 26px, black calc(100% - 40px), transparent); }
+.ti-pile { --g: 10px; display: flex; flex-wrap: wrap-reverse; align-items: flex-end; align-content: flex-start; gap: 4px var(--g); flex: none; width: calc(var(--c, 4) * var(--w, 70px) + (var(--c, 4) - 1) * var(--g)); margin: 0 auto; padding: 0; list-style: none; }
+.ti-pile li { width: var(--w, 70px); }
+.ti-pile button { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 4px 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ti-pile .ti-stage { rotate: var(--r, 0deg); box-shadow: var(--ti-pile-shadow); transition: translate .18s var(--mat-ease), rotate .18s; }
+.ti-pile__name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; max-width: calc(100% + var(--g) - 2px); margin: 7px calc(var(--g) / -2 + 1px) 0; font-size: 12px; line-height: 15px; text-align: center; }
+/* a large package: smaller */
+.ti-pile.is-small button { padding: 3px 0; }
+.ti-pile.is-small .ti-pile__name { margin-top: 5px; line-height: 14px; }
+.ti-pile__out { position: absolute; z-index: 3; right: -7px; top: -7px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ti-inside); color: var(--ti-on-field); box-shadow: 0 0 0 2px var(--ti-field); rotate: calc(var(--r, 0deg) * -1); transition: background-color .15s, scale .15s; }
+.ti-pile__out .mat-icon { width: 12px; height: 12px; stroke-width: 3.4; }
+@media (hover: hover) {
+  .ti-pile button:hover .ti-stage { translate: 0 -4px; rotate: 0deg; }
+  .ti-pile button:hover .ti-pile__out { background: var(--mat-danger); color: var(--mat-on-danger); scale: 1.12; }
+}
+.ti-pile button:focus-visible { outline-color: var(--ti-on-field); outline-offset: 0; }
+
+.ti-crate { position: relative; z-index: 2; flex: none; border-radius: 8px 8px 28px 28px; background: var(--ti-card); color: var(--mat-text); box-shadow: var(--ti-box-shadow); }
+.ti-crate.is-bumped { animation: ti-bump .26s ease-out; }
+@keyframes ti-bump { 40% { transform: translateY(4px); } }
+.ti-crate__open { padding: 18px 24px 24px; }
+.ti-slot { width: 74px; height: 13px; margin: 0 auto; border-radius: 7px; background: color-mix(in oklab, var(--mat-app-accent) 17%, var(--ti-card)); box-shadow: inset 0 2px 3px rgba(2, 39, 33, .16); }
+.ti-crate h2 { margin: 14px 0 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
+.ti-line { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 6px; font-size: 15px; color: var(--mat-text-muted); }
+.ti-go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; padding: 0 10px; border: 0; border-radius: 15px; white-space: nowrap; background: var(--ti-go); color: var(--ti-on-go); font: inherit; font-size: 16.5px; font-weight: 650; text-decoration: none; cursor: pointer; transition: background-color .15s, transform .1s; }
+.ti-go:hover { background: var(--ti-go-hover); color: var(--ti-on-go); text-decoration: none; }
+.ti-go:active { transform: scale(.985); }
+.ti-go .mat-icon { width: 22px; height: 22px; stroke-width: 2.4; }
+.ti-go[aria-disabled="true"] { background: var(--ti-card-2); color: var(--mat-text-muted); cursor: default; transform: none; }
+.ti-go[aria-busy="true"] { cursor: progress; }
+.ti-wrong { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: var(--mat-danger-bg); color: var(--mat-danger-text); font-size: 14px; line-height: 1.4; }
+.ti-wrong a { color: inherit; font-weight: 650; }
+.ti-crate__more { justify-content: center; width: 100%; margin: 6px 0 -14px; }
+
+/* closed: the lid, the tape, what comes next */
+.ti-crate__done { display: none; padding: 0 24px 12px; }
+.ti-panel[data-state="ready"] { justify-content: center; }
+.ti-panel[data-state="ready"] :is(.ti-crate__open, .ti-heap, .ti-seats) { display: none; }
+.ti-panel[data-state="ready"] .ti-crate__done { display: block; }
+.ti-panel[data-state="ready"] .ti-flap { transform: scaleY(0); }
+.ti-panel[data-state="ready"] .ti-room { flex: 0 0 0; }
+.ti-lid { position: relative; height: 50px; border-radius: 8px 8px 0 0; background: var(--ti-card-2); box-shadow: inset 0 -1px 0 var(--mat-border); }
+.ti-crate .ti-lid { margin: 0 -24px; }
+.ti-lid i { position: absolute; left: 50%; top: 0; width: 60px; height: 72px; margin-left: -30px; background: var(--ti-tape); clip-path: polygon(0 0, 100% 0, 100% 96%, 90% 100%, 80% 96%, 70% 100%, 60% 96%, 50% 100%, 40% 96%, 30% 100%, 20% 96%, 10% 100%, 0 96%); }
+.ti-crate__done h2 { margin-top: 40px; }
+.ti-crate__done h2:focus { outline: none; box-shadow: none; }
+.ti-crate__sub { margin: 4px 0 0; font-size: 15px; color: var(--mat-text-muted); }
+.ti-chips { display: grid; gap: 8px; margin-top: 14px; }
+.ti-chips .ti-go { height: 48px; font-size: 16px; }
+.ti-crate__done .ti-wrong { margin: 14px 0 0; }
+.ti-inside { --s: 29px; display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+.ti-inside .ti-stage { box-shadow: 0 0 0 1px var(--mat-border); }
+.ti-inside__more { display: grid; place-items: center; min-width: var(--s); height: var(--s); padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--mat-text-muted); }
+.ti-steps { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: step; border-top: 1px solid var(--mat-border); }
+.ti-steps li { counter-increment: step; display: flex; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--mat-border); font-size: 15px; line-height: 1.4; }
+.ti-steps li::before { content: counter(step); flex: none; width: 10px; font-weight: 700; color: var(--mat-accent-text); }
+.ti-share { margin-top: 8px; }
+.ti-share > div { display: flex; align-items: center; justify-content: space-between; }
+.ti-share label { font-size: 15px; font-weight: 600; }
+.ti-share input { width: 100%; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--ti-card-2); color: var(--mat-text); font: inherit; font-size: 14px; text-overflow: ellipsis; }
+.ti-after { display: flex; justify-content: space-between; margin-top: 6px; }
+@media (max-height: 760px) {
+  .ti-panel { padding-block: 12px 20px; }
+  .ti-crate__open { padding: 14px 22px 18px; } .ti-crate h2 { margin-top: 10px; font-size: 22px; } .ti-line { min-height: 40px; margin-bottom: 4px; }
+  .ti-lid { height: 34px; } .ti-lid i { height: 50px; width: 52px; margin-left: -26px; } .ti-crate__done h2 { margin-top: 28px; }
+  .ti-steps { margin-top: 14px; } .ti-steps li { padding: 8px 0; } .ti-inside { --s: 28px; margin-top: 12px; }
+}
+
+/* an icon on its way into the box */
+.ti-fly { position: fixed; left: 0; top: 0; z-index: calc(var(--mat-z-dialog) - 1); pointer-events: none; will-change: transform; }
+.ti-fly .ti-stage { box-shadow: var(--ti-pile-shadow); }
+
+/* ---- The page of a package: the packed box --------------------------------------------------------------------------- */
+.ti-counter { flex: 1; display: grid; place-items: center; min-height: calc(100vh - 76px); padding: 40px 24px 56px; background: linear-gradient(var(--ti-field), var(--ti-field-low)); }
+.mat-page .ti-counter { min-height: 0; }
+.ti-parcel { width: 100%; max-width: 940px; border-radius: 10px 10px 32px 32px; background: var(--ti-card); box-shadow: var(--ti-box-shadow); }
+.ti-parcel .ti-lid { height: 58px; }
+.ti-parcel .ti-lid i { width: 72px; height: 84px; margin-left: -36px; }
+.ti-parcel__in { display: grid; grid-template-columns: minmax(0, 1fr) 328px; gap: 48px; padding: 46px 40px 28px; }
+.ti-parcel h1 { margin: 0; font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.ti-goods { --s: 44px; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 14px 20px; margin: 26px 0 0; padding: 0; list-style: none; }
+.ti-goods li { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 15px; line-height: 1.3; }
+.ti-goods .ti-stage { box-shadow: 0 0 0 1px var(--mat-border), 0 2px 5px -2px rgba(10, 40, 35, .2); }
+.ti-goods__name { min-width: 0; overflow-wrap: anywhere; }
+.ti-goods small { display: block; margin-top: 2px; font-size: 13px; color: var(--mat-text-muted); }
+.ti-parcel__agent { display: flex; gap: 10px; margin: 26px 0 0; font-size: 14px; line-height: 1.45; color: var(--mat-text-muted); }
+.ti-parcel__agent .mat-icon { flex: none; width: 20px; height: 20px; }
+.ti-parcel__ask { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+.ti-parcel__do .ti-go + .ti-go { margin-top: 10px; }
+.ti-after:has(> :only-child) { justify-content: flex-start; }
+@media (max-width: 899px) {
+  .ti-counter { place-items: start center; padding: 24px 16px 40px; }
+  .ti-parcel__in { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 42px 22px 18px; }
+  .ti-parcel h1 { font-size: 27px; }
+}
+@media (max-width: 519px) { .ti-goods { --s: 40px; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; } }
+
+@media (prefers-reduced-motion: reduce) { :is(.ti-start, .ti-counter), :is(.ti-start, .ti-counter) * { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) { .ti-tick, .ti-go, .ti-set__front, .ti-crate { border: 1px solid; } input:checked + .ti-stage { outline: 3px solid Highlight; } }

@@ -146,7 +146,7 @@ public partial class CatalogPage : UserControl, ISearchablePage
 
         var list = SortChoice.SelectedIndex switch
         {
-            2 => items.OrderBy(tile => tile.Subtitle, StringComparer.CurrentCultureIgnoreCase).ThenBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
+            2 => items.OrderByDescending(tile => tile.HasPublisher).ThenBy(tile => tile.Publisher, StringComparer.CurrentCultureIgnoreCase).ThenBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
             1 => items.OrderBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
             _ => items.OrderBy(tile => tile.Category, StringComparer.CurrentCultureIgnoreCase)
                 .ThenByDescending(tile => tile.Package.IsFeatured).ThenBy(tile => tile.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
@@ -184,16 +184,20 @@ public partial class CatalogPage : UserControl, ISearchablePage
 
     private List<AppTileViewModel> Selected() => _tiles.Values.Where(tile => tile.IsSelected).ToList();
 
-    /// <summary>The buttons name how many apps they act on; a button without one is hidden.</summary>
+    /// <summary>With more than one app chosen every button names how many it acts on: together they are the ticks on the page.</summary>
     private void UpdateActions()
     {
         var selected = Selected();
         var toInstall = selected.Count(tile => !tile.IsInstalled && !tile.IsBusy);
         var toUpdate = selected.Count(tile => tile.IsUpdateAvailable && !tile.IsBusy);
         var toRemove = selected.Count(tile => tile.IsInstalled && !tile.IsBusy);
-        InstallLabel.Text = toInstall > 1 ? F("{0} Apps installieren", "Install {0} apps", toInstall) : T("Installieren", "Install");
-        UpdateLabel.Text = toUpdate > 1 ? F("{0} Apps aktualisieren", "Update {0} apps", toUpdate) : T("Aktualisieren", "Update");
-        UninstallLabel.Text = toRemove > 1 ? F("{0} Apps deinstallieren", "Uninstall {0} apps", toRemove) : T("Deinstallieren", "Uninstall");
+        var withCount = selected.Count > 1;
+        InstallLabel.Text = !withCount || toInstall == 0 ? T("Installieren", "Install")
+            : toInstall == 1 ? T("1 App installieren", "Install 1 app") : F("{0} Apps installieren", "Install {0} apps", toInstall);
+        UpdateLabel.Text = !withCount ? T("Aktualisieren", "Update")
+            : toUpdate == 1 ? T("1 App aktualisieren", "Update 1 app") : F("{0} Apps aktualisieren", "Update {0} apps", toUpdate);
+        UninstallLabel.Text = !withCount ? T("Deinstallieren", "Uninstall")
+            : toRemove == 1 ? T("1 App deinstallieren", "Uninstall 1 app") : F("{0} Apps deinstallieren", "Uninstall {0} apps", toRemove);
         InstallButton.IsEnabled = toInstall > 0;
         UpdateButton.IsVisible = toUpdate > 0;
         UninstallButton.IsVisible = toRemove > 0;

@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Controls.Primitives;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -33,6 +36,7 @@ public static class UiTestApp
 public sealed class UiTests
 {
     private static readonly string? ShotFolder = Environment.GetEnvironmentVariable("THIXINSTALL_SCREENSHOTS");
+    private static readonly string? IconFolder = Environment.GetEnvironmentVariable("THIXINSTALL_ICONS");
 
     [AvaloniaFact]
     public void Choosing_tiles_offers_the_right_actions_and_queues_jobs()
@@ -61,6 +65,7 @@ public sealed class UiTests
         Settle(window);
         Assert.True(uninstall.IsVisible, "an installed app can be removed");
         Assert.True(catalog.FindControl<Button>("UpdateButton")!.IsVisible);
+        Assert.Equal(("1 App installieren", "1 App aktualisieren"), (catalog.InstallLabel.Text, catalog.UpdateLabel.Text));
 
         // The header's search filters the catalog in memory.
         window.SearchBox.Text = "visual";
@@ -149,22 +154,121 @@ public sealed class UiTests
         window.KeyPressQwerty(PhysicalKey.Comma, CommandModifier);
         Settle(window);
         Assert.IsType<SettingsPage>(window.PageHost.Content);
+        Assert.False(window.SearchField.IsVisible, "nothing to search in the settings");
         window.KeyPressQwerty(PhysicalKey.Digit1, CommandModifier);
         Settle(window);
         Assert.IsType<CatalogPage>(window.PageHost.Content);
+        Assert.True(window.SearchField.IsVisible);
         window.IsExiting = true;
         window.Close();
     }
 
-    [AvaloniaFact]
-    public void The_bundle_window_shows_its_steps()
+    [AvaloniaTheory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void The_wall_of_apps_works_with_mouse_and_keyboard(string theme)
     {
-        using var data = Sample();
-        var window = new Bundle.BundleWindow { Width = 600, Height = 640 };
-        window.Show();
+        using var data = new TestData();
+        Application.Current!.RequestedThemeVariant = theme == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+        string[] categories = ["Browser", "Browser", "Browser", "Browser", "Kommunikation", "Kommunikation", "Kommunikation", "Kommunikation", "Kommunikation", "Kommunikation",
+            "Medien", "Medien", "Medien", "Medien", "Medien", "Bilder", "Bilder", "Bilder", "Office", "Office", "Office", "Office", "Werkzeuge", "Werkzeuge", "Werkzeuge", "Werkzeuge",
+            "Sicherheit", "Sicherheit", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Entwicklung", "Eigene Apps", "Eigene Apps"];
+        CatalogService.Store(SampleCatalog.Create() with
+        {
+            Packages = BundleTests.AppNames.Zip(categories).Select((app, index) => SampleCatalog.Package(index + 1, app.First.Key, app.First.Value, app.Second, "2.0")).ToList(),
+        });
+        foreach (var (name, version) in new[] { ("Firefox", "1.0"), ("Zoom", "2.0"), ("7-Zip", "2.0"), ("Git", "1.4") })
+        {
+            data.Install(name, version, OperatingSystem.IsMacOS() ? $"/Applications/{name}.app" : "", OperatingSystem.IsMacOS() ? "app" : "registry");
+        }
+
+        var window = Open();
+        var catalog = (CatalogPage)window.PageHost.Content!;
+        WaitUntil(window, () => catalog.Groups.ItemsSource is IEnumerable<CatalogGroup> groups && groups.Any());
+        var tiles = ((IEnumerable<CatalogGroup>)catalog.Groups.ItemsSource!).SelectMany(group => group.Items).ToList();
+        foreach (var tile in tiles)
+        {
+            tile.Icon = SampleIcon(tile.Key);
+        }
+
         Settle(window);
-        Save(window, "desktop-bundle-empty");
+        var buttons = catalog.Groups.GetVisualDescendants().OfType<ToggleButton>().ToList();
+        Assert.Equal(tiles.Count, buttons.Count);
+        ToggleButton Button(string key) => buttons.Single(button => ((AppTileViewModel)button.DataContext!).Key == key);
+
+        // the columns run through all categories
+        Assert.All(buttons, button => Assert.Equal(0, button.TranslatePoint(default, catalog.Groups)!.Value.X % 124, 3));
+        // the headings and the icons below them start at the edge of the page, like the choice fields, which are as high as the button beside them
+        var edge = catalog.CategoryChoice.TranslatePoint(default, window)!.Value.X;
+        var heading = catalog.Groups.GetVisualDescendants().OfType<TextBlock>().First(block => block.Text == "Bilder");
+        var icon = catalog.Groups.GetVisualDescendants().OfType<Controls.AppIcon>().First();
+        Assert.Equal((edge, edge), (heading.TranslatePoint(default, window)!.Value.X, icon.TranslatePoint(default, window)!.Value.X));
+        Assert.Equal(catalog.CategoryChoice.Bounds.Height, catalog.ViewToggle.Bounds.Height);
+        Assert.Equal("Update", tiles.Single(tile => tile.Key == "firefox").ShortState);
+        Assert.Equal("Installiert", tiles.Single(tile => tile.Key == "zoom").ShortState);
+        Assert.Equal("", tiles.Single(tile => tile.Key == "brave").ShortState);
+
+        var chrome = Button("chrome");
+        var point = chrome.TranslatePoint(new Point(chrome.Bounds.Width / 2, 40), window)!.Value;
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Settle(window);
+        Assert.True(tiles.Single(tile => tile.Key == "chrome").IsSelected);
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        Settle(window);
+        var focused = Assert.IsType<ToggleButton>(window.FocusManager!.GetFocusedElement());
+        Assert.NotSame(chrome, focused);
+        window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
+        Settle(window);
+        Assert.True(((AppTileViewModel)focused.DataContext!).IsSelected);
+        Assert.Equal("2 Apps installieren", catalog.InstallLabel.Text);
+
+        tiles.Single(tile => tile.Key == "firefox").IsSelected = true;
+        tiles.Single(tile => tile.Key == "thunderbird").IsSelected = true;
+        window.MouseMove(new Point(5, 5));
+        Settle(window);
+        Save(window, $"desktop-wall-{theme}");
+        catalog.SortChoice.SelectedIndex = 1;
+        Settle(window);
+        Save(window, $"desktop-wall-by-name-{theme}");
+        Assert.Equal(("3 Apps installieren", "1 App aktualisieren"), (catalog.InstallLabel.Text, catalog.UpdateLabel.Text));
+        catalog.ViewToggle.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+        Settle(window);
+        Save(window, $"desktop-list-{theme}");
+        window.IsExiting = true;
         window.Close();
+        Application.Current!.RequestedThemeVariant = ThemeVariant.Default;
+    }
+
+    [AvaloniaFact]
+    public void A_picture_that_is_a_tile_fills_the_stage()
+    {
+        var tile = PackageIcons.TileOf(Draw(context => context.DrawRectangle(Brushes.Red, null, new Rect(12, 12, 168, 168), 38, 38)));
+        Assert.Equal(new IconTile(Colors.Red, new PixelRect(12, 12, 168, 168)), tile);
+        // only the apps whose icon is one, as on the start page: a red square with a line around it (Acrobat) stands on white
+        var picture = Draw(context => context.DrawRectangle(Brushes.Red, null, new Rect(12, 12, 168, 168), 38, 38));
+        Assert.Equal(tile, PackageIcons.TileOf("vivaldi", picture));
+        Assert.Null(PackageIcons.TileOf("acrobat-reader", picture));
+        Assert.Null(PackageIcons.TileOf(Draw(_ => { })));
+        Assert.Null(PackageIcons.TileOf(Draw(context => context.DrawEllipse(Brushes.Red, null, new Rect(0, 0, 192, 192)))));
+        Assert.Null(PackageIcons.TileOf(Draw(context => context.DrawRectangle(Brushes.Red, null, new Rect(0, 50, 192, 92)))));
+        Assert.Null(PackageIcons.TileOf(Draw(context => context.DrawRectangle(null, new Pen(Brushes.Red, 12), new Rect(16, 6, 160, 180)))));
+
+        static Bitmap Draw(Action<DrawingContext> draw)
+        {
+            var picture = new RenderTargetBitmap(new PixelSize(192, 192));
+            using (var context = picture.CreateDrawingContext())
+            {
+                draw(context);
+            }
+
+            // as an app gets it: decoded from a PNG
+            using var stream = new MemoryStream();
+            picture.Save(stream);
+            stream.Position = 0;
+            return Bitmap.DecodeToWidth(stream, 192);
+        }
     }
 
     private static RawInputModifiers CommandModifier => OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
@@ -202,7 +306,7 @@ public sealed class UiTests
     }
 
     /// <summary>Runs the dispatcher until the condition holds (the agent answers on the thread pool), at most five seconds.</summary>
-    private static void WaitUntil(Window window, Func<bool> condition)
+    internal static void WaitUntil(Window window, Func<bool> condition)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         while (!condition() && watch.Elapsed < TimeSpan.FromSeconds(5))
@@ -211,9 +315,9 @@ public sealed class UiTests
         }
     }
 
-    private static void Settle(Window window)
+    internal static void Settle(Window window, int rounds = 10)
     {
-        for (var round = 0; round < 10; round++)
+        for (var round = 0; round < rounds; round++)
         {
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -224,7 +328,20 @@ public sealed class UiTests
         window.UpdateLayout();
     }
 
-    private static void Save(Window window, string name)
+    /// <summary>The picture of an app for the screenshots (THIXINSTALL_ICONS = a folder with &lt;key&gt;.png); null = its letter.</summary>
+    internal static Bitmap? SampleIcon(string key)
+    {
+        var file = IconFolder is null ? null : Path.Combine(IconFolder, key + ".png");
+        if (!File.Exists(file))
+        {
+            return null;
+        }
+
+        using var stream = File.OpenRead(file);
+        return Bitmap.DecodeToWidth(stream, 192, BitmapInterpolationMode.HighQuality);
+    }
+
+    internal static void Save(Window window, string name)
     {
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         var frame = window.CaptureRenderedFrame();

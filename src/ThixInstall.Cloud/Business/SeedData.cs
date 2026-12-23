@@ -79,15 +79,15 @@ public static class SeedData
             "# Dateiendungen im Explorer anzeigen\nSet-ItemProperty -Path 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name HideFileExt -Value 0\nWrite-Output 'Dateiendungen werden angezeigt (nach dem nächsten Öffnen des Explorers).'\n"),
         new("win-dark-mode", "Dunkles Design", "Schaltet Windows und die Apps auf das dunkle Design.", "Darstellung", TargetOs.Windows, ScriptShell.PowerShell, ScriptContext.User,
             "$key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'\nSet-ItemProperty -Path $key -Name AppsUseLightTheme -Value 0\nSet-ItemProperty -Path $key -Name SystemUsesLightTheme -Value 0\nWrite-Output 'Dunkles Design eingeschaltet.'\n"),
-        new("win-high-performance", "Energiesparplan „Höchstleistung“", "Aktiviert den Energiesparplan Höchstleistung.", "System", TargetOs.Windows, ScriptShell.Cmd, ScriptContext.System,
+        new("win-high-performance", "Höchstleistung", "Energiesparplan für volle Leistung. Braucht mehr Strom.", "System", TargetOs.Windows, ScriptShell.Cmd, ScriptContext.System,
             "@echo off\npowercfg -duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c >nul 2>&1\npowercfg -setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c\npowercfg -getactivescheme\n"),
         new("win-clean-temp", "Temporäre Dateien aufräumen", "Löscht Dateien in C:\\Windows\\Temp, die älter als sieben Tage sind.", "System", TargetOs.Windows, ScriptShell.PowerShell, ScriptContext.System,
             "$limit = (Get-Date).AddDays(-7)\n$files = Get-ChildItem -Path \"$env:windir\\Temp\" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt $limit }\n$count = 0\nforeach ($file in $files) { try { Remove-Item $file.FullName -Force -ErrorAction Stop; $count++ } catch { } }\nWrite-Output \"$count Dateien gelöscht.\"\n"),
-        new("win-update-scan", "Nach Windows-Updates suchen", "Stößt die Suche nach Windows-Updates an.", "System", TargetOs.Windows, ScriptShell.PowerShell, ScriptContext.System,
+        new("win-update-scan", "Nach Windows-Updates suchen", "Windows sucht sofort statt erst später.", "System", TargetOs.Windows, ScriptShell.PowerShell, ScriptContext.System,
             "Start-Process -FilePath \"$env:windir\\System32\\UsoClient.exe\" -ArgumentList 'StartScan' -Wait\nWrite-Output 'Die Suche nach Updates wurde gestartet.'\n"),
         new("mac-dock-autohide", "Dock automatisch ausblenden", "Blendet das Dock aus, bis die Maus an den Rand kommt.", "Darstellung", TargetOs.MacOS, ScriptShell.Zsh, ScriptContext.User,
             "#!/bin/zsh\ndefaults write com.apple.dock autohide -bool true\nkillall Dock\necho 'Das Dock wird automatisch ausgeblendet.'\n"),
-        new("mac-show-extensions", "Dateiendungen im Finder anzeigen", "Zeigt im Finder die Endungen aller Dateien.", "Finder", TargetOs.MacOS, ScriptShell.Zsh, ScriptContext.User,
+        new("mac-show-extensions", "Dateiendungen anzeigen", "Im Finder steht dann .pdf oder .jpg hinter dem Namen.", "Finder", TargetOs.MacOS, ScriptShell.Zsh, ScriptContext.User,
             "#!/bin/zsh\ndefaults write NSGlobalDomain AppleShowAllExtensions -bool true\nkillall Finder\necho 'Dateiendungen werden angezeigt.'\n"),
         new("mac-screenshots-downloads", "Bildschirmfotos in „Downloads“", "Legt neue Bildschirmfotos im Ordner Downloads ab.", "Finder", TargetOs.MacOS, ScriptShell.Zsh, ScriptContext.User,
             "#!/bin/zsh\ndefaults write com.apple.screencapture location \"$HOME/Downloads\"\nkillall SystemUIServer\necho \"Bildschirmfotos landen in $HOME/Downloads.\"\n"),
@@ -95,11 +95,30 @@ public static class SeedData
             "#!/bin/zsh\nexport PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\"\nbrew update && brew upgrade\n"),
     ];
 
+    /// <summary>
+    /// Texts of an older catalog that change in every cloud: descriptions that only repeated the name of their script, a name too long for its tile. What
+    /// somebody wrote stays.
+    /// </summary>
+    private static readonly (string Key, string Old)[] OldTexts =
+    [
+        ("win-high-performance", "Energiesparplan „Höchstleistung“"),
+        ("win-high-performance", "Aktiviert den Energiesparplan Höchstleistung."),
+        ("win-update-scan", "Stößt die Suche nach Windows-Updates an."),
+        ("mac-show-extensions", "Dateiendungen im Finder anzeigen"),
+        ("mac-show-extensions", "Zeigt im Finder die Endungen aller Dateien."),
+    ];
+
     /// <summary>Writes the catalog once (when the setting "Seeded" is not there yet), and the Thix apps once.</summary>
     public static async Task EnsureAsync(AppDbContext db, CancellationToken ct = default)
     {
         await EnsureCatalogAsync(db, ct);
         await EnsureThixAppsAsync(db, ct);
+        foreach (var (key, old) in OldTexts)
+        {
+            var script = Scripts.Single(s => s.Key == key);
+            await db.Scripts.Where(s => s.Key == key && s.Name == old).ExecuteUpdateAsync(s => s.SetProperty(x => x.Name, script.Name), ct);
+            await db.Scripts.Where(s => s.Key == key && s.Description == old).ExecuteUpdateAsync(s => s.SetProperty(x => x.Description, script.Description), ct);
+        }
     }
 
     /// <summary>The Thix apps (a source for Windows and macOS: the update manifest of the app's release channel). An app of that key stays as it is.</summary>

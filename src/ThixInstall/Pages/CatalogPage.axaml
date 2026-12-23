@@ -4,24 +4,24 @@
              xmlns:mat="using:MatDesktop"
              x:Class="ThixInstall.Pages.CatalogPage">
   <!--
-    The catalog of the cloud: apps as tiles (grouped by category) or as a list. Toolbar above (category, filter, sort,
-    view), the actions for the chosen apps below and left (positive to negative, "Deinstallieren" with a gap).
-    A click on a tile chooses it; the search is the field in the header.
+    The catalog of the cloud: a wall of apps (icon, name, state; the categories side by side while there is room) or a list.
+    Toolbar above (category, filter, sort, view), the actions for the chosen apps below and left (positive to negative,
+    "Deinstallieren" with a gap). A click on a tile chooses it, with the keyboard Tab or the arrows and the space bar; the
+    search is the field in the header.
   -->
   <UserControl.Styles>
-    <Style Selector="Border.tile">
-      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Cursor" Value="Hand" />
+    <Style Selector="TextBlock.state">
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Border.tile:pointerover">
-      <Setter Property="BorderBrush" Value="{DynamicResource StrongBorderBrush}" />
+    <Style Selector="TextBlock.state.update">
+      <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="Border.tile.selected">
-      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Style Selector="TextBlock.state.busy">
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
     </Style>
     <Style Selector="Border.row">
       <Setter Property="Background" Value="Transparent" />
@@ -79,38 +79,41 @@
       </controls:ActionBar>
 
       <Panel>
-        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <!-- the icons and the headings start at the edge of the page; the frame of a tile goes 24 px beyond it -->
+        <ScrollViewer x:Name="Scroller" Margin="-24,0,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <Panel>
-            <!-- Tiles, grouped -->
-            <ItemsControl x:Name="Groups">
+            <!-- The wall: every tile has the same width, so the columns run through all categories -->
+            <ItemsControl x:Name="Groups" Margin="0,8,0,0" XYFocus.NavigationModes="Keyboard">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel ItemSpacing="4" LineSpacing="16" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Margin="0,0,0,10">
-                    <TextBlock Text="{Binding Name}" Theme="{StaticResource SectionTitle}" FontSize="15" Margin="2,0,0,10"
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" Theme="{StaticResource MutedText}" FontWeight="SemiBold" Margin="24,0,0,8" TextWrapping="NoWrap"
                                IsVisible="{Binding HasName}" />
                     <ItemsControl ItemsSource="{Binding Items}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                          <WrapPanel ItemSpacing="12" LineSpacing="12" />
+                          <WrapPanel ItemSpacing="4" LineSpacing="4" />
                         </ItemsPanelTemplate>
                       </ItemsControl.ItemsPanel>
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <Border Classes="tile" Classes.selected="{Binding IsSelected}" Width="244" Padding="14,13"
-                                  PointerPressed="OnItemPressed" ToolTip.Tip="{Binding Description}">
-                            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-                              <controls:AppIcon Grid.RowSpan="2" Size="46" NameText="{Binding Name}" Key="{Binding Key}" Image="{Binding Icon}"
-                                                VerticalAlignment="Top" />
-                              <StackPanel Grid.Column="1" Margin="12,1,6,0" Spacing="1">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14.5" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding Subtitle}" Theme="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" />
-                              </StackPanel>
-                              <CheckBox Grid.Column="2" IsChecked="{Binding IsSelected}" VerticalAlignment="Top" Margin="0,-4,-6,0" MinWidth="0"
-                                        AutomationProperties.Name="{Binding Name}" />
-                              <controls:StatusChip Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="12,8,0,0"
-                                                   Text="{Binding StateText}" Tone="{Binding StateTone}" />
-                            </Grid>
-                          </Border>
+                          <ToggleButton Theme="{StaticResource WallTile}" IsChecked="{Binding IsSelected, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}"
+                                        AutomationProperties.Name="{Binding SpokenName}">
+                            <StackPanel>
+                              <Border CornerRadius="17" BoxShadow="{DynamicResource StageShadow}" HorizontalAlignment="Center">
+                                <controls:AppIcon Size="72" NameText="{Binding Name}" Key="{Binding Key}" Image="{Binding Icon}" />
+                              </Border>
+                              <TextBlock Text="{Binding Name}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
+                                         TextTrimming="CharacterEllipsis" Margin="0,10,0,0" />
+                              <TextBlock Classes="state" Classes.update="{Binding IsUpdateAvailable}" Classes.busy="{Binding IsBusy}" Text="{Binding ShortState}"
+                                         IsVisible="{Binding HasShortState}" Margin="0,2,0,0" />
+                            </StackPanel>
+                          </ToggleButton>
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -120,17 +123,17 @@
             </ItemsControl>
 
             <!-- List -->
-            <ItemsControl x:Name="Rows" IsVisible="False">
+            <ItemsControl x:Name="Rows" Margin="24,0,0,0" IsVisible="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Classes="row" Classes.selected="{Binding IsSelected}" Padding="10,9" PointerPressed="OnItemPressed" ToolTip.Tip="{Binding Description}">
-                    <Grid ColumnDefinitions="Auto,Auto,*,160,Auto">
+                    <Grid ColumnDefinitions="Auto,Auto,*,120,150">
                       <CheckBox IsChecked="{Binding IsSelected}" VerticalAlignment="Center" MinWidth="0" Margin="0,0,6,0"
                                 AutomationProperties.Name="{Binding Name}" />
                       <controls:AppIcon Grid.Column="1" Size="32" NameText="{Binding Name}" Key="{Binding Key}" Image="{Binding Icon}" />
                       <StackPanel Grid.Column="2" Margin="12,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Subtitle}" Theme="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Publisher}" IsVisible="{Binding HasPublisher}" Theme="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" />
                       </StackPanel>
                       <TextBlock Grid.Column="3" Text="{Binding Category}" Theme="{StaticResource MutedText}" VerticalAlignment="Center"
                                  TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />

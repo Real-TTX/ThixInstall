@@ -7,9 +7,10 @@ using Avalonia.Media.Imaging;
 namespace ThixInstall.Controls;
 
 /// <summary>
-/// The icon of an app in the catalog: its picture on a white rounded tile, or - without one - its first letter on a
-/// coloured tile (the colour follows the app's key, so it stays the same everywhere). One code base for tiles, rows and
-/// the bundle window.
+/// The icon of an app: its picture on a stage with round corners (white in both themes), filling it when the app's icon is a
+/// tile of its own, or - without a picture - its first letter on a coloured tile (the colour follows the app's key, so it
+/// stays the same everywhere). With a <see cref="Glyph"/> it is the slip of a script. One code base for tiles, rows and the
+/// bundle window.
 /// </summary>
 public sealed class AppIcon : Border
 {
@@ -19,9 +20,13 @@ public sealed class AppIcon : Border
 
     public static readonly StyledProperty<Bitmap?> ImageProperty = AvaloniaProperty.Register<AppIcon, Bitmap?>(nameof(Image));
 
+    /// <summary>A line icon instead of a picture: a script.</summary>
+    public static readonly StyledProperty<Geometry?> GlyphProperty = AvaloniaProperty.Register<AppIcon, Geometry?>(nameof(Glyph));
+
     public static readonly StyledProperty<double> SizeProperty = AvaloniaProperty.Register<AppIcon, double>(nameof(Size), 44);
 
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
+    private readonly IconView _glyph = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _letter = new() { Foreground = Brushes.White, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
     static AppIcon()
@@ -29,12 +34,16 @@ public sealed class AppIcon : Border
         NameTextProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         KeyProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         ImageProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
+        GlyphProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         SizeProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
     }
 
     public AppIcon()
     {
-        Child = new Panel { Children = { _letter, _image } };
+        RenderOptions.SetBitmapInterpolationMode(_image, BitmapInterpolationMode.HighQuality);
+        ClipToBounds = true;
+        Child = new Panel { Children = { _letter, _image, _glyph } };
+        ActualThemeVariantChanged += (_, _) => Refresh();
         Refresh();
     }
 
@@ -56,6 +65,12 @@ public sealed class AppIcon : Border
         set => SetValue(ImageProperty, value);
     }
 
+    public Geometry? Glyph
+    {
+        get => GetValue(GlyphProperty);
+        set => SetValue(GlyphProperty, value);
+    }
+
     public double Size
     {
         get => GetValue(SizeProperty);
@@ -66,16 +81,29 @@ public sealed class AppIcon : Border
     {
         Width = Height = Size;
         CornerRadius = new CornerRadius(Size * 0.24);
-        ClipToBounds = true;
-        var hasImage = Image is not null;
-        _image.Source = Image;
+        if (Application.Current is null)
+        {
+            return;
+        }
+
+        var hasGlyph = Glyph is not null;
+        var hasImage = Image is not null && !hasGlyph;
+        var tile = hasImage ? PackageIcons.TileOf(Key, Image!) : null;
+        _glyph.IsVisible = hasGlyph;
+        _glyph.Data = Glyph;
+        _glyph.Width = _glyph.Height = Size * 0.5;
+        _glyph.Foreground = Ui.Brush("SlipInkBrush");
+        _image.Source = tile is null ? Image : new CroppedBitmap(Image!, tile.Box);
         _image.IsVisible = hasImage;
-        _image.Margin = new Thickness(Size * 0.12);
-        _letter.IsVisible = !hasImage;
+        _image.Margin = new Thickness(tile is null ? Size * PackageIcons.MarginOf(Key) : 0);
+        _letter.IsVisible = !hasImage && !hasGlyph;
         _letter.Text = PackageIcons.Letter(NameText);
         _letter.FontSize = Size * 0.46;
-        Background = hasImage ? Brushes.White : PackageIcons.LetterBrush(Key.Length > 0 ? Key : NameText);
-        BorderBrush = hasImage ? new SolidColorBrush(Color.FromArgb(28, 0, 0, 0)) : null;
-        BorderThickness = new Thickness(hasImage ? 1 : 0);
+        Background = hasGlyph ? Ui.Brush("SlipBrush")
+            : tile is not null ? new SolidColorBrush(tile.Color)
+            : hasImage ? Ui.Brush("StageBrush")
+            : PackageIcons.LetterBrush(Key.Length > 0 ? Key : NameText);
+        BorderBrush = hasImage && tile is null ? Ui.Brush("StageLineBrush") : null;
+        BorderThickness = new Thickness(BorderBrush is null ? 0 : 1);
     }
 }

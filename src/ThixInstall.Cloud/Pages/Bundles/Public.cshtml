@@ -1,121 +1,87 @@
 @page "/b/{token}"
 @model ThixInstall.Cloud.Pages.Bundles.PublicModel
 @{
+    // The packed box: what is in it on the left, what to do with it on the right (css/start.css, the same box as on the start page).
     var b = Model.Bundle;
+    var system = Ui.OsName(b.Os);
+    var contents = Ui.Contents(b.Packages.Count, b.Scripts.Count);
+    var title = Model.IsNamed ? b.Name : $"Paket für {system}";
     Layout = Model.SignedIn ? "_Layout" : "_LayoutPublic";
-    ViewData["Title"] = b.Name;
-    ViewData["PageSub"] = $"Paket für {Ui.OsName(b.Os)} · {Ui.Count(b.Packages.Count, "App", "Apps")} · {Ui.Count(b.Scripts.Count, "Skript", "Skripte")}";
-    ViewData["Crumbs"] = new List<(string, string?)> { ("Verwaltung", null), ("Pakete", "/Bundles"), (b.Name, null) };
-    ViewData["Width"] = "narrow";
+    ViewData["Title"] = title;
+    ViewData["Crumbs"] = new List<(string, string?)> { ("Verwaltung", null), ("Pakete", "/Bundles"), (title, null) };
+    ViewData["Width"] = "wide";
+    ViewData["OwnHead"] = Model.SignedIn;
+    ViewData["PageClass"] = "ti-bleed";
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/start.css" asp-append-version="true" />
 }
 
-@if (!Model.SignedIn)
-{
-    <div class="ti-public__head">
-        <h1>@b.Name</h1>
-        <p class="mat-muted">Paket für @Ui.OsName(b.Os) · @Ui.Count(b.Packages.Count, "App", "Apps") · @Ui.Count(b.Scripts.Count, "Skript", "Skripte")</p>
-    </div>
-}
-
-@if (Model.DownloadError is not null)
-{
-    <div class="mat-alert mat-alert--danger" role="alert">
-        @Ui.Icon("x-circle")
-        <div class="mat-alert__body">@Model.DownloadError</div>
-    </div>
-}
-
-<div class="mat-card ti-download">
-    <div class="mat-card__body">
-        @* No "download" attribute: the server sends the program as attachment anyway, and when it cannot (it redirects back here with
-           the error) the browser must show this page instead of saving it as an .htm file. *@
-        @if (Model.Available.Count == 0)
-        {
-            <div class="mat-alert mat-alert--warning" role="status">
-                @Ui.Icon("alert")
-                <div class="mat-alert__body">Das ThixInstall-Programm für @Ui.OsName(b.Os) ist in dieser Cloud noch nicht vorhanden – das Paket kann darum gerade nicht heruntergeladen werden.
-                    @(Model.SignedIn ? "Ein Administrator kann es unter Einstellungen › Desktop-App hochladen." : "Bitte später noch einmal versuchen.")</div>
-            </div>
-        }
-        else
-        {
-            <div class="ti-download__buttons">
-                @if (Model.Available.Contains("win-x64"))
+<div class="ti-counter">
+    <article class="ti-parcel" aria-labelledby="parcel-title">
+        <div class="ti-lid"><i></i></div>
+        <div class="ti-parcel__in">
+            <div class="ti-parcel__what">
+                <h1 id="parcel-title">@title</h1>
+                <p class="ti-crate__sub">@contents@(Model.IsNamed ? $" für {system}" : "")</p>
+                @if (b.Packages.Count + b.Scripts.Count > 0)
                 {
-                    <a class="mat-btn mat-btn--primary mat-btn--lg" href="@Model.DownloadUrl("win-x64")">@Ui.Icon("windows")<span>Für Windows herunterladen</span></a>
+                    <ul class="ti-goods">
+                        @foreach (var item in b.Packages.Concat(b.Scripts))
+                        {
+                            <li>@Ui.Stage(item)<span class="ti-goods__name">@item.Name@if (!item.IsScript && item.Note is not null) {<small>@item.Note</small>}</span></li>
+                        }
+                    </ul>
                 }
-                @if (Model.Available.Contains("osx-arm64"))
+                @if (b.IncludesAgent)
                 {
-                    <a class="mat-btn mat-btn--primary mat-btn--lg" href="@Model.DownloadUrl("osx-arm64")">@Ui.Icon("apple")<span>Für Mac mit Apple-Chip</span></a>
-                }
-                @if (Model.Available.Contains("osx-x64"))
-                {
-                    <a class="mat-btn mat-btn--secondary mat-btn--lg" href="@Model.DownloadUrl("osx-x64")">@Ui.Icon("apple")<span>Für Mac mit Intel-Chip</span></a>
+                    <p class="ti-parcel__agent">@Ui.Icon("monitor")<span>ThixInstall kommt mit und meldet den Rechner @(b.OwnerName is null ? "" : $"im Konto von {b.OwnerName} ")an@(b.ProfileName is null ? "" : $", Profil „{b.ProfileName}“").
+                        @if (!b.CanEnroll) { <strong>Das Paket ist älter als @ApiContract.BundleEnrollmentDays Tage und meldet keine Rechner mehr an.</strong> }</span></p>
                 }
             </div>
-        }
-        <ol class="ti-steps">
-            @if (b.Os == TargetOs.Windows)
-            {
-                <li>Die heruntergeladene Datei starten und die Frage nach Administratorrechten bestätigen.</li>
-                <li>ThixInstall lädt die Apps aus dieser Cloud und installiert sie nacheinander – ohne weitere Fragen.</li>
-            }
-            else
-            {
-                <li>Die Zip-Datei öffnen und ThixInstall starten (beim ersten Mal: Rechtsklick › Öffnen).</li>
-                <li>ThixInstall findet das Paket neben sich und installiert die Apps nach /Programme.</li>
-            }
-            <li>Dasselbe Programm kann später wieder gestartet werden: es bringt die Apps auf den neuesten Stand.</li>
-        </ol>
-        @if (b.IncludesAgent)
-        {
-            <p class="mat-hint">@Ui.Icon("monitor") Zum Schluss wird ThixInstall selbst installiert und meldet den Rechner @(b.OwnerName is null ? "" : $"im Konto von {b.OwnerName} ")an@(b.ProfileName is null ? "" : $" (Profil „{b.ProfileName}“)").
-                @if (!b.CanEnroll) { <strong>Dieses Paket ist älter als @ApiContract.BundleEnrollmentDays Tage und meldet keine Geräte mehr an.</strong> }</p>
-        }
-    </div>
-</div>
 
-<div class="mat-card">
-    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("box")Inhalt</h2></div>
-    <ul class="mat-itemlist">
-        @foreach (var p in b.Packages)
-        {
-            <li class="mat-item">
-                <div class="mat-item__main">
-                    <span class="mat-item__lead">@Ui.AppIcon(p.Id, p.Key, p.Name, p.HasIcon, "sm")</span>
-                    <span class="mat-item__body"><span class="mat-item__title">@p.Name</span><span class="mat-item__text">@p.Category@(p.Note is null ? "" : " · " + p.Note)</span></span>
+            <div class="ti-parcel__do">
+                @if (Model.DownloadError is not null)
+                {
+                    <p class="ti-wrong" role="alert">@Model.DownloadError</p>
+                }
+                @* No "download" attribute: the server sends the program as attachment anyway, and when it cannot (it redirects back here with
+                   the error) the browser must show this page instead of saving it as an .htm file. *@
+                @if (Model.Available.Count == 0)
+                {
+                    <p class="ti-wrong" role="status">Das Programm für @system fehlt in dieser Cloud noch.@if (Model.IsAdmin) { <text> </text><a href="/Admin/Settings?tab=desktop">Hochladen</a> }</p>
+                }
+                else
+                {
+                    @if (Model.Available.Count > 1)
+                    {
+                        <p class="ti-parcel__ask">Welcher Chip steckt in deinem Mac?</p>
+                    }
+                    @foreach (var platform in Model.Available)
+                    {
+                        <a class="ti-go" href="@Model.DownloadUrl(platform)">@Ui.Icon("download")<span>@Ui.DownloadLabel(platform)</span></a>
+                    }
+                    <ol class="ti-steps">
+                        @foreach (var step in Ui.Steps(b.Os))
+                        {
+                            <li>@step</li>
+                        }
+                    </ol>
+                }
+                <div class="ti-share">
+                    <div>
+                        <label for="bundle-link">Link zum Weitergeben</label>
+                        <button type="button" class="ti-text-btn" data-copy="#bundle-link">@Ui.Icon("copy")<span>Kopieren</span></button>
+                    </div>
+                    <input id="bundle-link" value="@Model.Link" readonly />
                 </div>
-            </li>
-        }
-        @foreach (var s in b.Scripts)
-        {
-            <li class="mat-item">
-                <div class="mat-item__main">
-                    <span class="mat-item__lead"><span class="ti-appicon ti-appicon--sm ti-appicon--script" aria-hidden="true">@Ui.Icon("terminal")</span></span>
-                    <span class="mat-item__body"><span class="mat-item__title">@s.Name</span><span class="mat-item__text">Skript · @s.Category</span></span>
-                </div>
-            </li>
-        }
-        @if (b.Packages.Count + b.Scripts.Count == 0)
-        {
-            <li class="mat-item"><div class="mat-item__main"><span class="mat-item__body"><span class="mat-item__title">Nur ThixInstall</span><span class="mat-item__text">Das Gerät meldet sich an und bekommt seine Apps über das Profil.</span></span></div></li>
-        }
-    </ul>
-</div>
-
-<div class="mat-card">
-    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("link")Link weitergeben</h2></div>
-    <div class="mat-card__body mat-form">
-        <div class="mat-field">
-            <label class="mat-label" for="bundle-link">Wer diesen Link hat, kann das Paket herunterladen.</label>
-            <div class="ti-copyline">
-                <input class="mat-input mat-mono" id="bundle-link" value="@Model.Link" readonly />
-                <button type="button" class="mat-btn mat-btn--secondary" data-copy="#bundle-link">@Ui.Icon("copy")<span>Kopieren</span></button>
+                @if (b.Packages.Count + b.Scripts.Count > 0)
+                {
+                    <div class="ti-after">
+                        <a class="ti-text-btn" href="/?from=@b.Token">Als Vorlage nehmen</a>
+                    </div>
+                }
             </div>
         </div>
-    </div>
-</div>
-
-<div class="mat-btn-row">
-    <a class="mat-btn mat-btn--secondary" href="/?os=@ApiContract.ToQuery(b.Os)">@Ui.Icon("plus")<span>Neues Paket</span></a>
+    </article>
 </div>

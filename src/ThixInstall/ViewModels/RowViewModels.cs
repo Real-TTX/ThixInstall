@@ -30,7 +30,9 @@ public sealed class AppTileViewModel : ObservableObject
 
     public string Category => _app.Package.Category;
 
-    public string Subtitle => string.IsNullOrWhiteSpace(_app.Package.Publisher) ? _app.Package.Category : _app.Package.Publisher!;
+    public string? Publisher => _app.Package.Publisher;
+
+    public bool HasPublisher => !string.IsNullOrWhiteSpace(Publisher);
 
     public string? Description => _app.Package.Description;
 
@@ -49,6 +51,23 @@ public sealed class AppTileViewModel : ObservableObject
         { IsInstalled: true } => _app.InstalledVersion is { } version ? F("Installiert · {0}", "Installed · {0}", version) : T("Installiert", "Installed"),
         _ => _app.Package.LatestVersion is { } latest ? $"Version {latest}" : "",
     };
+
+    /// <summary>One word below the icon on the wall ("Update", "Installiert"); nothing for an app that is not installed.</summary>
+    public string ShortState => _app switch
+    {
+        { IsBusy: true } => T("In Arbeit …", "In progress …"),
+        { IsUpdateAvailable: true } => "Update",
+        { IsInstalled: true } => T("Installiert", "Installed"),
+        _ => "",
+    };
+
+    public bool HasShortState => ShortState.Length > 0;
+
+    /// <summary>What the pointer shows on the wall: the description, and the version the tile leaves out.</summary>
+    public string Tip => HasDescription ? $"{Description}\n{StateText}" : StateText;
+
+    /// <summary>What a screen reader says for a tile: the name and the state.</summary>
+    public string SpokenName => HasShortState ? $"{Name}, {ShortState}" : Name;
 
     public ChipTone StateTone => _app switch
     {

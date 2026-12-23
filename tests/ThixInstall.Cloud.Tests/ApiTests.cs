@@ -9,6 +9,7 @@ using ThixInstall.Shared;
 namespace ThixInstall.Cloud.Tests;
 
 /// <summary>The API over HTTP, the whole app in memory against a real PostgreSQL (THIXINSTALL_TEST_DB).</summary>
+[Collection(TestWorld.Collection)] // the folder of the uploaded programs is one for the whole process
 public sealed class ApiTests
 {
     private static WebApplicationFactory<Program> App(TestDatabase test, string dataDirectory) => new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
@@ -110,7 +111,7 @@ public sealed class ApiTests
         Assert.Contains("Büro PC", html);
         // a plain link: with a "download" attribute the browser would save the error page of a failed download as an .htm file
         Assert.Contains($"href=\"{ApiContract.BundleDownload(token)}?platform=win-x64\">", html);
-        Assert.DoesNotContain("noch nicht vorhanden", html);
+        Assert.DoesNotContain("fehlt in dieser Cloud", html);
 
         var download = await client.GetAsync(ApiContract.BundleDownload(token) + "?platform=win-x64");
         Assert.Equal(HttpStatusCode.OK, download.StatusCode);

@@ -20,6 +20,19 @@ internal static class Ui
     /// <summary>An icon geometry ("Icon.Copy", Themes/Icons.axaml).</summary>
     public static Geometry Icon(string key) => (Geometry)Resource(key);
 
+    /// <summary>The sign of a script: its own for the ones every cloud has from the start, else the prompt.</summary>
+    public static Geometry ScriptIcon(string key) => Icon(key switch
+    {
+        "win-show-extensions" or "mac-show-extensions" => "Icon.Text",
+        "win-dark-mode" => "Icon.Moon",
+        "win-high-performance" => "Icon.Power",
+        "win-clean-temp" => "Icon.Delete",
+        "win-update-scan" or "mac-brew-upgrade" => "Icon.Sync",
+        "mac-dock-autohide" => "Icon.Window",
+        "mac-screenshots-downloads" => "Icon.Image",
+        _ => "Icon.Terminal",
+    });
+
     /// <summary>A named look (ControlTheme) such as "PrimaryButton" or "MutedText".</summary>
     public static ControlTheme Theme(string key) => (ControlTheme)Resource(key);
 

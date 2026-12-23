@@ -30,6 +30,7 @@ const FROM_MATUI = {
 
 // Drawn for ThixInstall in the same grid and line (Lucide style).
 const CUSTOM = {
+  Reload: "<path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/><polyline points='21 3 21 8 16 8'/>",
   Power: "<path d='M18.36 6.64a9 9 0 1 1-12.73 0'/><line x1='12' y1='2' x2='12' y2='12'/>",
   Maximize: "<rect x='5' y='5' width='14' height='14' rx='2'/>",
   Restore: "<rect x='4' y='8' width='12' height='12' rx='2'/><path d='M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2'/>",

@@ -26,7 +26,8 @@ Stack: **.NET 10**, C#. Desktop: **Avalonia 11.3** (Fluent underneath our own lo
 - `dotnet test tests/ThixInstall.Tests` – business layer (versions, tickets, recognising apps, catalog view), the agent against
   `FakeCloud` (in memory: enroll, catalog, actions pushed and finished, permissions), real scripts through the job runner, and
   the **UI rendered headless** (`UiTests`; with `THIXINSTALL_SCREENSHOTS=<folder>` screenshots of every page in light and
-  dark – look at them). Tests never touch the real data, registry values, Keychain or LaunchAgents (`TestData`: own folder,
+  dark – look at them; with `THIXINSTALL_ICONS=<folder>` of `<key>.png` files with real icons instead of letters). `BundleTests` drives the
+  runner's window through every state with `StepPlayer` (BundleService.UseStepRunnerForTests), no installer runs. Tests never touch the real data, registry values, Keychain or LaunchAgents (`TestData`: own folder,
   own inventory reader, token store in memory, no policies).
 - `dotnet test tests/ThixInstall.Cloud.Tests` – see docs/CLOUD.md (with `THIXINSTALL_TEST_DB` also against PostgreSQL);
   browser checks: `cd tests/e2e && npm install && node run.js http://localhost:4955`.
@@ -68,12 +69,13 @@ src/ThixInstall.Shared   the contract: ApiContract (routes, limits, JSON; the he
 src/ThixInstall.Core     (no UI)
   Models/                AppSettings (per user: look, window), AgentSettings (+ CloudConnection), JobRecord, AgentStatus,
                          CatalogApp/Snapshot, JobRequest, ConnectRequest, AgentSettingsChange, AgentCaller, BusinessException,
-                         SetupAction/SetupRequest (the setup part of a command line)
+                         SetupAction/SetupRequest (the setup part of a command line), BundleRun (the steps of a bundle and the open ones)
   Business/              static classes: AgentHost (the agent: start/stop, timers, every request of the app with its permission
                          checks), JobService (queue, one job at a time, history jobs.json, user-context scripts and Store apps for the app: RunClaimedAsync),
                          CloudService (enroll/leave, the loop: facts, catalog, inventory, actions long poll), CatalogService
                          (catalog.json, snapshot with installed state), InventoryService (installed apps, matching to the
-                         catalog), BundleService (ticket, plan, run, install + enroll ThixInstall), InstallService (Windows:
+                         catalog), BundleService (ticket, plan, run, retry, install + enroll ThixInstall; the state of a run is
+                         Models/BundleRun: RunAsync works off its open steps, Retry puts a failed one behind them, ThixInstall itself stays last), InstallService (Windows:
                          Program Files, service "ThixInstall Agent", HKLM uninstall entry), UpdateService (OTA from GitHub),
                          AutostartService (HKLM/HKCU Run, LaunchAgent), AccessPolicy (policies), MacAppBundle, SettingsService,
                          InstallerOptions (ThixInstall's own setup, SETUP-08: installer.json – embedded, and as "installer" in the
@@ -105,13 +107,20 @@ src/ThixInstall          (Avalonia app)
                          in the app's update folder brings the window back once - also after the macOS bundle replacement)
   MainWindow             header (search of the page, refresh, caption buttons), sidebar (Katalog, Updates, Skripte, Aufträge
                          with counts, Einstellungen; running job card, cloud state, version = about), Ctrl/Cmd+1..4 , B F R
-  Pages/                 CatalogPage (tiles by category or list; toolbar: category, filter, sort, view; actions below),
+  Pages/                 CatalogPage (a wall of apps: icon, name, one word of state – Theme "WallTile": a toggle button, chosen = ring, tint, tick –
+                         with the categories side by side, or a list; toolbar: category, filter, sort, view; actions below; arrows move on the wall),
                          UpdatesPage, ScriptsPage, JobsPage (list + detail with output, cancel, retry), SettingsPage (tabs
                          Allgemein | Cloud | Updates | Erweitert), AboutPage
-  Bundle/                BundleWindow (the Ninite-like runner)
+  Bundle/                BundleWindow (the runner, "Die Kiste": a teal window with its own title bar; Refresh() draws everything from the steps),
+                         RisingIcons (the icons come out of the box; from 9 on smaller, then they slide to the running one), StepsBar (finished
+                         steps fill the bar; the running one is a pale piece that fills only with a download, whose size is known – never invent
+                         a number), BundleStepViewModel (a row: failed first, running, waiting, finished); "Protokoll öffnen" opens today's log, where BundleService
+                         writes the end of every step (a failed one with exit code and the installer's output, never a script's)
   Setup/                 SetupWindow (Windows install / update / uninstall assistant; the questions and defaults from installer.json;
                          runs the work elevated with the options of SETUP-08, tails its log)
-  Controls/              ONE code base per control: AppIcon (picture or coloured letter), StatusChip, Toolbar, ActionBar,
+  Controls/              ONE code base per control: AppIcon (picture on a white stage, coloured letter, or the sign of a script; an icon that is a tile of its
+                         own fills the stage: PackageIcons has the same lists as the cloud's IconLibrary (FullTiles, WideSymbols) – change both; TileOf cuts the
+                         empty margin off), StatusChip, Toolbar, ActionBar,
                          FormField, SettingRow, InfoBar, IconView, IconLabel
   ViewModels/            AppTileViewModel, ScriptRowViewModel, JobRowViewModel (ObservableObject)
   Tray/                  TrayIcon (open, running job, updates, update all, catalog, refresh, settings, update, quit), NotificationToast

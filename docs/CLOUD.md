@@ -29,7 +29,7 @@ Service Worker, Offline-Seite). Oberfläche Deutsch, Code Englisch. Die Architek
   `THIXINSTALL_TEST_DB=Host=localhost;Port=4957;Database=postgres;Username=thixinstall;Password=thixinstall` auch Business-Layer und API gegen
   PostgreSQL (jeder Test bekommt eine eigene Datenbank). Die Tests fragen nie GitHub, Homebrew, Chocolatey oder den Store (`THIXINSTALL_RESOLVE=off`;
   `Net.UseHandlerForTests`: ohne eigene Welt antwortet alles mit 404; Tests mit eigener Welt laufen nacheinander, Collection `world`).
-- Browser-Checks: `cd tests/e2e && npm install && node run.js http://localhost:4955` (Playwright mit dem installierten Edge; Einrichtung oder
+- Browser-Checks: `cd tests/e2e && npm install && node run.js http://localhost:4955` (Playwright; unter Windows dessen eigene Headless-Shell, nie Edge oder Chrome; Einrichtung oder
   Anmeldung, Startseite als Besucher, Paket, Gerät per API, Auftrag aus dem Browser, Verwaltung, dunkel, 390 px). Screenshots in `tests/e2e/shots` – ansehen.
   Testkonten (nur lokal): `admin` / `ThixInstall-Admin-2026`, `anna` / `Anna-Test-2026`.
 
@@ -57,7 +57,10 @@ Business/  (statische Klassen, jede Prüfung mit Actor)
                         (source2.msix → SQLite, /data/sources/winget.db), StoreSource (storeedgefd: manifestSearch, packageManifests), ChocolateySource
                         (OData-Feed: Suche, neueste Version), BrewIndex (cask.json/formula.json, kompakt im Speicher), SourceFiles (Listen täglich neu)
   AgentService          Desktop-Pakete: Upload unter /data/agent oder GitHub-Release des Kanals (Manifest 10 min gemerkt, Dateien über den Cache)
-  BundleService         Pakete anlegen/lesen/löschen (je Thix-App die gewählten Installationsoptionen, im Plan als Choices); Download: Windows = Setup + Ticket als Anhang, macOS = Zip der App + .thixinstall-Datei
+  StarterSets           „Fertig gepackt“ auf der Startseite: Das Nötigste, Büro, Familie, Kreativ, Entwicklung – App-Schlüssel je System, gefüllt nur mit
+                        dem, was der Besucher sieht; unter zwei Apps fällt ein Set weg
+  IconLibrary           Adressen der scharfen Icons; wie ein Icon auf seiner Kachel steht (normal, breit, randlos)
+  BundleService         Pakete anlegen/lesen/löschen, Vorlage für /?from= (je Thix-App die gewählten Installationsoptionen, im Plan als Choices); Download: Windows = Setup + Ticket als Anhang, macOS = Zip der App + .thixinstall-Datei
   DeviceService         Enrollment (Passwort, Profil-Schlüssel, Paket-Token), Token-Prüfung (nur SHA-256 gespeichert), Inventar, Profil, Entfernen
   ActionService         Aufträge: senden (nur mit Sync), Profil anwenden, Long Poll, start/finish/report, abbrechen, Listen
   ProfileService        Profile, Inhalte (neue Inhalte gehen sofort an die Geräte), Schlüssel, Registrierungs-Paket
@@ -65,9 +68,10 @@ Business/  (statische Klassen, jede Prüfung mit Actor)
 Api/ApiEndpoints.cs     /api/v1 nach ApiContract (Shared)
 Api/BundleDownloadEndpoint.cs   /b/{token}/download?platform=win-x64|osx-arm64|osx-x64
 Controls/               ti-field, ti-buttons, ti-table, ti-tabs (je eine Code-Basis)
-Pages/                  Index (Startseite, Picker), Bundles/Public (/b/{token}), Devices (Liste, Detail mit Tabs, Push), Actions, Bundles,
+Pages/                  Index (Startseite „Die Kiste“), Bundles/Public (/b/{token}, das gepackte Paket), Devices (Liste, Detail mit Tabs, Push), Actions, Bundles,
                         Catalog/Packages + Catalog/Scripts (Admin), Profiles (Admin), Admin/Users, Admin/Cache, Admin/Settings, Account, About, Error
-wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-), js/app.js (Suche der Kacheln), offline.js, pwa.js, sw.js,
+wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-), css/start.css (Startseite + Paketseite, Farben --ti-*),
+                        css/start-phone.css (Kiste als Leiste unten; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Packen), offline.js, pwa.js, sw.js,
                         manifest.webmanifest, offline.html, robots.txt, llms.txt, img/ (Logos aus tools/render-icons.js, app-icons.svg: windows, apple)
 ```
 
@@ -75,8 +79,9 @@ wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-
 
 | Seite | Wer | Inhalt |
 |---|---|---|
-| `/` | alle | Kacheln je Kategorie (beliebte zuerst), Windows/macOS umschaltbar (Vorgabe aus dem User-Agent), Suche, Skripte; eine angekreuzte Thix-App zeigt ihre Installationsoptionen (Schalter mit ihren Vorgaben); Leiste „n ausgewählt · Paket erstellen“. Angemeldet: Name, „ThixInstall mitinstallieren“, Profil, „Nur ThixInstall herunterladen“. |
-| `/b/{token}` | wer den Link hat | Inhalt, Download je Plattform, Anleitung, Link zum Weitergeben |
+| `/` | alle | „Die Kiste“: links die Apps als Icons je Kategorie, darüber „Fertig gepackt“ (`StarterSets`), darunter „Einstellungen“ (die Skripte); rechts das offene Paket mit dem, was drin ist (Klick nimmt heraus) und „Für Windows/Mac herunterladen“. Windows/macOS umschaltbar (Vorgabe aus dem User-Agent; Apps und Einstellungen gehen mit; was es dort nicht gibt, steht in einer Zeile und ist nach dem Zurückschalten wieder da), Suche (`/`, Enter nimmt den ersten Treffer, Escape leert; Bindestriche und Leerzeichen zählen nicht, der Schlüssel einer App zählt mit). Ein Set nimmt beim Ausschalten nur mit, was es gebracht hat, nicht was von Hand gewählt ist oder zu einem anderen gewählten Set gehört. Eine gewählte Thix-App zeigt ihre Installationsoptionen (Schalter mit ihren Vorgaben). Angemeldet: „Optionen“ mit Name, „ThixInstall mitinstallieren“, Profil, „Nur ThixInstall herunterladen“. |
+| `/?apps=firefox,vlc&settings=win-dark-mode&os=windows`, `/?from={token}` | alle | Startseite mit Auswahl: Schlüssel von Apps und Skripten (`win-…` und `mac-…` mit gleichem Namen sind dieselbe Einstellung) oder der Inhalt eines Pakets samt Installationsoptionen; nur, was der Besucher sehen darf |
+| `/b/{token}` | wer den Link hat | das gepackte Paket: Inhalt, Download je Plattform (startet nie von selbst), drei Schritte, Link zum Weitergeben, „Als Vorlage nehmen“ |
 | `/Devices` | Benutzer: eigene, Admin: alle | Liste mit Sync, Updates, offenen Aufträgen; Detail mit Tabs Übersicht · Software · Aufträge · Einstellungen (Profil, Entfernen); „Auftrag senden“ |
 | `/Actions` | wie Geräte | alle Aufträge mit Filter Status/Herkunft; Detail mit Ausgabe, Abbrechen (wartend) |
 | `/Bundles` | eigene, Admin alle/anonyme | Pakete mit Downloads; Detail, Löschen |
@@ -85,6 +90,14 @@ wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-
 | `/Catalog/Scripts` | Admin | Skripte; Tabs Allgemein · Skript (Shell, Kontext System/Benutzer, Text, Zeitgrenze) |
 | `/Profiles` | Admin | Tabs Allgemein · Inhalte (Reihenfolge) · Geräte („Auftrag an alle“) · Registrierung (Schlüssel, stille Installation, Download) |
 | `/Admin/Users`, `/Admin/Cache`, `/Admin/Settings` | Admin | Benutzer; Cache (Belegung, löschen, leeren); Einstellungen: Allgemein (öffentlicher Katalog, Cache-Größe, Weg zuerst: Cloud-Cache oder Paketmanager) · Desktop-App (Kanal, Uploads) · Quellen (GitHub-Token) |
+
+**Packen.** `js/start.js` schickt das Formular im Hintergrund (`Accept: application/json`, Antiforgery wie immer) und bekommt
+`{ token, link, downloads: [{ platform, label, url }] }` oder mit 400/401 `{ error }`. `downloads` nennt nur, wofür die Cloud ein Programm hat: bei
+Windows startet der eine Download, beim Mac wählt man den Chip, ohne Programm sagt die Kiste das. Ohne Skript führt derselbe POST zu `/b/{token}`.
+Die Ankreuzfelder des Formulars sind die Wahrheit, das Skript malt die Kiste dazu; ohne Skript sagt sie nur, dass zählt, was angehakt ist. Solange gepackt wird, ist die
+Auswahl gesperrt; jede Änderung danach (auch Name und Optionen) öffnet die Kiste wieder. Enter in einem Feld nimmt den ersten Absende-Knopf des Formulars,
+das ist ein unsichtbarer für das Paket, nie „Nur ThixInstall herunterladen“. Farben und Maße der Kiste nur über CSS und das DOM: die
+Sicherheitsrichtlinie (CSP) verbietet `style`-Attribute und Inline-Skripte.
 
 ## API
 

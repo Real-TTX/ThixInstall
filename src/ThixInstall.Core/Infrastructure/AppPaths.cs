@@ -11,6 +11,7 @@ public static class AppPaths
     /// <summary>Developers can point ThixInstall to a separate folder (sample data, screenshots) with this variable.</summary>
     public const string DataDirectoryVariable = "THIXINSTALL_DATA_DIR";
 
+    private static string? _logDirectory;
     private static string? _dataDirectoryOverride = NullIfEmpty(Environment.GetEnvironmentVariable(DataDirectoryVariable));
 
     /// <summary>Set by the Windows service at start: the agent then keeps its data machine-wide.</summary>
@@ -46,13 +47,19 @@ public static class AppPaths
 
     public static string UpdateDirectory => Path.Combine(IsMachineAgent ? AgentDirectory : DataDirectory, "updates");
 
-    public static string LogDirectory => Path.Combine(IsMachineAgent ? AgentDirectory : DataDirectory, "logs");
+    public static string LogDirectory => _logDirectory ?? Path.Combine(IsMachineAgent ? AgentDirectory : DataDirectory, "logs");
 
     /// <summary>True when a developer or a test pointed ThixInstall to its own folder: it is then its own instance.</summary>
     public static bool HasOverride => _dataDirectoryOverride is not null;
 
+    /// <summary>
+    /// The log of this process stays where it is now: the bundle runner starts as the user's program and becomes the machine's
+    /// agent when it installs ThixInstall itself (<see cref="IsMachineAgent"/>).
+    /// </summary>
+    internal static void KeepLogDirectory() => _logDirectory = LogDirectory;
+
     /// <summary>Tests use a temporary folder.</summary>
-    internal static void UseDirectoryForTests(string? directory) => _dataDirectoryOverride = directory;
+    internal static void UseDirectoryForTests(string? directory) => (_dataDirectoryOverride, _logDirectory) = (directory, null);
 
     private static string UserFolder() => OperatingSystem.IsMacOS()
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support")

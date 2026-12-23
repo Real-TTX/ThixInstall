@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Html;
+using ThixInstall.Cloud.Business;
 
 namespace ThixInstall.Cloud.Web;
 
@@ -61,7 +62,87 @@ public static partial class Ui
         return new HtmlString($"<span class=\"ti-appicon ti-appicon--{size} ti-appicon--letter\" aria-hidden=\"true\"><svg class=\"ti-appicon__tile\" viewBox=\"0 0 40 40\" focusable=\"false\"><rect width=\"40\" height=\"40\" rx=\"10\" fill=\"{TileColour(key)}\"/></svg><span class=\"ti-appicon__letter\">{letter}</span></span>");
     }
 
-    /// <summary>"1 App", "3 Apps".</summary>
+    /// <summary>
+    /// An app or a setting on its tile (start page, package page): the picture on white in the way it fits (<see cref="IconLibrary.FitOf"/>), the first letter of
+    /// an app without one, the sign of a setting. <paramref name="tick"/> adds the mark of a chosen one.
+    /// </summary>
+    public static IHtmlContent Stage(PickerItem item, bool tick = false)
+    {
+        var mark = tick ? $"<span class=\"ti-tick\">{Svg("check")}</span>" : string.Empty;
+        if (item.IsScript)
+        {
+            return new HtmlString($"<span class=\"ti-stage ti-stage--slip\" aria-hidden=\"true\">{Svg(ScriptIcon(item.Key, item.Category))}{mark}</span>");
+        }
+
+        if (item.HasIcon)
+        {
+            var fit = IconLibrary.FitOf(item.Key) switch { IconFit.Full => $" ti-stage--full ti-stage--{item.Key}", IconFit.Wide => " ti-stage--wide", _ => string.Empty };
+            return new HtmlString($"<span class=\"ti-stage{fit}\" aria-hidden=\"true\"><img src=\"/api/v1/packages/{item.Id}/icon\" alt=\"\" draggable=\"false\" />{mark}</span>");
+        }
+
+        // "The Unarchiver" is a U
+        var name = item.Name.StartsWith("The ", StringComparison.Ordinal) ? item.Name[4..] : item.Name;
+        var letter = System.Net.WebUtility.HtmlEncode(name.Length == 0 ? "?" : char.ToUpperInvariant(name[0]).ToString());
+        return new HtmlString($"<span class=\"ti-stage ti-stage--letter\" aria-hidden=\"true\"><b>{letter}</b>{mark}</span>");
+    }
+
+    /// <summary>The sign of a script on the start page: the seeded ones have their own, every other one gets the one of its category.</summary>
+    public static string ScriptIcon(string key, string category) => key switch
+    {
+        "win-show-extensions" or "mac-show-extensions" => "file-text",
+        "win-dark-mode" => "moon",
+        "win-high-performance" => "rocket",
+        "win-clean-temp" => "broom",
+        "win-update-scan" or "mac-brew-upgrade" => "refresh",
+        "mac-dock-autohide" => "eye-off",
+        "mac-screenshots-downloads" => "image",
+        _ => category switch
+        {
+            "Explorer" or "Finder" => "folder",
+            "Darstellung" => "palette",
+            "Netzwerk" => "network",
+            "Sicherheit" => "shield",
+            "System" => "settings",
+            _ => "sliders",
+        },
+    };
+
+    private static string Svg(string icon) => $"<svg class=\"mat-icon\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#mat-i-{icon}\"></use></svg>";
+
+    /// <summary>"7 Apps, 1 Einstellung": what a package holds.</summary>
+    public static string Contents(int apps, int scripts)
+    {
+        var parts = new List<string>();
+        if (apps > 0)
+        {
+            parts.Add(Count(apps, "App", "Apps"));
+        }
+
+        if (scripts > 0)
+        {
+            parts.Add(Count(scripts, "Einstellung", "Einstellungen"));
+        }
+
+        return parts.Count == 0 ? "Nur ThixInstall" : string.Join(", ", parts);
+    }
+
+    /// <summary>
+    /// What to do with the downloaded program, in three steps. The Mac program is only signed ad hoc: since macOS 15 a right click › "Öffnen" no longer gets
+    /// past Gatekeeper, only "Dennoch öffnen" in the system settings does (after the first try).
+    /// </summary>
+    public static IReadOnlyList<string> Steps(ThixInstall.Shared.TargetOs os) => os == ThixInstall.Shared.TargetOs.MacOS
+        ? ["Öffne die Zip-Datei und dann ThixInstall.", "Blockiert der Mac es: Systemeinstellungen › Datenschutz & Sicherheit › „Dennoch öffnen“.", "Der Rest läuft von allein."]
+        : ["Öffne die heruntergeladene Datei.", "Erlaube die Installation.", "Der Rest läuft von allein."];
+
+    /// <summary>The words on the download button of a platform.</summary>
+    public static string DownloadLabel(string platform) => platform switch
+    {
+        "win-x64" => "Für Windows herunterladen",
+        "osx-arm64" => "Mac mit Apple-Chip",
+        "osx-x64" => "Mac mit Intel-Chip",
+        _ => "Herunterladen",
+    };
+
     /// <summary>What the setup of a Thix app offers, in words: "Desktop-Verknüpfung (aus) · Autostart (an) · Dateitypen .md (an)".</summary>
     public static string InstallerSummary(ThixInstall.Shared.InstallerConfig config)
     {
@@ -86,6 +167,7 @@ public static partial class Ui
         return parts.Count == 0 ? "Keine – die App fragt nichts." : string.Join(" · ", parts);
     }
 
+    /// <summary>"1 App", "3 Apps".</summary>
     public static string Count(int n, string one, string many) => n == 1 ? $"1 {one}" : $"{Number(n)} {many}";
 
     public static string OsName(ThixInstall.Shared.TargetOs os) => os == ThixInstall.Shared.TargetOs.MacOS ? "macOS" : "Windows";

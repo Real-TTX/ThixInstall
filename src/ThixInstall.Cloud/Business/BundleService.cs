@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using ThixInstall.Cloud.Data;
 using ThixInstall.Shared;
@@ -16,6 +17,9 @@ public sealed record BundleRequest(TargetOs Os, IReadOnlyList<long> PackageIds, 
 public sealed record BundleView(long Id, string Token, string Name, TargetOs Os, bool IncludesAgent, string? ProfileName, string? OwnerName, long? OwnerUserId,
     IReadOnlyList<PickerItem> Packages, IReadOnlyList<PickerItem> Scripts, int DownloadCount, DateTime CreateDate, DateTime? LastDownloadDate, bool CanEnroll);
 
+/// <summary>What another bundle starts from ("Als Vorlage nehmen"): its system, its content, the install options of its Thix apps by package id.</summary>
+public sealed record BundleTemplate(TargetOs Os, IReadOnlyList<long> PackageIds, IReadOnlyList<long> ScriptIds, IReadOnlyDictionary<long, InstallChoices> Choices);
+
 /// <summary>A bundle in the list.</summary>
 public sealed record BundleListItem(long Id, string Token, string Name, TargetOs Os, bool IncludesAgent, string? ProfileName, string? OwnerName, int Items,
     int DownloadCount, DateTime CreateDate, DateTime? LastDownloadDate);
@@ -28,7 +32,7 @@ public sealed record BundleDownload(string Path, string FileName, string Content
 /// may add every item, ThixInstall itself (then the bundle enrolls the devices it installs, for <see cref="ApiContract.BundleEnrollmentDays"/> days) and a
 /// profile. The download is the ThixInstall program with a <see cref="BundleTicket"/>: appended to the Windows setup, as a file next to the Mac app.
 /// </summary>
-public static class BundleService
+public static partial class BundleService
 {
     public const int MaxItems = 100;
 
@@ -44,7 +48,7 @@ public static class BundleService
         var scriptIds = request.ScriptIds.Distinct().ToList();
         if (packageIds.Count + scriptIds.Count == 0 && !request.IncludesAgent)
         {
-            return Outcome<string>.Fail("Bitte mindestens eine App oder ein Skript auswählen.");
+            return Outcome<string>.Fail("Das Paket ist noch leer.");
         }
 
         if (packageIds.Count + scriptIds.Count > MaxItems)
@@ -67,7 +71,7 @@ public static class BundleService
         var scriptCount = await db.Scripts.CountAsync(s => scriptIds.Contains(s.Id) && s.Os == request.Os && (!anonymous || s.IsPublic), ct);
         if (scriptCount != scriptIds.Count)
         {
-            return Outcome<string>.Fail("Eines der Skripte gibt es für dieses System nicht (mehr).");
+            return Outcome<string>.Fail("Eine der Einstellungen gibt es für dieses System nicht (mehr).");
         }
 
         if (request.ProfileId is { } profileId && !await db.Profiles.AnyAsync(p => p.Id == profileId, ct))
@@ -75,12 +79,7 @@ public static class BundleService
             return Outcome<string>.Fail("Dieses Profil gibt es nicht (mehr).", "ProfileId");
         }
 
-        var count = packageIds.Count + scriptIds.Count;
-        var name = Text.Clean(request.Name, 120) ?? (count == 0 ? "ThixInstall" : count == 1 ? "1 App" : $"{count} Apps und Skripte");
-        if (scriptIds.Count == 0 && count > 1)
-        {
-            name = Text.Clean(request.Name, 120) ?? $"{count} Apps";
-        }
+        var name = Text.Clean(request.Name, 120) ?? AutomaticName(packageIds.Count, scriptIds.Count);
 
         var bundle = new Bundle
         {
@@ -106,6 +105,50 @@ public static class BundleService
 
         await db.SaveChangesAsync(ct);
         return Outcome<string>.Success(bundle.Token.ToString("N"));
+    }
+
+    /// <summary>The name of a bundle nobody named: what is in it ("7 Apps", "3 Apps und Einstellungen").</summary>
+    public static string AutomaticName(int apps, int scripts) => (apps, scripts) switch
+    {
+        (0, 0) => "ThixInstall",
+        (1, 0) => "1 App",
+        (_, 0) => $"{apps} Apps",
+        (0, 1) => "1 Einstellung",
+        (0, _) => $"{scripts} Einstellungen",
+        _ => $"{apps + scripts} Apps und Einstellungen",
+    };
+
+    /// <summary>
+    /// Whether nobody gave this name: it is one of <see cref="AutomaticName"/> - with any number, because an app may be gone from the catalog since - or of
+    /// an older cloud ("5 Apps und Skripte").
+    /// </summary>
+    public static bool IsAutomaticName(string name) => AutomaticNames().IsMatch(name);
+
+    [GeneratedRegex(@"^(ThixInstall|1 App|1 Einstellung|\d+ (Apps|Einstellungen|Apps und Einstellungen|Apps und Skripte))\z", RegexOptions.CultureInvariant)]
+    private static partial Regex AutomaticNames();
+
+    /// <summary>
+    /// What a bundle holds, to start another one from it (/?from={token}). Null without such a bundle. It says nothing about what the person may pick: the
+    /// start page only ticks what it shows them, and <see cref="CreateAsync"/> checks again.
+    /// </summary>
+    public static async Task<BundleTemplate?> TemplateAsync(AppDbContext db, string? token, CancellationToken ct = default)
+    {
+        if (ParseToken(token) is not { } guid || await db.Bundles.AsNoTracking().FirstOrDefaultAsync(b => b.Token == guid, ct) is not { } bundle)
+        {
+            return null;
+        }
+
+        var items = await db.BundleItems.AsNoTracking().Where(i => i.BundleId == bundle.Id).OrderBy(i => i.SortOrder).ToListAsync(ct);
+        var choices = new Dictionary<long, InstallChoices>();
+        foreach (var item in items)
+        {
+            if (item.PackageId is { } id && ParseChoices(item.InstallChoices) is { } picked)
+            {
+                choices[id] = picked;
+            }
+        }
+
+        return new BundleTemplate(bundle.Os, items.Select(i => i.PackageId).OfType<long>().ToList(), items.Select(i => i.ScriptId).OfType<long>().ToList(), choices);
     }
 
     public static Guid? ParseToken(string? token) => Guid.TryParseExact(token, "N", out var guid) ? guid : null;

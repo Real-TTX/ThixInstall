@@ -10,6 +10,11 @@ public static class Log
 {
     private static readonly object Gate = new();
 
+    /// <summary>What "Protokoll öffnen" opens: the log of today, else the folder.</summary>
+    public static string Location => File.Exists(Today) ? Today : AppPaths.LogDirectory;
+
+    private static string Today => Path.Combine(AppPaths.LogDirectory, $"thixinstall-{DateTime.Now:yyyyMMdd}.log");
+
     public static void Info(string message) => Write("INFO ", message);
 
     public static void Warning(string message) => Write("WARN ", message);
@@ -24,8 +29,7 @@ public static class Log
             lock (Gate)
             {
                 Directory.CreateDirectory(AppPaths.LogDirectory);
-                var path = Path.Combine(AppPaths.LogDirectory, $"thixinstall-{DateTime.Now:yyyyMMdd}.log");
-                File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss.fff} {level} {message}{Environment.NewLine}", Encoding.UTF8);
+                File.AppendAllText(Today, $"{DateTime.Now:HH:mm:ss.fff} {level} {message}{Environment.NewLine}", Encoding.UTF8);
             }
         }
         catch (IOException)

@@ -19,6 +19,9 @@
     <Style Selector="Border.jobrow.selected">
       <Setter Property="Background" Value="{DynamicResource AccentSoftStrongBrush}" />
     </Style>
+    <Style Selector="Border.jobrow.selected TextBlock.origin">
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
   </UserControl.Styles>
 
   <Border Background="{DynamicResource SurfaceBrush}">
@@ -58,7 +61,7 @@
                         <controls:StatusChip DockPanel.Dock="Right" Text="{Binding ShortState}" Tone="{Binding StateTone}" Margin="8,0,0,0" />
                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                       </DockPanel>
-                      <TextBlock Grid.Row="1" Grid.Column="1" Theme="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+                      <TextBlock Grid.Row="1" Grid.Column="1" Classes="origin" Theme="{StaticResource FaintText}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
                         <Run Text="{Binding TimeText}" /><Run Text=" · " /><Run Text="{Binding OriginText}" />
                       </TextBlock>
                       <ProgressBar Grid.Row="2" Grid.Column="1" Height="4" MinHeight="4" Margin="0,8,0,0" IsVisible="{Binding IsRunning}"
@@ -109,7 +112,7 @@
                 <controls:IconLabel Icon="{StaticResource Icon.Copy}" Text="{mat:T 'Ausgabe kopieren', 'Copy output'}" />
               </Button>
               <Button x:Name="CancelButton" Theme="{StaticResource DangerButton}" Click="OnCancelClick" controls:ActionBar.Separated="True">
-                <controls:IconLabel Icon="{StaticResource Icon.Stop}" Text="{mat:T Abbrechen, Cancel}" />
+                <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="{mat:T Abbrechen, Cancel}" />
               </Button>
             </controls:ActionBar>
 

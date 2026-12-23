@@ -83,7 +83,7 @@ internal sealed class TrayIcon : IDisposable
         _menu.Items.Add(Item(T("Katalog …", "Catalog …"), () => _app.ShowMainWindow(window => window.ShowCatalog())));
         if (status?.ServerUrl is not null)
         {
-            _menu.Items.Add(Item(T("Jetzt aktualisieren", "Refresh now"), () => _ = AgentClient.RefreshAsync().ContinueWith(task => _ = task.Exception, TaskScheduler.Default)));
+            _menu.Items.Add(Item(T("Katalog neu laden", "Reload the catalog"), () => _ = AgentClient.RefreshAsync().ContinueWith(task => _ = task.Exception, TaskScheduler.Default)));
         }
 
         _menu.Items.Add(Item(T("Einstellungen …", "Settings …"), () => _app.ShowMainWindow(window => window.ShowSettings())));

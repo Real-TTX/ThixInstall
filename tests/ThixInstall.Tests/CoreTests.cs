@@ -196,6 +196,33 @@ public sealed class CoreTests
         Assert.Contains("winget hat nicht geklappt (Fehlercode 1.) – versuche Chocolatey", outcome.Output);
     }
 
+    [Theory]
+    [InlineData(true, "Der Download ist abgebrochen.")]
+    [InlineData(false, "Der Download-Server antwortet nicht.")]
+    public async Task A_download_that_breaks_says_so_in_a_sentence_and_keeps_the_details_in_the_output(bool begins, string expected)
+    {
+        using var data = new TestData();
+        CloudClient.HandlerForTests = () => new BrokenDownload(begins);
+        var context = new JobContext("https://unreachable.invalid", null, (_, _) => { }, CancellationToken.None);
+        var plan = new InstallPlan { Method = InstallMethod.Winget, DownloadUrl = "/api/v1/downloads/7", InstallerKind = InstallerKind.Exe };
+        var exception = await Assert.ThrowsAsync<BusinessException>(() => Downloads.FetchAsync(plan, context));
+        Assert.Equal(expected, exception.Message);
+        Assert.Contains("the wire is cut", context.Combine(null));
+    }
+
+    private sealed class BrokenDownload(bool begins) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => begins
+            ? Task.FromResult(new HttpResponseMessage { Content = new StreamContent(new CutStream()) })
+            : throw new HttpRequestException("the wire is cut");
+    }
+
+    private sealed class CutStream : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            throw new HttpIOException(HttpRequestError.ResponseEnded, "the wire is cut");
+    }
+
     [Fact]
     public void The_catalog_view_shows_installed_apps_and_updates()
     {

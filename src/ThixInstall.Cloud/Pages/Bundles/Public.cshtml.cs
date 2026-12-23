@@ -4,7 +4,10 @@ using ThixInstall.Shared;
 
 namespace ThixInstall.Cloud.Pages.Bundles;
 
-/// <summary>The page of a bundle behind its link (anybody who has the link): what is in it, the download per system, the link to pass on.</summary>
+/// <summary>
+/// The page of a bundle behind its link (anybody who has the link): the packed box with what is in it, the download per system, the link to pass on. It
+/// never starts a download by itself.
+/// </summary>
 public sealed class PublicModel : AppPageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -17,10 +20,15 @@ public sealed class PublicModel : AppPageModel
 
     public bool SignedIn => Me.IsAuthenticated;
 
-    public string Link => $"{Request.Scheme}://{Request.Host}{Request.PathBase}{ApiContract.BundlePage(Bundle.Token)}";
+    public bool IsAdmin => Me.IsAdmin;
+
+    public string Link => AbsoluteUrl(ApiContract.BundlePage(Bundle.Token));
+
+    /// <summary>Nobody gave it a name: the page says what it is instead.</summary>
+    public bool IsNamed => !BundleService.IsAutomaticName(Bundle.Name);
 
     /// <summary>The platforms of the bundle's system the cloud has a program for (only those get a download button).</summary>
-    public IReadOnlySet<string> Available { get; private set; } = new HashSet<string>();
+    public IReadOnlyList<string> Available { get; private set; } = [];
 
     public string DownloadUrl(string platform) => ApiContract.BundleDownload(Bundle.Token) + "?platform=" + platform;
 
@@ -33,17 +41,7 @@ public sealed class PublicModel : AppPageModel
         }
 
         Bundle = bundle;
-        var platforms = bundle.Os == TargetOs.Windows ? new[] { "win-x64" } : ["osx-arm64", "osx-x64"];
-        var available = new HashSet<string>();
-        foreach (var platform in platforms)
-        {
-            if (await AgentService.IsAvailableAsync(Db, platform, HttpContext.RequestAborted))
-            {
-                available.Add(platform);
-            }
-        }
-
-        Available = available;
+        Available = await AgentService.AvailableAsync(Db, bundle.Os, HttpContext.RequestAborted);
         return Page();
     }
 }

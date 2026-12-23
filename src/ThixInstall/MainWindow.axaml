@@ -23,7 +23,8 @@
           </TextBlock>
         </StackPanel>
 
-        <Panel Grid.Column="1" MaxWidth="560" HorizontalAlignment="Stretch" Margin="8,0,20,0" VerticalAlignment="Center">
+        <!-- only on a page that can be searched -->
+        <Panel Grid.Column="1" x:Name="SearchField" MaxWidth="560" HorizontalAlignment="Stretch" Margin="8,0,20,0" VerticalAlignment="Center">
           <TextBox x:Name="SearchBox" Theme="{StaticResource SearchBox}" Watermark="{mat:T 'Apps, Skripte und Aufträge durchsuchen', 'Search apps, scripts and jobs'}"
                    AutomationProperties.Name="{mat:T Suchen, Search}" />
           <controls:IconView Data="{StaticResource Icon.Search}" Width="18" Height="18" Margin="13,0,0,0" HorizontalAlignment="Left"
@@ -31,8 +32,8 @@
         </Panel>
 
         <Button Grid.Column="2" x:Name="RefreshButton" Click="OnRefreshClick" Margin="0,0,10,0" VerticalAlignment="Center"
-                ToolTip.Tip="{mat:T 'Katalog und installierte Apps neu einlesen (F5)', 'Reload the catalog and the installed apps (F5)'}" AutomationProperties.Name="{mat:T Aktualisieren, Refresh}">
-          <controls:IconLabel x:Name="RefreshLabel" Icon="{StaticResource Icon.Sync}" Text="{mat:T Aktualisieren, Refresh}" />
+                ToolTip.Tip="{mat:T 'Katalog und installierte Apps neu einlesen (F5)', 'Reload the catalog and the installed apps (F5)'}" AutomationProperties.Name="{mat:T 'Katalog neu laden', 'Reload the catalog'}">
+          <controls:IconLabel x:Name="RefreshLabel" Icon="{StaticResource Icon.Reload}" Text="{mat:T 'Neu laden', Reload}" />
         </Button>
 
         <StackPanel Grid.Column="3" x:Name="CaptionButtons" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">

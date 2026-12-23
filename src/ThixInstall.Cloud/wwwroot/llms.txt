@@ -1,12 +1,14 @@
 # ThixInstall.Cloud
 
-> ThixInstall.Cloud is the self-hosted server of ThixInstall, an alternative to Ninite for Windows and macOS. On its start page anybody ticks the apps and scripts they want and downloads one program that installs all of them silently (the newest versions, no toolbars, no "Next" clicks). With an account, ThixInstall itself can be installed too: the computer then enrolls in the cloud, shows updates, installs from the catalog and, with "Sync" on, runs actions sent from the cloud (a simple device management). The interface is German.
+> ThixInstall.Cloud is the self-hosted server of ThixInstall, an alternative to Ninite for Windows and macOS. On its start page anybody picks apps and settings, sees them drop into an open box, and downloads one program that installs all of them silently (the newest versions, no toolbars, no "Next" clicks). With an account, ThixInstall itself can be installed too: the computer then enrolls in the cloud, shows updates, installs from the catalog and, with "Sync" on, runs actions sent from the cloud (a simple device management). The interface is German.
 
 The packages come from winget (Windows), Chocolatey (Windows) and Homebrew (macOS) or from a direct download. The cloud resolves the newest version and the silent installer of each package and keeps the installers in its own download cache.
 
 ## What a visitor can do
 
-- [Start page](/): pick apps and scripts for Windows or macOS, create a bundle, download it (Windows: one .exe; macOS: a zip with the app and the bundle).
+- [Start page](/): pick apps and settings (small scripts) for Windows or macOS, alone or as a ready-packed set, and download the package (Windows: one .exe; macOS: a zip with the app and the package, for Apple or Intel chips). Every package has a link to pass on.
+- `/?apps=firefox,vlc&os=windows|macos` opens the start page with these apps picked (keys of the catalog, unknown ones are left out); `/?from={token}` starts from another package.
+- `/b/{token}`: the page of a package with its contents, the download and "Als Vorlage nehmen" (use as a template). It never starts a download by itself.
 
 ## What a signed-in person can do
 

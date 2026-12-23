@@ -162,10 +162,10 @@ public partial class MainWindow : ThemedWindow
 
         PageHost.Content = page;
         var searchable = page as ISearchablePage;
-        SearchBox.IsEnabled = searchable is not null;
-        SearchBox.Watermark = searchable?.SearchHint ?? T("Suchen", "Search");
+        SearchField.IsVisible = searchable is not null;
         if (searchable is not null)
         {
+            SearchBox.Watermark = searchable.SearchHint;
             searchable.SetSearch(SearchBox.Text ?? "");
         }
     }
@@ -175,7 +175,7 @@ public partial class MainWindow : ThemedWindow
         var withCommand = e.KeyModifiers.HasFlag(Ui.CommandKey.Modifier);
         switch (e.Key)
         {
-            case Key.Escape when OwnedWindows.Count == 0 && !string.IsNullOrEmpty(SearchBox.Text):
+            case Key.Escape when OwnedWindows.Count == 0 && SearchField.IsVisible && !string.IsNullOrEmpty(SearchBox.Text):
                 e.Handled = true;
                 SearchBox.Text = "";
                 break;
@@ -244,7 +244,7 @@ public partial class MainWindow : ThemedWindow
     public async Task RefreshAsync()
     {
         RefreshButton.IsEnabled = false;
-        RefreshLabel.Text = T("Aktualisiere …", "Refreshing …");
+        RefreshLabel.Text = T("Lädt neu …", "Reloading …");
         try
         {
             await AgentClient.RefreshAsync();
@@ -257,7 +257,7 @@ public partial class MainWindow : ThemedWindow
         finally
         {
             RefreshButton.IsEnabled = true;
-            RefreshLabel.Text = T("Aktualisieren", "Refresh");
+            RefreshLabel.Text = T("Neu laden", "Reload");
         }
     }
 

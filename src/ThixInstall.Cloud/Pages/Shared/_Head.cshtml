@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#f5f4f1" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#151514" media="(prefers-color-scheme: dark)" />
 @if (ViewData["Indexable"] is not true) { <meta name="robots" content="noindex" /> }
-<meta name="description" content="ThixInstall – Apps und Skripte für Windows und macOS mit einem Klick installieren, Geräte verwalten." />
+<meta name="description" content="@(ViewData["Description"] as string ?? "ThixInstall – Apps für Windows und macOS mit einem Klick installieren, Geräte verwalten.")" />
 <title>@(Model == Ui.AppName ? Ui.AppName : $"{Model} · {Ui.AppName}")</title>
 <link rel="icon" type="image/svg+xml" href="~/img/favicon.svg" />
 <link rel="icon" type="image/x-icon" href="~/img/favicon.ico" sizes="16x16 32x32 48x48" />

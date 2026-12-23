@@ -13,7 +13,7 @@
     {
         var first = Model.Toolbar.Total == 0;
         <partial name="_Empty" model="@(new EmptyStateModel("download", first ? "Noch kein Paket" : "Nichts gefunden",
-            first ? "Auf der Startseite Apps und Skripte ankreuzen und „Paket erstellen“ wählen." : "Kein Paket passt zur Suche oder zu den Filtern.",
+            first ? "Such dir auf der Startseite Apps aus und lade sie herunter." : "Kein Paket passt zur Suche oder zu den Filtern.",
             first, "/", "Paket zusammenstellen", Model.Toolbar.UrlReset()))" />
     }
     else

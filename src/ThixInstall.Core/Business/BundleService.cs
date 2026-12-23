@@ -16,6 +16,9 @@ public static class BundleService
     /// <summary>The argument that names a ticket: "--bundle &lt;cloud&gt; &lt;token&gt;".</summary>
     public const string BundleArgument = "--bundle";
 
+    private static Func<JobRecord, Action<JobRecord>, CancellationToken, Task<JobRecord>>? _stepRunnerForTests;
+    private static Func<Task<string>>? _agentInstallerForTests;
+
     /// <summary>
     /// The ticket of this start: appended to the program (Windows), a .thixinstall file as argument or next to the app
     /// (macOS: the zip of the cloud has it beside ThixInstall.app), or "--bundle &lt;cloud&gt; &lt;token&gt;".
@@ -119,30 +122,64 @@ public static class BundleService
         return steps;
     }
 
-    /// <summary>
-    /// Runs the steps one by one; <paramref name="progress"/> gets every change of a step (index, step). An app that is
-    /// installed and current is skipped, an older one updated. Returns the steps as they ended.
-    /// </summary>
-    public static async Task<IReadOnlyList<JobRecord>> RunAsync(BundleTicket ticket, BundleDto bundle, IReadOnlyList<JobRecord> steps,
-        Action<int, JobRecord> progress, CancellationToken cancellationToken)
-    {
-        var results = steps.ToList();
-        await Task.Run(InventoryService.Refresh, cancellationToken);
-        for (var index = 0; index < results.Count; index++)
-        {
-            var step = results[index];
-            if (cancellationToken.IsCancellationRequested)
-            {
-                results[index] = step with { State = ActionState.Cancelled, Status = T("Abgebrochen", "Canceled") };
-                progress(index, results[index]);
-                continue;
-            }
+    /// <summary>The run of a bundle with all its steps open.</summary>
+    public static BundleRun Prepare(BundleTicket ticket, BundleDto bundle) => new(ticket, bundle, PlanSteps(ticket, bundle));
 
-            var position = index;
+    /// <summary>
+    /// A failed step runs again: behind the open steps while the run goes on, else with the next <see cref="RunAsync"/>
+    /// (the caller starts it when none is running). False when the step did not fail.
+    /// </summary>
+    public static bool Retry(BundleRun run, int index)
+    {
+        if (run.Reopen(index) is not { } step)
+        {
+            return false;
+        }
+
+        Log.Info($"Bundle step \"{step.Title}\" is tried again");
+        return true;
+    }
+
+    /// <summary>
+    /// Runs the open steps one by one until none is left; <paramref name="progress"/> gets every change of a step (index,
+    /// step). An app that is installed and current is skipped, an older one updated. After a cancel the open steps end as
+    /// cancelled.
+    /// </summary>
+    public static async Task RunAsync(BundleRun run, Action<int, JobRecord> progress, CancellationToken cancellationToken)
+    {
+        AppPaths.KeepLogDirectory();
+        await Task.Run(InventoryService.Refresh, CancellationToken.None);
+        while (run.TakeNext() is { } index)
+        {
+            var step = run.Steps[index];
+            var gate = new object();
+            var ended = false;
+
+            // the progress of a download comes from other threads, also after the step has ended
             void Report(JobRecord update)
             {
-                results[position] = update;
-                progress(position, update);
+                lock (gate)
+                {
+                    if (ended)
+                    {
+                        return;
+                    }
+
+                    ended = update.IsFinished;
+                    run.Set(index, update);
+                    progress(index, update);
+                }
+
+                if (update.IsFinished)
+                {
+                    LogEnd(update);
+                }
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                Report(step with { State = ActionState.Cancelled, Status = T("Abgebrochen", "Canceled") });
+                continue;
             }
 
             try
@@ -161,28 +198,58 @@ public static class BundleService
                         step = step with { Kind = ActionKind.Update, Title = JobService.TitleFor(ActionKind.Update, package.Name) };
                     }
 
-                    Report(await JobService.RunNowAsync(step, Report, cancellationToken));
+                    Report(await RunStep(step, Report, cancellationToken));
                 }
                 else if (step.Script is not null)
                 {
-                    Report(await JobService.RunNowAsync(step, Report, cancellationToken));
+                    Report(await RunStep(step, Report, cancellationToken));
                 }
                 else
                 {
-                    Report(step with { State = ActionState.Running, Status = T("Installiere ThixInstall …", "Installing ThixInstall …"), StartedAt = DateTimeOffset.Now });
-                    var message = await InstallAgentAsync(ticket, bundle, cancellationToken);
+                    step = step with { StartedAt = DateTimeOffset.Now };
+                    Report(step with { State = ActionState.Running, Status = T("Installiere ThixInstall …", "Installing ThixInstall …") });
+                    var message = await (_agentInstallerForTests is { } installer ? installer() : InstallAgentAsync(run.Ticket, run.Bundle, cancellationToken));
                     Report(step with { State = ActionState.Succeeded, Status = message, FinishedAt = DateTimeOffset.Now });
                 }
             }
-            catch (Exception exception) when (exception is BusinessException or IOException or UnauthorizedAccessException or HttpRequestException or CloudException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                Report(step with { State = ActionState.Cancelled, Status = T("Abgebrochen", "Canceled"), FinishedAt = DateTimeOffset.Now });
+            }
+            catch (Exception exception)
+            {
+                // whatever it was: the other steps still run, and the window can be closed
                 Log.Error($"Bundle step {step.Title} failed", exception);
                 Report(step with { State = ActionState.Failed, Status = exception.Message, Output = exception.Message, FinishedAt = DateTimeOffset.Now });
             }
         }
-
-        return results;
     }
+
+    /// <summary>
+    /// The end of a step in the log, a failed one with its reason, exit code and the output of the installer: that is what
+    /// "Protokoll öffnen" is for. Not the output of a script: a shell repeats the line that failed, and scripts are never logged.
+    /// </summary>
+    private static void LogEnd(JobRecord step)
+    {
+        var end = $"Bundle step \"{step.Title}\" ended: {step.State}{(step.ExitCode is { } code ? $" ({code})" : "")}{(step.Status is { } status ? $" – {status}" : "")}";
+        if (step.State != ActionState.Failed)
+        {
+            Log.Info(end);
+            return;
+        }
+
+        var hasOutput = step.Script is null && !string.IsNullOrWhiteSpace(step.Output) && step.Output != step.Status;
+        Log.Error(hasOutput ? end + Environment.NewLine + step.Output : end);
+    }
+
+    /// <summary>Tests play the installation of ThixInstall itself; null = the real one.</summary>
+    internal static void UseAgentInstallerForTests(Func<Task<string>>? installer) => _agentInstallerForTests = installer;
+
+    /// <summary>Tests play the installers and scripts of a bundle; null = the real ones.</summary>
+    internal static void UseStepRunnerForTests(Func<JobRecord, Action<JobRecord>, CancellationToken, Task<JobRecord>>? runner) => _stepRunnerForTests = runner;
+
+    private static Task<JobRecord> RunStep(JobRecord step, Action<JobRecord> report, CancellationToken cancellationToken) =>
+        _stepRunnerForTests is { } runner ? runner(step, report, cancellationToken) : JobService.RunNowAsync(step, report, cancellationToken);
 
     /// <summary>
     /// Installs ThixInstall for good and connects it with the bundle's token, before the agent starts: Windows into the

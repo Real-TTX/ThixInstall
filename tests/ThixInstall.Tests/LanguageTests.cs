@@ -160,10 +160,11 @@ public sealed partial class LanguageTests : IDisposable
         window.IsExiting = true;
         window.Close();
 
-        var bundle = new Bundle.BundleWindow { Width = 600, Height = 640 };
+        var bundle = new Bundle.BundleWindow();
         bundle.Show();
-        await Look(bundle, "Bundle");
+        await Look(bundle, "Bundle, loading");
         bundle.Close();
+        await Runner();
 
         if (OperatingSystem.IsWindows())
         {
@@ -173,8 +174,69 @@ public sealed partial class LanguageTests : IDisposable
             setup.Close();
         }
 
+        // the bundle runner in every state: waiting, loading, failed, tried again, cancelled, done, and the windows that only have a message
+        async Task Runner()
+        {
+            using var player = new StepPlayer();
+            async Task<PlayedStep> Next(Window on, string name)
+            {
+                var step = player.NextAsync(name);
+                while (!step.IsCompleted)
+                {
+                    await SettleAsync(on);
+                }
+
+                return await step;
+            }
+
+            Bundle.BundleWindow Open(BundleDto dto)
+            {
+                var runner = new Bundle.BundleWindow();
+                runner.Show();
+                _ = runner.StartAsync(BundleTests.Ticket(dto));
+                return runner;
+            }
+
+            var apps = SampleCatalog.Create().Packages.Skip(1).Take(3).ToList();
+            var steps = Open(BundleTests.Bundle(apps, []));
+            var step = await Next(steps, "Google Chrome");
+            step.Report("Downloading …", 0.4);
+            await Look(steps, "Bundle, downloading");
+            step.Fail("The download was interrupted.");
+            step = await Next(steps, "7-Zip");
+            await Look(steps, "Bundle, a failed step");
+            steps.Close();
+            await Look(steps, "Bundle, canceling");
+            step.Succeed();
+            await WaitUntilAsync(steps, () => steps.DoneButton.IsVisible);
+            await Look(steps, "Bundle, canceled");
+            steps.Close();
+
+            steps = Open(BundleTests.Bundle(apps.Take(1), []));
+            (await Next(steps, "Google Chrome")).Fail("The download was interrupted.");
+            await WaitUntilAsync(steps, () => steps.DoneButton.IsVisible);
+            await Look(steps, "Bundle, finished with a failed step");
+            Assert.True(steps.LogButton.IsVisible);
+            steps.Close();
+
+            steps = Open(BundleTests.Bundle(apps.Take(1), []));
+            (await Next(steps, "Google Chrome")).Succeed();
+            await WaitUntilAsync(steps, () => steps.DoneButton.IsVisible);
+            await Look(steps, "Bundle, done");
+            Assert.Equal("All set.", steps.Headline.Text);
+            steps.Close();
+
+            foreach (var message in new[] { Open(BundleTests.Bundle([], [])), Open(BundleTests.Bundle([], []) with { Os = AppInfo.Os == TargetOs.MacOS ? TargetOs.Windows : TargetOs.MacOS }), Bundle.BundleWindow.ElevationDeclined(() => { }) })
+            {
+                message.Show();
+                await WaitUntilAsync(message, () => message.DoneButton.IsVisible);
+                await Look(message, "Bundle, a message");
+                message.Close();
+            }
+        }
+
         // the check read the windows in English (a sample of the words it must have seen)
-        Assert.Superset(new HashSet<string>(["Catalog", "Updates", "Scripts", "Jobs", "Settings", "General", "Advanced", "Uninstall", "Cancel"]), seen);
+        Assert.Superset(new HashSet<string>(["Catalog", "Updates", "Scripts", "Jobs", "Settings", "General", "Advanced", "Uninstall", "Cancel", "Installed", "Try again", "Canceled", "Nothing to do", "Bundle not available", "No administrator rights"]), seen);
         Assert.True(found.Count == 0, "German texts in the English program:\n" + string.Join("\n", found));
     }
 

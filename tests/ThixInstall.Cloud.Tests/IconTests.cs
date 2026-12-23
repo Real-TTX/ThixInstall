@@ -7,6 +7,7 @@ using ThixInstall.Shared;
 namespace ThixInstall.Cloud.Tests;
 
 /// <summary>The sharp icons of the library: the addresses, and the one exchange of the small icons an older cloud fetched from the homepages.</summary>
+[Collection(TestWorld.Collection)]
 public sealed class IconTests
 {
     private static readonly byte[] Sharp = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1];
@@ -17,6 +18,7 @@ public sealed class IconTests
     [InlineData("firefox", "Firefox", "/homarr-labs/dashboard-icons/png/firefox.png")]
     [InlineData("chrome", "Google Chrome", "/homarr-labs/dashboard-icons/png/google-chrome.png")]
     [InlineData("vlc", "VLC media player", "/icons/vlc.png")]
+    [InlineData("the-unarchiver", "The Unarchiver", "/images/unarchiver.png")]
     [InlineData("immich", "Immich Server", "/png/immich-server.png")]
     public void TheLibraryKnowsWhereTheIconOfAnAppIs(string key, string name, string end)
         => Assert.EndsWith(end, IconLibrary.UrlFor(key, name), StringComparison.Ordinal);

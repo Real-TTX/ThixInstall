@@ -26,46 +26,18 @@
 .ti-list { margin: 0 0 var(--mat-space-4); padding-left: var(--mat-space-5); display: grid; gap: var(--mat-space-2); }
 .ti-seg-gap { margin-bottom: var(--mat-space-4); }
 
-/* ---- The public pages (start page and bundle page without an account) ---------------------------------------------- */
+/* ---- The public pages (start page and bundle page without an account; what stands in them: start.css) ----------------- */
 .ti-public { min-height: 100vh; display: flex; flex-direction: column; background: var(--mat-bg); }
 .ti-public__bar {
-  position: sticky; top: 0; z-index: var(--mat-z-topbar); display: flex; align-items: center; gap: var(--mat-space-3);
-  padding: calc(var(--mat-space-3) + var(--mat-safe-top, 0px)) var(--mat-content-pad, var(--mat-space-5)) var(--mat-space-3);
-  background: var(--mat-surface); border-bottom: 1px solid var(--mat-border);
+  position: relative; z-index: var(--mat-z-topbar); display: flex; align-items: center; gap: var(--mat-space-4); min-height: 76px;
+  padding: var(--mat-safe-top, 0px) clamp(16px, 3vw, 44px) 0;
 }
-.ti-public__main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: var(--mat-space-6) var(--mat-content-pad, var(--mat-space-5)) var(--mat-space-10); display: grid; gap: var(--mat-gap); align-content: start; }
-.ti-public__head h1 { margin: 0; font-size: var(--mat-fs-2xl); }
-.ti-public__head p { margin: var(--mat-space-1) 0 0; }
+.ti-public__main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+:is(.ti-public__bar, .ti-head) .ti-brand { min-height: 44px; }
+.ti-signin { display: flex; align-items: center; min-height: 44px; margin-left: auto; padding: 0 4px; font-size: 14px; color: var(--mat-text-muted); text-decoration: none; }
+.ti-signin:hover { color: var(--mat-text); text-decoration: underline; text-underline-offset: 3px; }
 
-.ti-hero { display: grid; gap: var(--mat-space-3); padding: var(--mat-space-4) 0 var(--mat-space-2); max-width: 46rem; }
-.ti-hero__title { margin: 0; font-size: var(--mat-fs-3xl); line-height: var(--mat-lh-tight); letter-spacing: -0.02em; }
-.ti-hero__text { margin: 0; font-size: var(--mat-fs-lg); color: var(--mat-text-muted); }
-
-/* ---- The picker: tiles to tick, grouped by category ---------------------------------------------------------------- */
-.ti-picker { display: grid; gap: var(--mat-space-6); }
-.ti-picker__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-3); }
-.ti-picker__search { flex: 1 1 16rem; max-width: 26rem; }
-.ti-picker__items { display: grid; gap: var(--mat-space-6); }
-.ti-picker__nothing[hidden] { display: none; }
-.ti-cat { display: grid; gap: var(--mat-space-3); }
-.ti-cat[hidden] { display: none; }
-.ti-cat__title { margin: 0; font-size: var(--mat-fs-md); font-weight: 650; color: var(--mat-text-muted); }
-.ti-tiles { display: grid; gap: var(--mat-space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-
-.ti-tile {
-  position: relative; display: flex; align-items: center; gap: var(--mat-space-3); min-height: 72px; padding: var(--mat-space-3) var(--mat-space-4);
-  cursor: pointer; transition: border-color var(--mat-dur) var(--mat-ease), background-color var(--mat-dur) var(--mat-ease);
-}
-.ti-tile[hidden] { display: none; }
-.ti-tile:hover { border-color: var(--mat-border-strong); }
-.ti-tile.is-selected { background: var(--mat-accent-soft); }
-.ti-tile:has(.ti-tile__check:focus-visible) { box-shadow: var(--mat-focus-ring); }
-.ti-tile__check { position: absolute; top: var(--mat-space-2); right: var(--mat-space-2); width: 18px; height: 18px; margin: 0; accent-color: var(--mat-accent); cursor: pointer; }
-.ti-tile__text { display: grid; gap: 2px; min-width: 0; padding-right: var(--mat-space-5); }
-.ti-tile__name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ti-tile__meta { color: var(--mat-text-muted); font-size: var(--mat-fs-xs); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.ti-tile--featured .ti-tile__name { color: var(--mat-accent-text); }
-
+/* ---- The icon of an app in lists ------------------------------------------------------------------------------------ */
 /* the icon of an app: its picture, or its first letter on a tile in its colour (an SVG fill: the colour is data) */
 .ti-appicon { position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--mat-radius); overflow: hidden; }
 .ti-appicon img { width: 100%; height: 100%; object-fit: contain; }
@@ -77,15 +49,6 @@
 .ti-appicon--script { background: var(--mat-surface-3); color: var(--mat-text-muted); }
 .ti-appicon--script .mat-icon { width: 20px; height: 20px; }
 
-/* the bar with the count and "Paket erstellen" stays at the bottom of the screen while something is ticked */
-/* opaque (the tint of the toolkit is mixed into the surface), so that the tiles under it do not shine through */
-.ti-summary { position: sticky; bottom: calc(var(--mat-space-3) + var(--mat-safe-bottom, 0px)); z-index: 5; box-shadow: var(--mat-shadow-2); background: color-mix(in srgb, var(--mat-accent) 16%, var(--mat-surface)); }
-.ti-options { max-width: 40rem; }
-
-/* ---- The page of a bundle ------------------------------------------------------------------------------------------ */
-.ti-download__buttons { display: flex; flex-wrap: wrap; gap: var(--mat-space-3); margin-bottom: var(--mat-space-4); }
-.ti-download .mat-alert { margin-bottom: var(--mat-space-4); }
-.ti-steps { margin: 0 0 var(--mat-space-3); padding-left: var(--mat-space-5); display: grid; gap: var(--mat-space-2); color: var(--mat-text-muted); }
 .ti-copyline { display: flex; gap: var(--mat-space-2); }
 .ti-copyline .mat-input { flex: 1; min-width: 0; }
 
@@ -150,9 +113,6 @@
   .ti-facts dd { text-align: left; }
   .ti-facts { grid-template-columns: 1fr; }
   .ti-facts dt { border-bottom: 0; padding-bottom: 0; }
-  .ti-hero__title { font-size: var(--mat-fs-2xl); }
-  .ti-public__bar .mat-btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .ti-tiles { grid-template-columns: 1fr; }
   .ti-copyline { flex-direction: column; }
 }
 
@@ -173,8 +133,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highl
 @media (pointer: coarse) {
   html, body { touch-action: manipulation; }
   input, textarea, select, .mat-input, .mat-select, .mat-textarea { font-size: max(16px, 1em); }
-  /* the check of a tile: the whole tile takes the tap (it is the label), the mark stays small */
-  .ti-tile { min-height: 76px; }
 }
 
 /* the installed app: the page reaches under the status bar and the home indicator, the content keeps clear of them */
@@ -183,11 +141,4 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highl
   .mat-nav { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   .mat-page { padding-bottom: calc(var(--mat-space-5, 1.5rem) + env(safe-area-inset-bottom)); }
   .mat-auth { padding-top: calc(var(--mat-space-5, 1.5rem) + env(safe-area-inset-top)); padding-bottom: calc(var(--mat-space-5, 1.5rem) + env(safe-area-inset-bottom)); }
-  .ti-public__main { padding-bottom: calc(var(--mat-space-10) + env(safe-area-inset-bottom)); }
-}
-
-/* on a phone a tile is a row (icon, name, version): the list of apps stays short enough to scroll through */
-@media (max-width: 599px) {
-  .ti-tile { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 64px; }
-  .ti-tile__text { justify-items: start; }
 }

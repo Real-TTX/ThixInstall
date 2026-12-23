@@ -2,7 +2,9 @@ using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ThixInstall.Core.Agent;
 using ThixInstall.Core.Business;
 using ThixInstall.Core.Infrastructure;
@@ -137,9 +139,13 @@ internal static class SelfTest
         await Check("windows and bindings", async () =>
         {
             AgentClient.UseInProcess();
+            var app = new PackageDto { Id = 7, Key = "firefox", Name = "Firefox", Category = "Browser", LatestVersion = "133.0", Install = new InstallPlan { Method = InstallMethod.Winget, PackageId = "Mozilla.Firefox" } };
+            CatalogService.Store(new CatalogResponse(AppInfo.Os, AppInfo.Architecture, [app], [], "local", DateTimeOffset.UtcNow));
+            SettingsService.Update(settings => settings with { CatalogAsTiles = true });
             var window = new MainWindow();
             window.ShowFromTray();
             await Settle();
+            Ensure(ShowsText(window, app.Name), "the wall of apps shows no name");
             window.ShowUpdates();
             await Settle();
             window.ShowScripts();
@@ -153,9 +159,13 @@ internal static class SelfTest
             window.ShowCatalog();
             await Settle();
 
+            // the runner with its steps, which do not run
             var bundle = new Bundle.BundleWindow();
             bundle.Show();
+            bundle.ShowSteps(BundleService.Prepare(new BundleTicket("https://install.example.com", "AbCdEf123456"),
+                new BundleDto("AbCdEf123456", "Selbsttest", AppInfo.Os, IncludesAgent: true, CanEnroll: true, null, [app], [], DateTimeOffset.UtcNow)));
             await Settle();
+            Ensure(ShowsText(bundle, app.Name), "the bundle runner shows no step");
             bundle.Close();
             if (OperatingSystem.IsWindows())
             {
@@ -189,6 +199,9 @@ internal static class SelfTest
 
         return failures == 0 ? 0 : 1;
     }
+
+    /// <summary>A text that only a binding of an item template can have brought there.</summary>
+    private static bool ShowsText(Window window, string text) => window.GetVisualDescendants().OfType<TextBlock>().Any(block => block.IsEffectivelyVisible && block.Text == text);
 
     private static void Ensure(bool condition, string message)
     {

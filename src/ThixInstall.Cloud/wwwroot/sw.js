@@ -5,11 +5,11 @@
    - The icons of the apps are kept (they rarely change).
    - The API (/api, except the icons), downloads of bundles, every change (POST) and the sign-in are never touched.
    - Signing out clears the copies (pwa.js sends "ti-clear"). */
-const VERSION = 'thixinstall-v4';
+const VERSION = 'thixinstall-v5';
 const PAGES = 'ti-pages';
 const IMAGES = 'ti-images';
 const SHELL = [
-  '/offline.html', '/js/offline.js', '/js/app.js', '/js/pwa.js', '/css/app.css',
+  '/offline.html', '/js/offline.js', '/js/start.js', '/js/pwa.js', '/css/app.css', '/css/start.css', '/css/start-phone.css',
   '/matui/matui.css', '/matui/matui.js', '/matui/matui.boot.js',
   '/img/favicon.svg', '/img/logo.svg', '/img/icon-192.png', '/img/icon-512.png', '/manifest.webmanifest',
 ];
@@ -38,7 +38,9 @@ function isStatic(url) {
 }
 
 function isKeptPage(url) {
-  return url.pathname === '/' || /^\/(Devices|Devices\/Detail|Actions|Bundles)$/i.test(url.pathname);
+  // the start page as it is; not every choice somebody passes on (/?apps=, /?settings=, /?from=)
+  if (url.pathname === '/') { return !['apps', 'settings', 'from'].some(name => url.searchParams.has(name)); }
+  return /^\/(Devices|Devices\/Detail|Actions|Bundles)$/i.test(url.pathname);
 }
 
 function trim(cache, max) {
