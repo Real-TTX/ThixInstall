@@ -382,9 +382,16 @@ public static partial class SourceSearch
         }
     }
 
-    /// <summary>An icon for the new app: Chocolatey's (also when Chocolatey has the app under the same short name), else the homepage's.</summary>
+    /// <summary>An icon for the new app: the one of the library, else Chocolatey's (also when Chocolatey has the app under the same short name), else the homepage's.</summary>
     private static async Task IconAsync(AppDbContext db, Package package, SourceHit? windows, SourceHit? mac, CancellationToken ct)
     {
+        if (IconLibrary.UrlFor(package.Key, package.Name) is { } library && await IconFetcher.DownloadAsync(library, ct) is { } sharp)
+        {
+            await CatalogService.StoreIconAsync(db, package.Id, sharp.Data, sharp.Type, ct);
+            await db.Packages.Where(p => p.Id == package.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.IconFetchDate, DateTime.UtcNow), ct);
+            return;
+        }
+
         var iconUrl = windows?.IconUrl;
         if (iconUrl is null)
         {

@@ -259,10 +259,10 @@ public sealed class ResolverService(IServiceScopeFactory scopes, ILogger<Resolve
         {
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var icons = await IconFetcher.RunAsync(db, 50, ct);
+            var icons = await IconFetcher.RefreshSeededAsync(db, ct) + await IconFetcher.RunAsync(db, 50, ct);
             if (icons > 0)
             {
-                logger.LogInformation("{Icons} package icons fetched from the homepages.", icons);
+                logger.LogInformation("{Icons} package icons fetched.", icons);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

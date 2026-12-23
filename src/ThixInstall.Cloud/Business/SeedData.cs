@@ -68,6 +68,9 @@ public static class SeedData
 
     public const string ThixAppsSeededKey = "SeededThixApps";
 
+    /// <summary>The keys of every app this class writes.</summary>
+    public static IReadOnlyList<string> Keys { get; } = [.. Apps.Select(app => app.Key), .. ThixApps.Select(app => app.Key)];
+
     private sealed record ScriptSeed(string Key, string Name, string Description, string Category, TargetOs Os, ScriptShell Shell, ScriptContext Context, string Content);
 
     private static readonly ScriptSeed[] Scripts =
@@ -129,7 +132,7 @@ public static class SeedData
                 MacMethod = InstallMethod.ThixApp,
                 ThixRepository = app.Repository,
                 ThixManifest = app.Manifest,
-                // the homepage is the repository: its icon would be the one of GitHub (an administrator uploads the logo)
+                // the homepage is the repository: its icon would be the one of GitHub (the logo comes from the library, IconFetcher.RefreshSeededAsync)
                 IconFetchDate = DateTime.UtcNow,
             });
         }
