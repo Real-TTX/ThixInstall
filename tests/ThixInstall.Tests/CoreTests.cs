@@ -372,4 +372,17 @@ public sealed class CoreTests
         Assert.True(stopped.TimedOut);
         Assert.Null(stopped.ExitCode);
     }
+
+    /// <summary>A setup that starts its app at the end: the app inherits the output and keeps it open, the setup is finished all the same.</summary>
+    [Fact]
+    public async Task The_process_runner_does_not_wait_for_an_app_the_program_started()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var result = OperatingSystem.IsWindows()
+            ? await ProcessRunner.RunAsync("cmd.exe", null, TimeSpan.FromSeconds(60), CancellationToken.None, rawArguments: "/d /c \"echo hallo & start /b ping -n 25 127.0.0.1 & exit 3\"")
+            : await ProcessRunner.RunAsync("/bin/sh", ["-c", "echo hallo; sleep 25 & exit 3"], TimeSpan.FromSeconds(60), CancellationToken.None);
+        Assert.Equal(3, result.ExitCode);
+        Assert.Contains("hallo", result.Output);
+        Assert.InRange(watch.Elapsed.TotalSeconds, 0, 15);
+    }
 }

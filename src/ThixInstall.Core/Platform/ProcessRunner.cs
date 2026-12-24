@@ -12,12 +12,16 @@ internal sealed record ProcessResult(int? ExitCode, string Output, bool TimedOut
 
 /// <summary>
 /// Starts installers, package managers and scripts: no window, output of both streams captured (only its end is kept),
-/// stopped with its whole process tree on timeout or cancel.
+/// stopped with its whole process tree on timeout or cancel. It is finished when the program itself ends: an app that a setup
+/// starts at its end inherits the output of the setup and keeps it open for as long as the app runs.
 /// </summary>
 internal static class ProcessRunner
 {
     /// <summary>How much of the output is kept (characters).</summary>
     public const int OutputLimit = 32_000;
+
+    /// <summary>How long the rest of the output is waited for after the program has ended.</summary>
+    private static readonly TimeSpan OutputGrace = TimeSpan.FromSeconds(3);
 
     public static async Task<ProcessResult> RunAsync(string fileName, IEnumerable<string>? arguments, TimeSpan timeout,
         CancellationToken cancellationToken, string? workingDirectory = null, string? standardInput = null,
@@ -53,8 +57,13 @@ internal static class ProcessRunner
 
         var output = new OutputTail(OutputLimit);
         using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-        process.OutputDataReceived += (_, e) => Append(e.Data);
-        process.ErrorDataReceived += (_, e) => Append(e.Data);
+        // not WaitForExitAsync: with redirected output it also waits until every process that inherited it has ended
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var outputEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var errorEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        process.Exited += (_, _) => exited.TrySetResult();
+        process.OutputDataReceived += (_, e) => Append(e.Data, outputEnded);
+        process.ErrorDataReceived += (_, e) => Append(e.Data, errorEnded);
 
         try
         {
@@ -80,8 +89,8 @@ internal static class ProcessRunner
         limit.CancelAfter(timeout);
         try
         {
-            await process.WaitForExitAsync(limit.Token);
-            process.WaitForExit(); // flushes the asynchronous readers
+            await exited.Task.WaitAsync(limit.Token);
+            await Task.WhenAny(Task.WhenAll(outputEnded.Task, errorEnded.Task), Task.Delay(OutputGrace, CancellationToken.None));
             return new ProcessResult(process.ExitCode, output.ToString(), false, false);
         }
         catch (OperationCanceledException)
@@ -92,10 +101,11 @@ internal static class ProcessRunner
             return new ProcessResult(null, output.ToString(), !cancelled, cancelled);
         }
 
-        void Append(string? line)
+        void Append(string? line, TaskCompletionSource ended)
         {
             if (line is null)
             {
+                ended.TrySetResult();
                 return;
             }
 
@@ -136,7 +146,7 @@ internal static class ProcessRunner
                 return "";
             }
 
-            return process.ExitCode == 0 ? text.Result : "";
+            return process.ExitCode == 0 && text.Wait(OutputGrace) ? text.Result : "";
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException)
         {

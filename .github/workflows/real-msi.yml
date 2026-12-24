@@ -1,11 +1,69 @@
-# Real installations on a throwaway Windows, by hand only: the own apps that come as an .msi (tests/ThixInstall.Tests/RealMsiTests.cs) and a whole package of the live start page (tests/e2e/real-package.ps1).
+# Real installations on a throwaway Windows, by hand only: whole packages of the live start page (tests/e2e/real-package.ps1) with every app of it,
+# and the own apps that come as an .msi (tests/ThixInstall.Tests/RealMsiTests.cs).
 name: Real installations
 on:
   workflow_dispatch:
+    inputs:
+      program:
+        description: The program that installs the packages
+        type: choice
+        options: [live, source]
+        default: live
+      msi:
+        description: Also the .msi tests
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
-  install:
+  build:
+    if: inputs.program == 'source'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/ThixInstall/ThixInstall.csproj -c Release -r win-x64 -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: program
+          path: publish/ThixInstall.exe
+          retention-days: 1
+  package:
+    needs: build
+    if: always() && needs.build.result != 'failure'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: mixed, keys: "vlc,sumatrapdf,firefox,7zip,matlauncher,matdo,thixpdf,thixshot,mattalk" }
+          - { name: mat-1, keys: "matbill,matdrive,matgate,matnote,matphoto,thixcalc,thixcalendar,thixcleaner,thixclip,thixfred,thixmail,thixwrite,matbu,matdesk" }
+          - { name: mat-2, keys: "matpaper,tapsale,thixbar,thixcontacts,thixflash,thixgit,thixglide,thixscribe,thixsense,thixshow,thixspace,thixsync,kommaskorrektus,thixdata,thixdock,thixrescue,thixshred,thixtunnel" }
+          - { name: other-1, keys: "chrome,brave,vivaldi,spotify,audacity,handbrake,obs,zoom,discord,teams,signal,slack,thunderbird" }
+          - { name: other-2, keys: "gimp,inkscape,paintdotnet,libreoffice,acrobat-reader,notion,everything,powertoys,winscp,keepassxc" }
+          - { name: other-3, keys: "bitwarden,notepadplusplus,vscode,git,nodejs,putty,python,dropbox,nextcloud,docker" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: inputs.program == 'source'
+        with:
+          name: program
+          path: program
+      - run: ./tests/e2e/real-package.ps1 -Keys ('${{ matrix.keys }}' -split ',') -Program '${{ inputs.program == 'source' && 'program/ThixInstall.exe' || '' }}'
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result-${{ matrix.name }}
+          path: package-test
+          retention-days: 3
+  msi:
+    if: inputs.msi
     runs-on: windows-latest
     timeout-minutes: 25
     strategy:
@@ -23,17 +81,3 @@ jobs:
         env:
           THIXINSTALL_REAL_MSI: ${{ matrix.app }}
           THIXINSTALL_REAL_MSI_OLDER: ${{ matrix.older }}
-  # a whole package of the live start page: packed, downloaded, installed, started a second time
-  package:
-    runs-on: windows-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - run: ./tests/e2e/real-package.ps1
-        shell: pwsh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: package-test
-          path: package-test
-          retention-days: 3
