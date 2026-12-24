@@ -1,0 +1,22 @@
+name: Real msi
+on:
+  push:
+    branches: [feature/mat-msi]
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [ThixShot, MatTalk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests/ThixInstall.Tests/ThixInstall.Tests.csproj -c Release --filter "FullyQualifiedName~RealMsiTests" --logger "console;verbosity=detailed" --blame-hang-timeout 12m
+        env:
+          THIXINSTALL_REAL_MSI: ${{ matrix.app }}
