@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using ThixInstall.Cloud.Business;
 using ThixInstall.Shared;
 
@@ -131,6 +132,18 @@ public sealed class ApiTests
         Assert.Equal(bundle.Packages.Select(p => p.Install), ticket.Bundle.Packages.Select(p => p.Install));
         Assert.Equal("vlc-test", ticket.Bundle.Packages[0].Install!.PackageId);
         Assert.Equal("Büro PC", ticket.Bundle.Name);
+
+        // with an own app that comes as an .msi the program asks for the bundle itself: an older one would start the .msi with the options of a setup
+        var shot = await test.AddMatAppAsync("thixshot", 1);
+        await test.Db.Releases.Where(r => r.PackageId == shot.Id && r.Os == TargetOs.Windows).ExecuteUpdateAsync(s => s.SetProperty(r => r.InstallerKind, InstallerKind.Msi));
+        var withMsi = (await BundleService.CreateAsync(test.NewContext(), null, new BundleRequest(TargetOs.Windows, [vlc.Id, shot.Id], [], "Mit msi", false, null))).Value!;
+        ticket = BundleTicket.ReadTrailer(new MemoryStream(await client.GetByteArrayAsync(ApiContract.BundleDownload(withMsi) + "?platform=win-x64")))!;
+        Assert.Equal(withMsi, ticket.Token);
+        Assert.Null(ticket.Bundle);
+        client.DefaultRequestHeaders.Add(ApiContract.FeaturesHeader, ApiContract.ThixAppsFeature);
+        Assert.Equal(["vlc-test"], (await client.GetFromJsonAsync<BundleDto>(ApiContract.Bundle(withMsi) + "?arch=x64", ApiContract.Json))!.Packages.Select(p => p.Key));
+        client.DefaultRequestHeaders.Add(ApiContract.FeaturesHeader, ApiContract.ThixMsiFeature);
+        Assert.Equal(2, (await client.GetFromJsonAsync<BundleDto>(ApiContract.Bundle(withMsi) + "?arch=x64", ApiContract.Json))!.Packages.Count);
 
         // a Mac download of a Windows bundle is refused with a message on the page
         var mac = await client.GetAsync(ApiContract.BundleDownload(token) + "?platform=osx-arm64");

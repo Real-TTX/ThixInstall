@@ -22,9 +22,7 @@ internal static class ThixAppInstall
     /// <summary>Runs the installed program once with its install options ("--configure …"); <paramref name="label"/> is how the output names it.</summary>
     public static async Task<JobOutcome> ConfigureAsync(PackageDto package, string program, string label, IReadOnlyList<string> arguments, JobContext context)
     {
-        context.Step($"{label} {string.Join(' ', arguments)}");
-        context.Report(F("Richte {0} ein …", "Setting up {0} …", package.Name));
-        var result = await ProcessRunner.RunAsync(program, arguments, TimeSpan.FromMinutes(2), context.Cancellation);
+        var result = await RunConfigureAsync(package, program, label, arguments, context);
         if (result.Cancelled)
         {
             return new JobOutcome(false, null, context.Combine(result.Output), T("Abgebrochen.", "Canceled."), Cancelled: true);
@@ -38,6 +36,13 @@ internal static class ThixAppInstall
         return result.Succeeded()
             ? new JobOutcome(true, 0, context.Combine(result.Output))
             : JobOutcome.Fail(context, F("Die Installationsoptionen konnten nicht angewandt werden (Code {0}).", "The installation options could not be applied (code {0}).", result.ExitCode?.ToString() ?? "–"), result.Output, result.ExitCode);
+    }
+
+    public static Task<ProcessResult> RunConfigureAsync(PackageDto package, string program, string label, IReadOnlyList<string> arguments, JobContext context)
+    {
+        context.Step($"{label} {string.Join(' ', arguments)}");
+        context.Report(F("Richte {0} ein …", "Setting up {0} …", package.Name));
+        return ProcessRunner.RunAsync(program, arguments, TimeSpan.FromMinutes(2), context.Cancellation);
     }
 
     /// <summary>

@@ -7,7 +7,8 @@ namespace ThixInstall.Shared;
 /// <summary>
 /// What a downloaded bundle carries, packed into the program itself: the cloud it came from, the bundle's token and the
 /// whole configuration of the bundle (<see cref="Bundle"/>: apps, scripts, their install plans, ThixInstall itself and the
-/// profile). The program installs from that configuration; only a ticket without one fetches it (<see cref="ApiContract.Bundle"/>).
+/// profile). The program installs from that configuration; only a ticket without one fetches it (<see cref="ApiContract.Bundle"/>):
+/// a package with an own app that comes as an .msi, which an older program must not get (<see cref="ApiContract.ThixMsiFeature"/>).
 ///
 /// Windows: the cloud appends the ticket to the ThixInstall setup it hands out (the .NET single-file host ignores bytes
 /// after its bundle): [program][JSON, UTF-8][length of the JSON: 4 bytes little endian][<see cref="Magic"/>].

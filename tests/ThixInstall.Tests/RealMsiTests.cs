@@ -9,11 +9,14 @@ namespace ThixInstall.Tests;
 
 /// <summary>
 /// Really installs, updates and removes an own app that comes as an .msi. It changes the computer, so it runs only on a throwaway runner of GitHub
-/// that asks for it (THIXINSTALL_REAL_MSI = "ThixShot" or "MatTalk"); everywhere else it passes without doing anything.
+/// that asks for it (THIXINSTALL_REAL_MSI = "ThixShot" or "MatTalk", THIXINSTALL_REAL_MSI_OLDER = the tag of an older release to update from: the
+/// same .msi once more is no update for Windows); everywhere else it passes without doing anything.
 /// </summary>
 public sealed class RealMsiTests(ITestOutputHelper log)
 {
     private static readonly string? App = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" ? Environment.GetEnvironmentVariable("THIXINSTALL_REAL_MSI") : null;
+
+    private static readonly string? Older = Environment.GetEnvironmentVariable("THIXINSTALL_REAL_MSI_OLDER") is { Length: > 0 } tag ? tag : null;
 
     [Fact]
     public async Task An_own_app_as_msi_is_installed_with_its_options_updated_and_removed()
@@ -49,27 +52,37 @@ public sealed class RealMsiTests(ITestOutputHelper log)
             return outcome;
         }
 
-        var installed = await RunAsync(context => WindowsInstaller.InstallAsync(package, isUpdate: false, context));
+        var first = Older is null ? package : package with { Install = package.Install with { DownloadUrl = package.Install.DownloadUrl!.Replace("release-channel", Older, StringComparison.Ordinal) } };
+        var installed = await RunAsync(context => WindowsInstaller.InstallAsync(first, isUpdate: false, context));
         Assert.True(installed.Succeeded, installed.Output);
         Assert.True(File.Exists(program));
         Assert.Contains("--configure --autostart=yes", installed.Output);
+        Assert.Null(installed.Message);
         var entry = InventoryService.FindInstalled(package)!;
         log.WriteLine(entry.ToString());
         Assert.NotNull(entry.Version);
 
-        // an update closes the running app and starts it again
-        using (Process.Start(program)) { }
+        // it starts at sign-in, so it runs right away; an update closes it and starts it again, also when nothing was read about the computer yet
         await Task.Delay(TimeSpan.FromSeconds(8));
-        Assert.True(RunningApps.IsRunningNow(package), "does not run on this computer");
-        var before = Process.GetProcessesByName(App).Select(process => process.Id).ToHashSet();
-        var updated = await RunAsync(context => WindowsInstaller.InstallAsync(package, isUpdate: true, context));
-        await Task.Delay(TimeSpan.FromSeconds(8));
-        var after = Process.GetProcessesByName(App);
-        log.WriteLine($"before {string.Join(',', before)}, after {string.Join(',', after.Select(process => process.Id))}");
-        Assert.True(updated.Succeeded, updated.Output);
-        Assert.Contains(after, process => !before.Contains(process.Id));
+        Assert.True(RunningApps.IsRunningNow(package), "does not run");
+        if (Older is not null)
+        {
+            InventoryService.UseReaderForTests(() => []);
+            InventoryService.Refresh();
+            InventoryService.UseReaderForTests(null);
+            var before = Process.GetProcessesByName(App).Select(process => process.Id).ToHashSet();
+            var updated = await RunAsync(context => WindowsInstaller.InstallAsync(package, isUpdate: true, context));
+            await Task.Delay(TimeSpan.FromSeconds(8));
+            var after = Process.GetProcessesByName(App).Select(process => process.Id).ToList();
+            var now = InventoryService.FindInstalled(package)!.Version;
+            log.WriteLine($"before {string.Join(',', before)}, after {string.Join(',', after)}; {entry.Version} → {now}, file {FileVersionInfo.GetVersionInfo(program).ProductVersion}");
+            Assert.True(updated.Succeeded, updated.Output);
+            Assert.True(AppVersion.IsNewer(now, entry.Version));
+            Assert.NotEmpty(after);
+            Assert.DoesNotContain(after, before.Contains);
+        }
 
-        foreach (var process in after)
+        foreach (var process in Process.GetProcessesByName(App))
         {
             process.Kill();
         }

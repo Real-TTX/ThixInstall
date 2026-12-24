@@ -82,7 +82,8 @@ Gerät baut daraus die Kommandozeile (`ThixAppSetup` im Vertrag): Windows `<App>
 --automatic-updates=yes|no --file-types=.a,.b|none` (nur angebotene Optionen) und `--start`, wenn Autostart gewählt ist; ein Update ruft `--update`
 (die App behält ihre Wahl), eine App ohne `installer`-Block ebenfalls `--update`. Kommt die App als `.msi` (ThixShot,
 MatTalk), läuft `msiexec /i … /qn /norestart` und danach bei der ersten Installation `%LocalAppData%\Programs\<App>\<App>.exe --configure <Optionen>`; ein Update ruft
-nur msiexec und startet die App wieder, wenn sie lief. macOS kopiert das Bundle nach /Programme und ruft
+nur msiexec. Danach startet die App, wenn sie vorher lief oder mit Windows starten soll. Ein Paket mit so einer App trägt seine Konfiguration nicht in sich: das Programm holt sie
+beim Start aus der Cloud und sagt dabei, was es installieren kann. macOS kopiert das Bundle nach /Programme und ruft
 `<App>.app/Contents/MacOS/<App> --configure <Optionen>`. Exit-Code 2 = die App hat die Optionen abgelehnt und nichts geändert (der Auftrag schlägt
 mit ihrer Meldung fehl). Ohne Auswahl (Katalog auf dem Gerät, Aufträge, Profile) gelten die Vorgaben der App. Mat-Apps installieren pro Benutzer:
 unter Windows führt sie – wie Store-Apps – die App in der Sitzung des Benutzers aus, nicht der Dienst.

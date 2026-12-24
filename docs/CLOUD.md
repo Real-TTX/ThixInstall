@@ -126,7 +126,7 @@ solche, die als `.msi` kommen – ein älteres Gerät gäbe msiexec die Optionen
 (ein älteres ThixInstall), lässt die Cloud Thix-Apps aus Katalog und Paket weg und schickt sie in Aufträgen ohne Plan – so liest jedes ältere
 Gerät weiter jede Antwort (der Auftrag schlägt dort mit einer Meldung fehl), bis es sich aktualisiert hat.
 
-**Das heruntergeladene Paket trägt seine ganze Konfiguration.** `/b/{token}/download` baut das `BundleTicket` mit `Bundle` = genau dem
+**Das heruntergeladene Paket trägt seine ganze Konfiguration** (Ausnahme: ein Windows-Paket mit einer Mat-App als `.msi`, das Ticket hat dann kein `Bundle`). `/b/{token}/download` baut das `BundleTicket` mit `Bundle` = genau dem
 `BundleDto`, das `GET /api/v1/bundles/{token}?arch=<Architektur der Plattform>` liefern würde (Apps mit Installationsplänen, Skripte mit Inhalt,
 `IncludesAgent`, `CanEnroll`, Profilname): Windows hängt es an das Setup an (ein schon vorhandenes Ticket der Datei wird weggelassen), macOS legt es als
 `<Name>.thixinstall` neben die App ins Zip (Unix-Rechte der App bleiben erhalten). Die Download-URLs im Plan zeigen weiter auf den Cache dieser Cloud.
