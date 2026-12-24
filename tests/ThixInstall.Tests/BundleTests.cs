@@ -321,6 +321,14 @@ public sealed class BundleTests
         UiTests.WaitUntil(window, () => Rows(window).First().StateText == "70 % geladen");
         Assert.True(window.Scroller.Extent.Height > window.Scroller.Viewport.Height);
         UiTests.Save(window, $"runner-25-{theme}");
+
+        // somebody looks at the finished ones: the next step does not pull the list away
+        window.Scroller.Offset = new Vector(0, 200);
+        UiTests.Settle(window);
+        current.Succeed();
+        current = player.Next(window, many.Values.ElementAt(10));
+        UiTests.Settle(window, 40);
+        Assert.InRange(window.Scroller.Offset.Y, 150, 250);
         window.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         current.Succeed();
         UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);

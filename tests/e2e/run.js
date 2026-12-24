@@ -49,6 +49,83 @@ async function pick(page, input, value) {
   await page.evaluate(([selector, v]) => { window.MatUi.picker.set(document.querySelector(selector).closest('.mat-picker'), v); }, [input, value]);
 }
 
+/** Double clicks, Escape and the keyboard: the bar covers the end of the page and gives way to the result, nothing may get lost under it. */
+async function keysAndClicks(browser, watch) {
+  console.log('Keyboard and double clicks');
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'de-DE' });
+  const page = await context.newPage();
+  watch(page);
+  await page.route('**/download?platform=*', (route) => route.fulfill({ status: 204 }));
+  await page.goto(base + '/?os=windows&apps=firefox,vlc');
+
+  // every stop of the Tab key is to be seen: nothing lies over its middle
+  const covered = async () => page.evaluate(() => {
+    const on = document.activeElement;
+    if (!on || on === document.body) { return null; }
+    const row = on.closest('.ti-app, .ti-opt') || on;
+    const box = row.getBoundingClientRect();
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return { name: row.dataset.name || row.id || row.textContent.trim().slice(0, 30), isCovered: !(top && (row.contains(top) || top.contains(row))) };
+  });
+  for (const key of ['Tab', 'Shift+Tab']) {
+    const hidden = [];
+    let stops = 0;
+    for (let i = 0; i < 140; i++) {
+      await page.keyboard.press(key);
+      const stop = await covered();
+      if (!stop) { break; }
+      stops++;
+      if (stop.isCovered) { hidden.push(stop.name); }
+    }
+    check(stops > 40 && !hidden.length, key + ': the focus is never under the bar or the head (' + stops + ' stops)' + (hidden.length ? ': ' + hidden.join(', ') : ''));
+  }
+
+  await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 40); });
+  const names = await page.locator('#pack-open').boundingBox();
+  await page.mouse.click(names.x + 20, names.y + 10);
+  await page.keyboard.press('Escape');
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); }
+  check(await page.evaluate(() => scrollY) === 40, 'the page stays where it is while the bar is used');
+  await page.focus('#pack-open');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  check(await page.evaluate(() => !!document.activeElement.closest('#pack-pile')), 'opened with the keyboard, Tab goes into the list of the package');
+  await page.fill('#picker-search', 'vlc');
+  await page.keyboard.press('Escape');
+  check(await page.inputValue('#picker-search') === '' && await page.locator('#pack-list').isVisible(), 'Escape clears the search and leaves the open list');
+  await page.keyboard.press('Escape');
+  check(await page.locator('#pack-list').isHidden(), 'the next one closes it');
+  await page.evaluate(() => [...document.querySelectorAll('.ti-shelves .ti-app input:not(:checked)')].slice(0, 34).forEach((input) => input.click()));
+  await page.focus('#pack-open');
+  await page.keyboard.press('Enter');
+  await page.focus('#pack-pile li:nth-last-child(2) button');
+  await page.keyboard.press('Tab');
+  check(!(await covered()).isCovered, 'a long list follows the focus');
+  await page.goto(base + '/?os=windows&apps=firefox,vlc');
+  await page.fill('#picker-search', 'qqqq');
+  check(await page.textContent('#pack-say') === 'Nichts gefunden.', 'a search without a hit is said');
+  await page.fill('#picker-search', '');
+
+  const go = await page.locator('#pack-go').boundingBox();
+  for (const at of [.2, .5, .8]) {
+    const [x, y] = [go.x + go.width * at, go.y + go.height * .3];
+    await page.mouse.click(x, y);
+    await page.waitForSelector('#paket[data-state=ready]');
+    await page.mouse.click(x, y);
+    check(await page.locator('#pack-done').isVisible() && await page.getAttribute('#paket', 'data-state') === 'ready', 'a double click on the download keeps the result (' + at + ')');
+    await page.waitForTimeout(550);
+    await page.click('#pack-edit');
+    check(await page.getAttribute('#paket', 'data-state') === 'open', 'and later "Paket ändern" works');
+    await page.waitForTimeout(550);
+  }
+
+  await page.evaluate(() => { location.hash = 'optionen'; });
+  await page.reload();
+  check(await page.innerText('#pack-count') === '2 Apps', 'after a jump to the options the entry still has the package');
+  await context.close();
+}
+
 /** The section of the Mat apps and MatLauncher, which comes along with the first of them. They come from the network: a cloud without them has no section. */
 async function matApps(browser, watch) {
   console.log('The Mat apps');
@@ -337,6 +414,7 @@ async function matApps(browser, watch) {
     await shot(anon, 'cloud-start-macos');
 
     await matApps(browser, watch);
+    await keysAndClicks(browser, watch);
 
     console.log('A device through the API');
     const enroll = await api('POST', '/api/v1/devices/enroll', null, {

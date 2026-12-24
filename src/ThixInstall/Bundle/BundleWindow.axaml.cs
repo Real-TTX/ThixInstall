@@ -35,6 +35,7 @@ public partial class BundleWindow : ThemedWindow
     private bool _running;
     private bool _agentInstalled;
     private BundleStepViewModel? _shown;
+    private double _followed;
 
     public BundleWindow()
     {
@@ -211,18 +212,26 @@ public partial class BundleWindow : ThemedWindow
         Follow(running);
     }
 
-    /// <summary>Behind many failed steps the running one would be out of sight; at the end the failed ones count.</summary>
+    /// <summary>
+    /// Behind many failed steps the running one would be out of sight; at the end the failed ones count. Somebody who scrolled the list
+    /// keeps the place: it only follows while it stands where the window itself put it.
+    /// </summary>
     private void Follow(BundleStepViewModel? running)
     {
         if (running is not null && running != _shown)
         {
             _shown = running;
             UpdateLayout();
-            Steps.ContainerFromItem(running)?.BringIntoView();
+            if (Math.Abs(Scroller.Offset.Y - _followed) < 1)
+            {
+                Steps.ContainerFromItem(running)?.BringIntoView();
+                _followed = Scroller.Offset.Y;
+            }
         }
         else if (!_running && _shown is not null)
         {
             _shown = null;
+            _followed = 0;
             Scroller.Offset = default;
         }
     }

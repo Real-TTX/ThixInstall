@@ -9,7 +9,7 @@
   --ti-pick: var(--mat-app-accent);                                               /* a chosen row, the main button on the page */
   --ti-pick-hover: color-mix(in oklab, var(--mat-app-accent) 86%, black);
   --ti-on-pick: white;
-  --ti-on-pick-soft: color-mix(in oklab, var(--mat-app-accent) 14%, white);       /* the second line in a chosen row */
+  --ti-on-pick-soft: color-mix(in oklab, var(--mat-app-accent) 5%, white);        /* the second line in a chosen row */
   --ti-hover: color-mix(in oklab, var(--mat-app-accent) 11%, var(--mat-bg));
   --ti-dock: color-mix(in oklab, var(--mat-app-accent) 13%, #111715);             /* the bar with the package, its list, its result */
   --ti-dock-2: color-mix(in oklab, var(--mat-app-accent) 13%, #26302d);           /* fields and hovered rows on it */
@@ -40,6 +40,11 @@
     --ti-slip-ink: #7fdccb;
   }
 }
+
+/* what gets the focus in the list is scrolled out from under the bar and the head (the page scrolls, or signed in the main part); the bar itself always stands in sight */
+:is(html, .mat-main):has(.ti-side__in:focus-within) { scroll-padding: 5rem 0 6rem; }
+.mat-main:has(.ti-side__in:focus-within) { scroll-padding-top: calc(var(--mat-topbar-h) + 5rem); }
+@media (min-height: 640px) { :is(html, .mat-main):has(.is-open .ti-side__in:focus-within) { scroll-padding-bottom: calc(min(60vh, 520px) + 6rem); } }
 
 /* ---- Frame: the list, the bar under it ------------------------------------------------------------------------------ */
 .ti-bleed { padding: 0; gap: 0; }
@@ -110,7 +115,7 @@
 
 /* ---- The rows: as many columns as fit; a category stays together ---- */
 .ti-start { --row: 29px; --s: 20px; }
-@media (pointer: coarse) { .ti-start { --row: 44px; --s: 24px; } }
+@media (pointer: coarse) { .ti-start { --row: 44px; --s: 24px; } .ti-set { min-height: 44px; } .ti-sets { align-items: center; } }
 .ti-rows, .ti-shelves { columns: 5; column-gap: 24px; }
 .ti-side__in { --in: 8px; } /* the rows reach out by this, so that icons and headings stand on one line */
 .ti-wall { margin-inline: calc(var(--in) * -1); }
@@ -183,7 +188,7 @@
 .ti-opt small { display: block; font-size: 13px; line-height: 1.35; color: var(--mat-text-muted); }
 .ti-opt:has(input:checked) :is(small, .ti-stage) { color: var(--ti-on-pick-soft); }
 .ti-none { margin: 24px 0; font-size: 16px; }
-.ti-extra { max-width: 40rem; margin-top: 28px; scroll-margin-top: 120px; }
+.ti-extra { max-width: 40rem; margin-top: 28px; }
 .ti-extra .mat-card__title { display: flex; align-items: center; gap: 10px; }
 
 /* ---- The bar with the package --------------------------------------------------------------------------------------- */
@@ -290,4 +295,4 @@
 @media (max-width: 899px) { .ti-parcel { grid-template-columns: minmax(0, 1fr); } .ti-parcel__do { order: 0; } }
 
 @media (prefers-reduced-motion: reduce) { .ti-start, .ti-start * { animation: none !important; transition: none !important; } }
-@media (forced-colors: active) { .ti-go, .ti-dock, .ti-set[aria-pressed="true"] { border: 1px solid; } :is(.ti-app, .ti-opt):has(input:checked) { outline: 2px solid Highlight; } }
+@media (forced-colors: active) { .ti-go, .ti-dock, .ti-set[aria-pressed="true"] { border: 1px solid; } :is(.ti-app, .ti-opt):has(input:checked):not(:has(:focus-visible)) { outline: 2px solid Highlight; } }

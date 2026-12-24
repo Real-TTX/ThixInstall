@@ -230,6 +230,7 @@
     $('pack-list').hidden = !wanted || ready;
     $('pack-open').setAttribute('aria-expanded', String(wanted && !ready));
     reach();
+    if (wanted && !ready) { $('list-title').focus({ preventScroll: true }); } // the list stands before its button: Tab goes through it, then to the bar
     if (focus) { ($('pack-open').offsetWidth ? $('pack-open') : $('start-title')).focus({ preventScroll: true }); } // the bar of a phone is gone while nothing is picked
   }
 
@@ -273,6 +274,10 @@
     }
   }
 
+  /** A double click: the bar and the result take each other's place, the second click would hit what just appeared. */
+  let settled = -1000;
+  function isEcho(event) { return event.detail > 0 && performance.now() - settled < 500; }
+
   /** The package is made: what comes next. */
   function done(agentOnly) {
     const downloads = answer.downloads || [];
@@ -313,6 +318,7 @@
     $('done-inside').hidden = !shown.length;
 
     ready = true;
+    settled = performance.now();
     draw();
     open(true);
     $('pack-done').scrollTop = 0;
@@ -344,7 +350,9 @@
     const left = [...items.values()].filter(item => !item.element.hidden);
     if ($('start-opts')) { $('start-opts').hidden = !left.some(item => item.id[0] === 's'); }
     form.classList.toggle('is-searching', query !== ''); // without the sets, and nothing is folded away
-    $('start-none').hidden = left.length > 0 || !query;
+    const none = !left.length && query !== '';
+    if (none && $('start-none').hidden) { say('Nichts gefunden.'); }
+    $('start-none').hidden = !none;
     hit?.element.classList.remove('is-hit');
     hit = query ? left.find(item => tight(item.name).startsWith(whole) || tight(item.key) === whole) || left.find(item => tight(item.name).includes(whole)) || left[0] || null : null;
     hit?.element.classList.add('is-hit');
@@ -382,8 +390,11 @@
     tidy();
     ($('pack-bar').offsetWidth ? $('pack-open') : $('start-title')).focus({ preventScroll: true, focusVisible: false });
   }));
+  [$('pack-done'), go].forEach(element => element.addEventListener('click', event => {
+    if (isEcho(event)) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true));
   form.addEventListener('submit', event => { event.preventDefault(); pack(event.submitter); });
-  $('pack-edit').addEventListener('click', () => { reopen(); go.focus({ preventScroll: true }); });
+  $('pack-edit').addEventListener('click', () => { reopen(); settled = performance.now(); go.focus({ preventScroll: true }); });
   $('pack-again').addEventListener('click', () => { say('Der Download läuft.'); location.assign(answer.downloads[0].url); });
   $('done-send').addEventListener('click', async () => {
     if (!navigator.share) {
@@ -414,7 +425,7 @@
     }
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && isOpen()) { shut(); return; }
+    if (event.key === 'Escape' && isOpen() && !event.defaultPrevented) { shut(); return; } // the first one clears the search
     const on = document.activeElement;
     const typing = on && (on.isContentEditable || on.matches('textarea, select, input:not([type="checkbox"], [type="radio"])'));
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || typing || (isOpen() && phone.matches)) { return; }
@@ -472,5 +483,6 @@
   }
   read();
   // the browser puts its own ticks back after this script ran: the package counts
+  addEventListener('hashchange', keep); // "Name und Optionen" is an entry of its own
   addEventListener('pageshow', event => { if (!event.persisted && [...items.values()].some(item => item.input.checked !== picked.includes(item.id))) { read(); } });
 })();
