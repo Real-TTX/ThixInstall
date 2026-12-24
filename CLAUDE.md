@@ -183,6 +183,7 @@ tests/ThixInstall.Tests  desktop tests (see above); tests/ThixInstall.Cloud.Test
   (test, publish osx-arm64 + osx-x64, `package-macos.sh` → dmg/zip), publish (manifest `thixinstall-update.json`, rolling
   releases `release-channel` / `nightly-channel`, versioned release `v<version>` on main). The cloud hands these packages
   out in bundles (it reads the manifest of its own channel).
+- `.github/workflows/real-msi.yml` (by hand): really installs ThixShot (with an update from an older release) and MatTalk on a throwaway Windows
 - `.github/workflows/cloud.yml`: tests (with a Postgres service) and the multi-arch image `ghcr.io/real-ttx/thixinstall`
   (`:latest`/`:release`/`:<version>` from main, `:nightly`/`:<version>` from dev). Compose files: `docker-compose.yml`
   (release), `docker-compose.dev.yml` (nightly + pgAdmin), `docker-compose.local.yml` (build + pgAdmin + Postgres on 4957),

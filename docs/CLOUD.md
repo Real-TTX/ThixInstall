@@ -72,7 +72,7 @@ Controls/               ti-field, ti-buttons, ti-table, ti-tabs (je eine Code-Ba
 Pages/                  Index (Startseite „Die Kiste“), Bundles/Public (/b/{token}, das gepackte Paket), Devices (Liste, Detail mit Tabs, Push), Actions, Bundles,
                         Catalog/Packages + Catalog/Scripts (Admin), Profiles (Admin), Admin/Users, Admin/Cache, Admin/Settings, Account, About, Error
 wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-), css/start.css (Startseite + Paketseite, Farben --ti-*),
-                        css/start-phone.css (Kiste als Leiste unten; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Begleiter, Packen), offline.js, pwa.js, sw.js,
+                        css/start-phone.css (Kiste als Leiste unten, die mit der ersten App kommt; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Begleiter, Packen), offline.js, pwa.js, sw.js,
                         manifest.webmanifest, offline.html, robots.txt, llms.txt, img/ (Logos aus tools/render-icons.js, app-icons.svg: windows, apple)
 ```
 
@@ -110,7 +110,8 @@ Eine App gehört dazu, wenn sie aus der Quelle `ThixApp` kommt, auch wenn ein Ad
 Windows startet der eine Download, beim Mac wählt man den Chip, ohne Programm sagt die Kiste das. Ohne Skript führt derselbe POST zu `/b/{token}`.
 Die Ankreuzfelder des Formulars sind die Wahrheit, das Skript malt die Kiste dazu; ohne Skript sagt sie nur, dass zählt, was angehakt ist. Solange gepackt wird, ist die
 Auswahl gesperrt; jede Änderung danach (auch Name und Optionen) öffnet die Kiste wieder. Enter in einem Feld nimmt den ersten Absende-Knopf des Formulars,
-das ist ein unsichtbarer für das Paket, nie „Nur ThixInstall herunterladen“. Farben und Maße der Kiste nur über CSS und das DOM: die
+das ist ein unsichtbarer für das Paket, nie „Nur ThixInstall herunterladen“. Handys und Tablets (iOS, iPadOS, Android) können nichts installieren: dort wird
+gepackt statt geladen, und „Link senden“ gibt den Link über das Teilen-Menü an den Rechner weiter (`is-hand`). Farben und Maße der Kiste nur über CSS und das DOM: die
 Sicherheitsrichtlinie (CSP) verbietet `style`-Attribute und Inline-Skripte.
 
 ## API

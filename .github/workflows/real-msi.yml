@@ -1,7 +1,7 @@
+# Really installs the own apps that come as an .msi on a throwaway Windows (tests/ThixInstall.Tests/RealMsiTests.cs). By hand only: it downloads their releases.
 name: Real msi
 on:
-  push:
-    branches: [feature/mat-msi]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
