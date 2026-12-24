@@ -265,11 +265,4 @@ public sealed class MatAppCatalogTests
             Net.UseHandlerForTests(TestDatabase.Offline);
         }
     }
-
-    [Theory]
-    [InlineData("KommasKorrektus", "Kommas-Korrektus")]
-    [InlineData("Energiesparplan", "Ener-gie-spar-plan")]
-    [InlineData("LibreOffice", "LibreOffice")]
-    [InlineData("Visual Studio Code", "Visual Studio Code")]
-    public void ALongNameSaysWhereItMayBreak(string name, string expected) => Assert.Equal(expected, Ui.Soft(name).Replace('\u00AD', '-'));
 }

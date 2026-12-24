@@ -29,6 +29,12 @@ public sealed class AppIcon : Border
 
     public static readonly StyledProperty<double> SizeProperty = AvaloniaProperty.Register<AppIcon, double>(nameof(Size), 44);
 
+    /// <summary>In a list on a plain ground: as large as the icons that are tiles, without the line around the stage.</summary>
+    public static readonly StyledProperty<bool> IsPlainProperty = AvaloniaProperty.Register<AppIcon, bool>(nameof(IsPlain));
+
+    /// <summary>Beside a plain icon, part of its size: on the row that runs it stands on its white stage.</summary>
+    private const double PlainMargin = 0.11;
+
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
     private readonly IconView _glyph = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _letter = new() { Foreground = Brushes.White, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -41,6 +47,7 @@ public sealed class AppIcon : Border
         ImageProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         GlyphProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
         SizeProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
+        IsPlainProperty.Changed.AddClassHandler<AppIcon>((icon, _) => icon.Refresh());
     }
 
     public AppIcon()
@@ -88,6 +95,12 @@ public sealed class AppIcon : Border
         set => SetValue(SizeProperty, value);
     }
 
+    public bool IsPlain
+    {
+        get => GetValue(IsPlainProperty);
+        set => SetValue(IsPlainProperty, value);
+    }
+
     private void Refresh()
     {
         Width = Height = Size;
@@ -107,7 +120,7 @@ public sealed class AppIcon : Border
         _glyph.Foreground = Ui.Brush("SlipInkBrush");
         _image.Source = tile is null ? Image : new CroppedBitmap(Image!, tile.Box);
         _image.IsVisible = hasImage;
-        _image.Margin = new Thickness(tile is null ? Size * PackageIcons.MarginOf(fit) : 0);
+        _image.Margin = new Thickness(tile is not null ? 0 : Size * (IsPlain ? PlainMargin : PackageIcons.MarginOf(fit)));
         _letter.IsVisible = !hasImage && !hasGlyph;
         _letter.Text = PackageIcons.Letter(NameText);
         _letter.FontSize = Size * 0.46;
@@ -115,7 +128,7 @@ public sealed class AppIcon : Border
             : tile is not null ? new SolidColorBrush(tile.Color)
             : hasImage ? Ui.Brush("StageBrush")
             : PackageIcons.LetterBrush(Key.Length > 0 ? Key : NameText);
-        BorderBrush = hasImage && tile is null ? Ui.Brush("StageLineBrush") : null;
+        BorderBrush = hasImage && tile is null && !IsPlain ? Ui.Brush("StageLineBrush") : null;
         BorderThickness = new Thickness(BorderBrush is null ? 0 : 1);
     }
 }

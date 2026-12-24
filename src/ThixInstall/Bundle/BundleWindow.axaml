@@ -1,7 +1,6 @@
 <local:ThemedWindow xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="using:ThixInstall"
-                    xmlns:bundle="using:ThixInstall.Bundle"
                     xmlns:controls="using:ThixInstall.Controls"
                     xmlns:mat="using:MatDesktop"
                     x:Class="ThixInstall.Bundle.BundleWindow"
@@ -9,53 +8,71 @@
                     WindowStartupLocation="CenterScreen"
                     ExtendClientAreaToDecorationsHint="True">
   <!--
-    The bundle runner: the package of the start page, opened. The icons of the apps rise out of the box one after the
-    other; the front of the box says what happens now and lists the steps (failed ones first, with "Erneut versuchen").
-    The window draws its own title bar on the teal field (Windows; macOS keeps its traffic lights).
+    The bundle runner: the package of the start page as a plain list. The row that runs is a teal bar: it fills with its download and
+    is full while an installer works; failed ones stand first, with "Erneut versuchen".
+    The window draws its own title bar (Windows; macOS keeps its traffic lights).
   -->
   <Window.Styles>
-    <!-- The share of a step whose progress nobody knows -->
-    <Style Selector="Border.running.unknown">
+    <Style Selector="Border.step">
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="MinHeight" Value="46" />
+    </Style>
+    <Style Selector="Border.row">
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.row.failed">
+      <Setter Property="Background" Value="{DynamicResource FailedRowBrush}" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Border.row.failed Border.step">
+      <Setter Property="Padding" Value="12,10" />
+    </Style>
+    <Style Selector="TextBlock.state">
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+    <Style Selector="Border.row.quiet TextBlock.name">
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    </Style>
+    <Style Selector="Border.row.running">
+      <Setter Property="Background" Value="{DynamicResource RunRestBrush}" />
+    </Style>
+    <Style Selector="Border.row.running TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+    </Style>
+    <Style Selector="Border.row.running TextBlock.state">
+      <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Nobody knows how far an installer is: the bar is full and breathes -->
+    <Style Selector="Border.fill.unknown">
       <Style.Animations>
-        <Animation Duration="0:0:1.1" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0.18" /></KeyFrame>
+        <Animation Duration="0:0:1.2" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
           <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.55" /></KeyFrame>
         </Animation>
       </Style.Animations>
     </Style>
-    <Style Selector="Border.step">
-      <Setter Property="Padding" Value="12,5" />
-      <Setter Property="MinHeight" Value="42" />
-      <Setter Property="CornerRadius" Value="12" />
-    </Style>
-    <Style Selector="Border.step.failed">
-      <Setter Property="Background" Value="{DynamicResource FailedRowBrush}" />
-      <Setter Property="Padding" Value="12,10" />
-      <Setter Property="Margin" Value="0,0,0,6" />
-    </Style>
-    <Style Selector="Border.step.quiet TextBlock.name">
-      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
-    </Style>
   </Window.Styles>
 
-  <Border Background="{DynamicResource BoxFieldBrush}" TextElement.Foreground="{DynamicResource OnFieldBrush}">
-    <Grid RowDefinitions="Auto,Auto,Auto,*">
+  <Border Background="{DynamicResource SurfaceBrush}">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
       <!-- ===== Title bar ===== -->
       <Border x:Name="TitleBar" Height="40" Background="Transparent" PointerPressed="OnTitleBarPointerPressed" DoubleTapped="OnTitleBarDoubleTapped">
         <Grid x:Name="TitleGrid" ColumnDefinitions="Auto,*,Auto" Margin="14,0,0,0">
           <Image Source="/Assets/logo-64.png" Width="18" Height="18" RenderOptions.BitmapInterpolationMode="HighQuality" IsHitTestVisible="False" />
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="9,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False">
             <TextBlock Text="ThixInstall" FontSize="13" />
-            <TextBlock x:Name="BundleName" FontSize="13" Foreground="{DynamicResource OnFieldSoftBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="BundleName" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
           <StackPanel Grid.Column="2" x:Name="CaptionButtons" Orientation="Horizontal" VerticalAlignment="Top">
-            <Button Theme="{StaticResource FieldCaptionButton}" Click="OnMinimizeClick" Focusable="False" ToolTip.Tip="{mat:T Minimieren, Minimize}" AutomationProperties.Name="{mat:T Minimieren, Minimize}">
+            <Button Theme="{StaticResource WideCaptionButton}" Click="OnMinimizeClick" Focusable="False" ToolTip.Tip="{mat:T Minimieren, Minimize}" AutomationProperties.Name="{mat:T Minimieren, Minimize}">
               <controls:IconView Data="{StaticResource Icon.Minus}" Width="16" Height="16" StrokeWidth="1.6" />
             </Button>
-            <Button Theme="{StaticResource FieldCaptionButton}" Click="OnMaximizeClick" Focusable="False" ToolTip.Tip="{mat:T Maximieren, Maximize}" AutomationProperties.Name="{mat:T Maximieren, Maximize}">
+            <Button Theme="{StaticResource WideCaptionButton}" Click="OnMaximizeClick" Focusable="False" ToolTip.Tip="{mat:T Maximieren, Maximize}" AutomationProperties.Name="{mat:T Maximieren, Maximize}">
               <controls:IconView x:Name="MaximizeIcon" Data="{StaticResource Icon.Maximize}" Width="15" Height="15" StrokeWidth="1.6" />
             </Button>
-            <Button Theme="{StaticResource FieldCloseCaptionButton}" Click="OnCloseClick" Focusable="False" ToolTip.Tip="{mat:T Schließen, Close}" AutomationProperties.Name="{mat:T Schließen, Close}">
+            <Button Theme="{StaticResource WideCloseCaptionButton}" Click="OnCloseClick" Focusable="False" ToolTip.Tip="{mat:T Schließen, Close}" AutomationProperties.Name="{mat:T Schließen, Close}">
               <controls:IconView Data="{StaticResource Icon.Close}" Width="16" Height="16" StrokeWidth="1.6" />
             </Button>
           </StackPanel>
@@ -63,71 +80,58 @@
       </Border>
 
       <!-- ===== How far it is ===== -->
-      <StackPanel Grid.Row="1" Margin="32,12,32,0" Spacing="3">
-        <TextBlock x:Name="Headline" FontSize="30" FontWeight="Bold" LineHeight="38" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+      <StackPanel Grid.Row="1" Margin="32,14,32,18" Spacing="3">
+        <TextBlock x:Name="Headline" FontSize="27" FontWeight="Bold" LineHeight="35" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                    Text="{mat:T 'Paket wird geladen …', 'Loading the bundle …'}" />
-        <TextBlock x:Name="Subline" FontSize="15" MinHeight="21" Foreground="{DynamicResource OnFieldSoftBrush}" TextWrapping="Wrap" />
+        <TextBlock x:Name="Subline" FontSize="15" MinHeight="21" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <!-- ===== The icons rise out of the box ===== -->
-      <Panel Grid.Row="2" x:Name="IconStrip" Height="98" Margin="0,6,0,0" ClipToBounds="True">
-        <Path Data="M0,34 L26,0 L534,0 L560,34 Z" Stretch="Fill" Height="34" Margin="24,0" VerticalAlignment="Bottom" Fill="{DynamicResource BoxFlapBrush}" />
-        <bundle:RisingIcons x:Name="Icons" AutomationProperties.AccessibilityView="Raw" />
-      </Panel>
-
-      <!-- ===== The front of the box ===== -->
-      <Border Grid.Row="3" Margin="24,0,24,22" CornerRadius="6,6,22,22" Background="{DynamicResource BoxFrontBrush}" BoxShadow="{DynamicResource BoxFrontShadow}"
-              TextElement.Foreground="{DynamicResource TextBrush}">
-        <DockPanel Margin="12,18,12,14">
-          <StackPanel x:Name="Now" DockPanel.Dock="Top" Margin="12,0,12,14" Spacing="12" IsVisible="False">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock x:Name="NowText" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-              <TextBlock Grid.Column="1" x:Name="NowDetail" FontSize="14" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
-            </Grid>
-            <bundle:StepsBar x:Name="Bar" />
-          </StackPanel>
-
-          <controls:ActionBar x:Name="Actions" DockPanel.Dock="Bottom" Margin="12,12,12,0">
-            <Button x:Name="DoneButton" Theme="{StaticResource PrimaryButton}" Click="OnDoneClick" IsVisible="False" IsDefault="True">
-              <controls:IconLabel x:Name="DoneLabel" Icon="{StaticResource Icon.Check}" Text="{mat:T Fertig, Done}" />
-            </Button>
-            <Button x:Name="LogButton" Click="OnLogClick" IsVisible="False">
-              <controls:IconLabel Icon="{StaticResource Icon.Text}" Text="{mat:T 'Protokoll öffnen', 'Open the log'}" />
-            </Button>
-            <Button x:Name="CancelButton" Click="OnCancelClick" IsCancel="True">
-              <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="{mat:T Abbrechen, Cancel}" />
-            </Button>
-          </controls:ActionBar>
-
-          <Panel>
-            <TextBlock x:Name="Message" IsVisible="False" Margin="12,0" FontSize="15" LineHeight="22" TextWrapping="Wrap" />
-            <ScrollViewer x:Name="Scroller" Margin="0,0,-10,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-              <ItemsControl x:Name="Steps" Margin="0,0,10,0">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <Border Classes="step" Classes.failed="{Binding IsFailed}" Classes.quiet="{Binding IsQuiet}" AutomationProperties.Name="{Binding SpokenText}">
+      <!-- ===== The steps ===== -->
+      <Panel Grid.Row="2" Margin="20,0">
+        <TextBlock x:Name="Message" IsVisible="False" Margin="12,0" FontSize="15" LineHeight="22" TextWrapping="Wrap" />
+        <ScrollViewer x:Name="Scroller" Margin="0,0,-14,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl x:Name="Steps" Margin="0,0,14,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="row" Classes.failed="{Binding IsFailed}" Classes.quiet="{Binding IsQuiet}" Classes.running="{Binding IsRunning}" AutomationProperties.Name="{Binding SpokenText}">
+                  <Panel>
+                    <Border Classes="fill" Classes.unknown="{Binding IsUnknown}" IsVisible="{Binding IsRunning}" Background="{DynamicResource RunFillBrush}"
+                            RenderTransform="{Binding Fill}" RenderTransformOrigin="0%,50%" />
+                    <Border Classes="step">
                       <Grid ColumnDefinitions="Auto,*,Auto">
-                        <controls:AppIcon Size="32" NameText="{Binding Name}" Key="{Binding Key}" Publisher="{Binding Publisher}" Image="{Binding Icon}" Glyph="{Binding Glyph}" />
+                        <controls:AppIcon Size="28" IsPlain="True" NameText="{Binding Name}" Key="{Binding Key}" Publisher="{Binding Publisher}" Image="{Binding Icon}" Glyph="{Binding Glyph}" />
                         <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                          <TextBlock Classes="name" Text="{Binding Name}" FontSize="15" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="name" Text="{Binding Name}" FontSize="15.5" FontWeight="{Binding Weight}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding Reason}" IsVisible="{Binding IsFailed}" FontSize="13" Foreground="{DynamicResource FailedTextBrush}"
                                      TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Reason}" Margin="0,2,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding StateText}" FontSize="14" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                          <TextBlock Classes="state" Text="{Binding StateText}" FontSize="14" VerticalAlignment="Center" />
                           <controls:IconView Data="{StaticResource Icon.Check}" IsVisible="{Binding IsSucceeded}" Width="18" Height="18" StrokeWidth="2.6"
                                              Foreground="{DynamicResource AccentTextBrush}" />
                           <Button Theme="{StaticResource InkButton}" IsVisible="{Binding IsFailed}" IsEnabled="{Binding CanRetry}" Click="OnRetryClick" Content="{mat:T 'Erneut versuchen', 'Try again'}" />
                         </StackPanel>
                       </Grid>
                     </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-          </Panel>
-        </DockPanel>
-      </Border>
+                  </Panel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+
+      <controls:ActionBar x:Name="Actions" Grid.Row="3" Margin="32,16,32,24">
+        <Button x:Name="DoneButton" Theme="{StaticResource PrimaryButton}" Click="OnDoneClick" IsVisible="False" IsDefault="True">
+          <controls:IconLabel x:Name="DoneLabel" Icon="{StaticResource Icon.Check}" Text="{mat:T Fertig, Done}" />
+        </Button>
+        <Button x:Name="LogButton" Click="OnLogClick" IsVisible="False">
+          <controls:IconLabel Icon="{StaticResource Icon.Text}" Text="{mat:T 'Protokoll öffnen', 'Open the log'}" />
+        </Button>
+        <Button x:Name="CancelButton" Click="OnCancelClick" IsCancel="True">
+          <controls:IconLabel Icon="{StaticResource Icon.Close}" Text="{mat:T Abbrechen, Cancel}" />
+        </Button>
+      </controls:ActionBar>
     </Grid>
   </Border>
 </local:ThemedWindow>

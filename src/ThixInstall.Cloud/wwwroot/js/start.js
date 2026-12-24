@@ -1,13 +1,13 @@
-/* ThixInstall.Cloud: the start page. The checkboxes of the form are the truth (they are what is posted, also without this script); the script draws the
-   box beside them, keeps the order in which things were picked, searches, and sends the form in the background so that the page can show the result.
-   - A pick flies into the box, a click on something in the box takes it out. The starter sets add what is missing; switched off again, a set leaves what
-     was picked by hand and what another chosen set holds.
+/* ThixInstall.Cloud: the start page. The checkboxes of the form are the truth (they are what is posted, also without this script); the script writes the
+   bar at the bottom, keeps the order in which things were picked, searches, and sends the form in the background so that the page can show the result.
+   - The bar says how many there are and which, a click on it opens the list of them, there each can be taken out. The starter sets add what is missing;
+     switched off again, a set leaves what was picked by hand and what another chosen set holds.
    - The first Mat app brings MatLauncher along (the server says which apps these are: data-mat), it leaves with the last one unless it was picked by hand.
-     Taken out, it does not come back by itself in this package, also not after a switch of the system ("without" in the address). An empty box is a new package.
+     Taken out, it does not come back by itself in this package, also not after a switch of the system ("without" in the address). An empty package is a new one.
    - The entry of the browser's history keeps the package (history.state): Back shows it as it was, with what came along by itself.
    - "/" searches, Enter picks the first hit, Escape clears the search.
    - Windows / macOS: the address takes the keys along (apps, settings). What the other system does not have is named there and comes back with it.
-   - While the package is made nothing can be changed; a change after it opens the box again, so that the result always shows what was packed.
+   - While the package is made nothing can be changed; a change after it closes the result, which always shows what was packed.
    - The main button posts the form (Accept: application/json) and gets the link and the downloads; Windows starts at once, a Mac asks for the chip.
    - A phone or tablet cannot install what it packs: there the package is not downloaded, its link goes to the computer (the share sheet of the phone).
    Styles are set through the DOM only: the policy of the cloud blocks style attributes. */
@@ -18,26 +18,20 @@
   if (!form) { return; }
   const $ = id => document.getElementById(id);
   const all = (selector, root) => [...(root || form).querySelectorAll(selector)];
-  const phone = matchMedia($('start-phone').media);
+  const phone = matchMedia($('start-phone').media); // there the open list and the result lie over the page
   // an iPad calls itself a Mac; a Windows tablet can install and does not count
   const hand = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const system = form.dataset.os === 'macos' ? 'macOS' : 'Windows';
   const icon = name => '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-' + name + '"></use></svg>';
 
   const panel = $('paket');
   const pile = $('pack-pile');
-  const heap = $('pack-heap');
-  const room = $('pack-room');
-  const crate = $('pack-crate');
   const search = $('picker-search');
   const go = $('pack-go');
 
   if (hand) {
     form.classList.add('is-hand');
-    go.innerHTML = icon('box') + '<span></span>';
-    go.lastChild.textContent = 'Für ' + (system === 'macOS' ? 'Mac' : system) + ' packen';
-    $('bar-go').firstElementChild.textContent = 'Packen';
+    go.innerHTML = '<span>Packen</span>';
     $('pack-again').textContent = 'Hier laden';
     if (!navigator.share) {
       $('done-send').innerHTML = icon('copy') + '<span>Link kopieren</span>';
@@ -47,7 +41,7 @@
 
   /* ---- what can be picked ---- */
   const items = new Map(all('[data-item]').map(element => [element.dataset.item, {
-    id: element.dataset.item, element, input: element.querySelector('input'), stage: element.querySelector('.ti-stage'), name: element.dataset.name, label: element.querySelector('.ti-app__name, strong').textContent, key: element.dataset.key,
+    id: element.dataset.item, element, input: element.querySelector('input'), stage: element.querySelector('.ti-stage'), name: element.dataset.name, key: element.dataset.key,
     words: wordsOf(element.dataset.name), starts: [element.dataset.name, element.dataset.find, element.dataset.item[0] === 'p' ? element.dataset.key : ''].flatMap(startsOf),
   }]));
   let picked = [];
@@ -78,10 +72,9 @@
   /** A text from each of its words on, written as one: "Visual Studio Code" is visualstudiocode, studiocode, code. */
   function startsOf(text) { const words = wordsOf(text); return words.map((_, at) => words.slice(at).join('')); }
 
-  /** The tile of an item for another place: without the mark, decoded at once so that it does not flash. */
+  /** The icon of an item for another place, decoded at once so that it does not flash. */
   function tile(id) {
     const copy = items.get(id).stage.cloneNode(true);
-    copy.querySelector('.ti-tick')?.remove();
     const image = copy.querySelector('img');
     if (image) { image.decoding = 'sync'; }
     return copy;
@@ -95,74 +88,29 @@
 
   function say(text) { $('pack-say').textContent = text; }
 
-  /* ---- the box ---- */
-  /** As large as fits: three or four beside each other, smaller ones for a large package; what then still does not fit scrolls. */
-  function fit() {
-    panel.style.setProperty('--rows', Math.max(1, Math.ceil(picked.length / 4)));
-    const width = room.clientWidth;
-    const height = room.clientHeight - 18;
-    const gap = 10;
-    const cell = columns => Math.min(columns === 3 ? 84 : 72, Math.floor((width - gap * (columns - 1)) / columns));
-    const columns = picked.length <= 3 ? 3 : 4;
-    const w = cell(columns);
-    const small = columns === 4 && Math.ceil(picked.length / 4) * (Math.min(64, w) + 45) > height;
-    pile.style.setProperty('--c', columns);
-    pile.style.setProperty('--w', w + 'px');
-    pile.style.setProperty('--s', Math.min(w, small ? 46 : columns === 3 ? 76 : 62) + 'px');
-    pile.classList.toggle('is-small', small);
-    more();
-  }
-
-  /** Fades the edge behind which there is more. */
-  function more() {
-    heap.classList.toggle('is-long', heap.scrollHeight > heap.clientHeight + 1);
-    heap.classList.toggle('is-up', heap.scrollTop < -4);
-  }
-
-  const tilt = id => [-2.5, 1.5, -1, 2.5, -1.8, 1, 2][[...id].reduce((sum, c) => sum * 7 + c.charCodeAt(0), 3) % 7];
-
+  /* ---- the bar and its list ---- */
   function draw() {
-    const before = new Map([...pile.children].map(li => [li.dataset.id, li.getBoundingClientRect()]));
     panel.dataset.state = ready ? 'ready' : picked.length ? 'open' : 'empty';
     if (companion) { $('pack-along').hidden = !(picked.includes(companion) && picked.some(isMat)); }
-    [...pile.children].forEach(li => { if (!picked.includes(li.dataset.id)) { li.remove(); } });
-    const there = new Set([...pile.children].map(li => li.dataset.id));
-    picked.filter(id => !there.has(id)).forEach(id => {
+    pile.replaceChildren(...picked.map(id => {
       const li = document.createElement('li');
       li.dataset.id = id;
-      li.style.setProperty('--r', tilt(id) + 'deg');
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('aria-label', items.get(id).name + ' herausnehmen');
-      const stage = tile(id);
-      stage.insertAdjacentHTML('beforeend', '<span class="ti-pile__out">' + icon('x') + '</span>');
       const name = document.createElement('span');
-      name.className = 'ti-pile__name';
-      name.textContent = items.get(id).label; // it says where a long word may break
-      button.append(stage, name);
+      name.textContent = items.get(id).name;
+      button.append(tile(id), name);
+      button.insertAdjacentHTML('beforeend', icon('x'));
       li.append(button);
-      pile.append(li);
-    });
-    fit();
-    // what was in the box moves to its new place
-    if (!calm.matches && !ready) {
-      [...pile.children].forEach(li => {
-        const a = before.get(li.dataset.id);
-        if (!a || !a.width) { return; }
-        const b = li.getBoundingClientRect();
-        if (Math.abs(a.left - b.left) + Math.abs(a.top - b.top) > 1) {
-          li.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }],
-            { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        }
-      });
-    }
+      return li;
+    }));
 
     const empty = picked.length === 0;
     $('pack-count').textContent = empty ? 'Klick auf eine App.' : words();
-    $('bar-count').textContent = empty ? 'Noch leer' : words();
+    $('pack-names').textContent = picked.map(id => items.get(id).name).join(', ');
     $('pack-empty').hidden = empty;
-    [go, $('bar-go'), $('pack-open')].forEach(button => button.setAttribute('aria-disabled', String(empty)));
-    $('pack-stack').replaceChildren(...picked.slice(-7).map(id => { const stage = tile(id); stage.dataset.id = id; return stage; }));
+    [go, $('pack-open')].forEach(button => button.setAttribute('aria-disabled', String(empty)));
     all('.ti-set').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.set.split(' ').every(id => picked.includes(id)))));
     // the other system starts with the same choice, as far as it has it
     // a companion that came by itself does so again over there; one that is not wanted is named
@@ -218,56 +166,17 @@
     if (still) { [form.closest('.mat-main'), document.scrollingElement].forEach(view => { if (view) { view.scrollTop += still.getBoundingClientRect().top - top; } }); }
   }
 
-  /* ---- into the box and out again: sideways evenly, a little up, then falling ---- */
-  const seen = rect => rect && rect.width && rect.bottom > 0 && rect.top < innerHeight;
-  const inBox = id => phone.matches ? $('pack-stack').querySelector(`[data-id="${id}"]`) : pile.querySelector(`[data-id="${id}"] .ti-stage`);
-
-  function fly(id, from, to, delay, land) {
-    if (calm.matches || document.hidden || !seen(from) || !to || !to.width) { land(); return; }
-    const outer = document.createElement('div');
-    const inner = document.createElement('div');
-    outer.className = 'ti-fly';
-    inner.style.setProperty('--s', to.width + 'px');
-    inner.style.transformOrigin = '0 0';
-    inner.append(tile(id));
-    outer.append(inner);
-    document.body.append(outer);
-    const scale = from.width / to.width;
-    const top = Math.min(from.top, to.top) - (phone.matches ? 20 : 46);
-    const time = Math.min(620, 380 + Math.abs(to.left - from.left) * .2);
-    outer.style.visibility = 'hidden';
-    setTimeout(() => { outer.style.visibility = ''; }, delay);
-    outer.animate([{ transform: `translateX(${from.left}px)` }, { transform: `translateX(${to.left}px)` }], { duration: time, delay, fill: 'both', easing: 'cubic-bezier(.35,.1,.5,1)' });
-    inner.animate([
-      { transform: `translateY(${from.top}px) scale(${scale}) rotate(0deg)`, easing: 'cubic-bezier(.2,.7,.4,1)' },
-      { transform: `translateY(${top}px) scale(${(scale + 1) / 2}) rotate(-7deg)`, offset: .45, easing: 'cubic-bezier(.6,0,.9,.6)' },
-      { transform: `translateY(${to.top}px) scale(1) rotate(0deg)` }], { duration: time, delay, fill: 'both' }).onfinish = () => { outer.remove(); land(); };
-  }
-
-  /** set: the box somebody clicked; the tiles that are out of sight fly from there. */
+  /** set: the button of the set somebody clicked. */
   function add(ids, set) {
     ids = ids.filter(id => items.has(id) && !picked.includes(id));
     if (!ids.length) { return; }
     if (!set) { ids.forEach(id => byHand.add(id)); }
     const along = companion && !refused && ids.some(isMat) && !picked.some(isMat) && !picked.includes(companion) && !ids.includes(companion);
     if (along) { ids.push(companion); }
-    const origin = set && set.querySelector('.ti-stage').getBoundingClientRect();
-    const from = new Map(ids.map(id => { const rect = items.get(id).stage.getBoundingClientRect(); return [id, seen(rect) ? rect : origin]; }));
-    ready = false;
+    unready();
     picked.push(...ids);
     tick(set);
     draw();
-    if (!phone.matches) { heap.scrollTop = -heap.scrollHeight; }
-    ids.forEach((id, index) => {
-      const target = inBox(id);
-      if (!target) { return; }
-      const holder = phone.matches ? target : target.closest('li');
-      const box = target.getBoundingClientRect();
-      // the tile leans: its frame is a little larger than itself
-      const to = { left: box.left + (box.width - target.offsetWidth) / 2, top: box.top + (box.height - target.offsetHeight) / 2, width: target.offsetWidth };
-      holder.style.opacity = '0';
-      fly(id, from.get(id), to, index * 55, () => { holder.style.opacity = ''; crate.classList.remove('is-bumped'); void crate.offsetWidth; crate.classList.add('is-bumped'); });
-    });
     say(ids.map(id => items.get(id).name).join(', ') + ' im Paket. ' + (along ? $('pack-along').textContent + ' ' : '') + words() + '.');
   }
 
@@ -280,23 +189,14 @@
     } else if (picked.includes(companion) && !byHand.has(companion) && !picked.some(id => isMat(id) && !ids.includes(id))) {
       ids.push(companion);
     }
-    const from = new Map(ids.map(id => [id, inBox(id)?.getBoundingClientRect()]));
-    ready = false;
+    unready();
     picked = picked.filter(id => !ids.includes(id));
     ids.forEach(id => byHand.delete(id));
     if (!picked.length) { refused = false; } // empty: a new package
     if (still && still.matches('[data-item]')) { still.classList.add('is-kept'); } // it does not fold away under the pointer
     tick(still);
     draw();
-    if (!phone.matches) {
-      ids.forEach((id, index) => {
-        const stage = items.get(id).stage;
-        const to = stage.getBoundingClientRect();
-        if (!seen(to)) { return; }
-        stage.style.opacity = '0';
-        fly(id, from.get(id), to, index * 25, () => { stage.style.opacity = ''; });
-      });
-    }
+    if (!picked.length) { open(false); }
     say(ids.map(id => items.get(id).name).join(', ') + ' herausgenommen. ' + (words() || 'Das Paket ist leer') + '.');
   }
 
@@ -309,27 +209,42 @@
     take(own.length ? own : free.length ? free : ids, button);
   }
 
-  /* ---- packing: the server makes the package, the lid closes, the download starts ---- */
+  /* ---- packing: the server makes the package, the result opens over the bar, the download starts ---- */
   function fail(text) {
     $('pack-error').textContent = text;
     $('pack-error').hidden = !text;
-    if (text && phone.matches) { sheet(true); }
   }
 
-  /** Out of reach: the page under the sheet of a phone, and while the package is made everything that would change it. */
+  const isOpen = () => form.classList.contains('is-open');
+
+  /** Out of reach: the page under the open list or result on a phone, and while the package is made everything that would change it. */
   function reach() {
-    const open = form.classList.contains('is-open');
-    $('start-side').inert = open || packing;
-    $('pack-bar').inert = open;
-    room.inert = $('pack-empty').inert = packing;
-    panel.inert = phone.matches && !open;
+    $('start-side').inert = packing || (isOpen() && phone.matches);
+    pile.inert = $('pack-clear').inert = $('pack-empty').inert = packing;
+    $('pack-bar').inert = ready;
+  }
+
+  /** The list of the package, or after packing the result: over the bar, on a phone with the page behind it out of reach. */
+  function open(wanted, focus) {
+    form.classList.toggle('is-open', wanted);
+    $('pack-list').hidden = !wanted || ready;
+    $('pack-open').setAttribute('aria-expanded', String(wanted && !ready));
+    reach();
+    if (focus) { ($('pack-open').offsetWidth ? $('pack-open') : $('start-title')).focus({ preventScroll: true }); } // the bar of a phone is gone while nothing is picked
+  }
+
+  /** Something changes after packing: the result no longer is what stands on the page. */
+  function unready() {
+    if (!ready) { return; }
+    ready = false;
+    open(false);
   }
 
   async function pack(submitter) {
     const agentOnly = submitter && submitter.id === 'agent-only';
     if (packing) { return; }
     if (!picked.length && !agentOnly && !form.querySelector('#IncludesAgent:checked')) { search.focus(); return; }
-    const button = submitter && submitter.classList.contains('ti-go') ? submitter : go;
+    const button = agentOnly ? submitter : go;
     const focused = document.activeElement;
     const body = new FormData(form);
     packing = true;
@@ -343,7 +258,7 @@
       const result = isJson ? await response.json() : null;
       if (response.ok && result && result.token) {
         answer = result;
-        await close(agentOnly);
+        done(agentOnly);
       } else {
         // 400 without a message: the anti-forgery token no longer fits (signed in or out in another tab)
         fail(result && result.error ? result.error : response.status === 400 ? 'Lade die Seite neu und versuch es noch einmal.' : response.status === 429 ? 'Zu viele Pakete auf einmal. Versuch es in einer Minute noch einmal.' : 'Das hat nicht geklappt. Versuch es noch einmal.');
@@ -358,16 +273,8 @@
     }
   }
 
-  /** Everything sinks into the box, then the lid closes and the panel shows what comes next. */
-  async function close(agentOnly) {
-    if (!calm.matches && !phone.matches && !document.hidden && !agentOnly) {
-      const floor = room.getBoundingClientRect().bottom;
-      const sinking = [...pile.children].map((li, index) => li.animate([{ transform: 'none' }, { transform: `translateY(${floor - li.getBoundingClientRect().top + 10}px)` }],
-        { duration: 300, delay: Math.min(index * 14, 280), easing: 'cubic-bezier(.6,0,.9,.6)', fill: 'forwards' }));
-      await Promise.all(sinking.map(animation => animation.finished.catch(() => null)));
-      sinking.forEach(animation => animation.cancel());
-    }
-
+  /** The package is made: what comes next. */
+  function done(agentOnly) {
     const downloads = answer.downloads || [];
     $('pack-link').value = answer.link;
     $('done-title').textContent = downloads.length ? 'Dein Paket ist fertig' : 'Dein Paket ist gespeichert';
@@ -405,44 +312,23 @@
     }
     $('done-inside').hidden = !shown.length;
 
-    morph(() => { ready = true; draw(); });
-    if (phone.matches) { sheet(true); }
+    ready = true;
+    draw();
+    open(true);
+    $('pack-done').scrollTop = 0;
     $('done-title').focus({ preventScroll: true });
     say($('done-title').textContent + '. ' + ($('done-sub').hidden ? $('done-missing').textContent : $('done-sub').textContent));
     if (downloads.length === 1 && !hand) { location.assign(downloads[0].url); }
   }
 
-  function morph(change) {
-    const a = crate.getBoundingClientRect();
-    change();
-    const b = crate.getBoundingClientRect();
-    if (!calm.matches && a.height && b.height) {
-      crate.animate([{ height: a.height + 'px', transform: `translateY(${a.bottom - b.bottom}px)`, overflow: 'hidden' }, { height: b.height + 'px', transform: 'none', overflow: 'hidden' }],
-        { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
-  }
-
-  /** Phones: the box as a sheet over the page; the rest is out of reach while it is open. */
-  function sheet(open) {
-    const isPhone = phone.matches;
-    form.classList.toggle('is-open', open && isPhone);
-    $('pack-open').setAttribute('aria-expanded', String(open && isPhone));
-    reach();
-    if (isPhone) {
-      fit();
-      // the bar is gone while nothing is picked
-      (open ? $('pack-shut') : $('pack-open').offsetWidth ? $('pack-open') : $('start-title')).focus({ preventScroll: true });
-    }
-  }
-
   function reopen() {
-    ready = false;
+    unready();
     draw();
   }
 
   /** A change of the name or the options: the finished package no longer is what stands on the page. */
   function changed(event) {
-    if (ready && event.target !== search && !event.target.closest('[data-item]')) { morph(reopen); }
+    if (ready && event.target !== search && !event.target.closest('[data-item]')) { reopen(); }
   }
 
   /* ---- search ---- */
@@ -454,11 +340,7 @@
     // anywhere in a word of the name, but only at the start of a word in the rest
     const fits = item => whole && parts.every(part => item.words.some(word => word.includes(part)) || item.starts.some(start => start.startsWith(part)));
     items.forEach(item => { item.element.hidden = query !== '' && !fits(item); });
-    all('.ti-shelf').forEach(shelf => {
-      const left = all('.ti-app:not([hidden])', shelf).length;
-      shelf.hidden = !left;
-      if (query) { shelf.style.setProperty('--n', Math.max(left, 2)); } else { shelf.style.removeProperty('--n'); }
-    });
+    all('.ti-shelf').forEach(shelf => { shelf.hidden = !shelf.querySelector('.ti-app:not([hidden])'); });
     const left = [...items.values()].filter(item => !item.element.hidden);
     if ($('start-opts')) { $('start-opts').hidden = !left.some(item => item.id[0] === 's'); }
     form.classList.toggle('is-searching', query !== ''); // without the sets, and nothing is folded away
@@ -483,25 +365,25 @@
   all('[data-os-link]').forEach(link => link.addEventListener('click', keepNames));
   $('skip-pack').addEventListener('click', event => {
     event.preventDefault();
-    if (!phone.matches) { panel.focus(); } else if (picked.length) { sheet(true); } else { search.focus(); }
+    (picked.length || !phone.matches ? panel : search).focus();
   });
   pile.addEventListener('click', event => {
     const li = event.target.closest('li');
     if (!li) { return; }
     const next = li.nextElementSibling || li.previousElementSibling;
     take([li.dataset.id]);
-    if (phone.matches && !picked.length) { sheet(false); return; }
-    (next ? next.querySelector('button') : go).focus({ preventScroll: true, focusVisible: false });
+    const left = next && pile.querySelector('[data-id="' + next.dataset.id + '"] button'); // the companion may have left with it
+    (left || pile.querySelector('button') || ($('pack-bar').offsetWidth ? go : $('start-title'))).focus({ preventScroll: true, focusVisible: false });
   });
   $('mat-more')?.addEventListener('click', () => setMore(wall.classList.contains('is-folded')));
-  $('pack-empty').addEventListener('click', () => {
+  [$('pack-empty'), $('pack-clear')].forEach(button => button.addEventListener('click', () => {
     away = [];
     take([...picked]);
     tidy();
-    if (phone.matches) { sheet(false); }
-  });
+    ($('pack-bar').offsetWidth ? $('pack-open') : $('start-title')).focus({ preventScroll: true, focusVisible: false });
+  }));
   form.addEventListener('submit', event => { event.preventDefault(); pack(event.submitter); });
-  $('pack-edit').addEventListener('click', () => { morph(reopen); go.focus({ preventScroll: true }); });
+  $('pack-edit').addEventListener('click', () => { reopen(); go.focus({ preventScroll: true }); });
   $('pack-again').addEventListener('click', () => { say('Der Download läuft.'); location.assign(answer.downloads[0].url); });
   $('done-send').addEventListener('click', async () => {
     if (!navigator.share) {
@@ -513,9 +395,10 @@
     }
     try { await navigator.share({ title: 'Dein Paket für ' + system, url: answer.link }); } catch { /* closed without a choice: the link stands under it */ }
   });
-  $('pack-open').addEventListener('click', () => { if (picked.length) { sheet(true); } });
-  [$('pack-shut'), $('pack-scrim')].forEach(element => element.addEventListener('click', () => { if (ready) { reopen(); } sheet(false); }));
-  $('pack-more')?.addEventListener('click', () => { if (phone.matches) { sheet(false); } });
+  $('pack-open').addEventListener('click', () => { if (picked.length) { open(!isOpen()); } });
+  const shut = () => { if (ready) { reopen(); } open(false, true); };
+  [...all('[data-shut]'), $('pack-scrim')].forEach(element => element.addEventListener('click', shut));
+  all('[data-options]').forEach(link => link.addEventListener('click', () => open(false)));
 
   search.addEventListener('input', filter);
   $('start-clear').addEventListener('click', () => { clearSearch(); search.focus(); });
@@ -531,39 +414,47 @@
     }
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && form.classList.contains('is-open')) { $('pack-shut').click(); return; }
+    if (event.key === 'Escape' && isOpen()) { shut(); return; }
     const on = document.activeElement;
     const typing = on && (on.isContentEditable || on.matches('textarea, select, input:not([type="checkbox"], [type="radio"])'));
-    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || typing || form.classList.contains('is-open')) { return; }
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || typing || (isOpen() && phone.matches)) { return; }
     event.preventDefault();
     search.focus();
     search.select();
   });
 
-  // the description of an app stands under its name (over it where the window ends) and moves inwards at the edge of the page
-  function placeTip(event) {
-    const app = event.target.closest('.ti-app');
-    const tip = app && app.querySelector('.ti-tip');
-    if (!tip || app.contains(event.relatedTarget)) { return; }
-    const name = app.querySelector('.ti-app__name');
-    const lowest = innerHeight - app.getBoundingClientRect().top - tip.offsetHeight - 2;
-    tip.style.setProperty('--drop', Math.min(name.offsetTop + name.offsetHeight + 2, lowest) + 'px');
-    tip.classList.toggle('is-up', lowest < name.offsetTop);
-    const middle = app.getBoundingClientRect().left + app.offsetWidth / 2;
-    const side = $('start-side').getBoundingClientRect();
-    const half = tip.offsetWidth / 2 + 8;
-    tip.style.setProperty('--shift', Math.max(side.left + half - middle, Math.min(0, side.right - half - middle)) + 'px');
+  // the description of an app stands under its row (over it where the window ends): one bubble for all, the text is the one that is read with the checkbox
+  const bubble = document.createElement('div');
+  bubble.className = 'ti-tip';
+  bubble.setAttribute('aria-hidden', 'true');
+  form.append(bubble);
+  let waiting = 0;
+  function untip() { clearTimeout(waiting); bubble.classList.remove('is-on'); }
+  function tip(app, delay) {
+    untip();
+    const text = app && app.querySelector('[id^="tip-"]');
+    if (!text) { return; }
+    waiting = setTimeout(() => {
+      const row = app.getBoundingClientRect();
+      bubble.textContent = text.textContent;
+      const above = row.bottom + bubble.offsetHeight + 6 > $('pack-bar').getBoundingClientRect().top;
+      bubble.style.left = Math.max(8, Math.min(row.left, document.documentElement.clientWidth - bubble.offsetWidth - 8)) + 'px';
+      bubble.style.top = (above ? row.top - bubble.offsetHeight - 4 : row.bottom + 4) + 'px';
+      bubble.classList.add('is-on');
+    }, delay);
   }
-  ['pointerover', 'focusin'].forEach(type => $('start-wall').addEventListener(type, placeTip));
+  $('start-wall').addEventListener('pointerover', event => { if (event.pointerType === 'mouse') { const app = event.target.closest('.ti-app'); if (!app || !app.contains(event.relatedTarget)) { tip(app, 500); } } });
+  $('start-wall').addEventListener('pointerleave', untip);
+  $('start-wall').addEventListener('focusin', event => { if (event.target.matches(':focus-visible')) { tip(event.target.closest('.ti-app'), 0); } });
+  ['focusout', 'pointerdown'].forEach(type => $('start-wall').addEventListener(type, untip));
+  document.addEventListener('scroll', untip, { capture: true, passive: true });
 
   // in the shell the bar over the apps is see-through until something scrolls under it
   const head = form.querySelector('.ti-head');
   const stick = () => head.classList.toggle('is-stuck', form.getBoundingClientRect().top < head.getBoundingClientRect().top - 2);
   document.addEventListener('scroll', stick, { capture: true, passive: true });
   stick();
-  heap.addEventListener('scroll', more, { passive: true });
-  addEventListener('resize', fit);
-  phone.addEventListener('change', () => { sheet(false); draw(); });
+  phone.addEventListener('change', reach);
 
   /* ---- start: the package of this entry of the history, else what the server ticked ---- */
   function read() {
@@ -574,10 +465,9 @@
       findAway();
     }
     ready = false;
-    pile.replaceChildren();
+    open(false);
     draw();
     filter();
-    reach();
     form.dispatchEvent(new Event('change', { bubbles: true }));
   }
   read();

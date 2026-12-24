@@ -2,7 +2,7 @@ using ThixInstall.Shared;
 
 namespace ThixInstall.Cloud.Business;
 
-/// <summary>A ready-packed box of the start page: its name and the apps in it that the visitor may see.</summary>
+/// <summary>A ready-made choice of the start page: its name and the apps in it that the visitor may see.</summary>
 public sealed record StarterSet(string Key, string Name, IReadOnlyList<PickerItem> Apps);
 
 /// <summary>
@@ -15,7 +15,6 @@ public static class StarterSets
     /// <summary>A set with fewer apps than this is no help and is not shown.</summary>
     public const int MinApps = 2;
 
-    // the first four are the ones that look out of the box: they differ from set to set
     private static readonly IReadOnlyList<(string Key, string Name, string[] Windows, string[] Mac)> Sets =
     [
         ("essentials", "Das Nötigste",

@@ -23,8 +23,8 @@ public partial class BundleWindow : ThemedWindow
     /// <summary>The height of a window that only has a message.</summary>
     private const double MessageHeight = 380;
 
-    /// <summary>A window lower than this has a lower strip of icons: the room belongs to the steps.</summary>
-    private const double LowHeight = 580;
+    /// <summary>Free below the steps of a small bundle: a row that fails gets higher.</summary>
+    private const double SpareHeight = 40;
 
     private readonly ObservableCollection<BundleStepViewModel> _list = [];
     private IReadOnlyList<BundleStepViewModel> _steps = [];
@@ -34,6 +34,7 @@ public partial class BundleWindow : ThemedWindow
     private Action<bool>? _done;
     private bool _running;
     private bool _agentInstalled;
+    private BundleStepViewModel? _shown;
 
     public BundleWindow()
     {
@@ -57,7 +58,6 @@ public partial class BundleWindow : ThemedWindow
         // maximized, Windows lets the edge of the window hang over the screen: the caption buttons lie right there
         this[!PaddingProperty] = this[!OffScreenMarginProperty];
         Resized += (_, _) => MaximizeIcon.Data = Ui.Icon(WindowState == WindowState.Maximized ? "Icon.Restore" : "Icon.Maximize");
-        SizeChanged += (_, e) => IconStrip.Height = e.NewSize.Height < LowHeight ? 64 : 98;
         Closing += (_, e) =>
         {
             if (_running)
@@ -130,8 +130,9 @@ public partial class BundleWindow : ThemedWindow
         _run = run;
         _steps = run.Steps.Select((step, index) => new BundleStepViewModel(index, step)).ToList();
         LoadIcons(run.Ticket.CloudUrl);
-        Icons.SetSteps(_steps);
         Refresh();
+        UpdateLayout();
+        Shrink(Height - Math.Max(0, Scroller.Bounds.Height - Steps.DesiredSize.Height - SpareHeight));
     }
 
     /// <summary>Runs until no step is open, also none that was tried again meanwhile.</summary>
@@ -179,37 +180,64 @@ public partial class BundleWindow : ThemedWindow
         }
 
         Sort();
-        Icons.Refresh();
         var total = _steps.Count;
         var succeeded = _steps.Count(step => step.IsSucceeded);
         var running = _steps.FirstOrDefault(step => step.IsRunning);
-        var count = _steps.All(step => step.Step.Script is not null)
+        var isScripts = _steps.All(step => step.Step.Script is not null);
+        var count = isScripts
             ? F("{0} von {1} erledigt", "{0} of {1} done", succeeded, total)
             : F("{0} von {1} installiert", "{0} of {1} installed", succeeded, total);
 
         var missing = _steps.Where(step => !step.IsSucceeded).ToList();
-        Headline.Text = _running ? count
+        Headline.Text = _running && isCancelled ? count
+            : _running ? isScripts ? T("Dein Paket läuft", "Your bundle is running")
+                : total == 1 ? T("Deine App wird installiert", "Installing your app")
+                : T("Deine Apps werden installiert", "Installing your apps")
             : missing.Count == 0 ? T("Alles drauf.", "All set.")
             : isCancelled ? T("Abgebrochen", "Canceled")
             : count;
         Subline.Text = _running && isCancelled
                 ? running is null ? T("Wird abgebrochen.", "Canceling.") : F("Wird abgebrochen. {0} endet noch.", "Canceling. {0} still finishes.", running.Name)
-            : _running ? T("Du kannst nebenbei weiterarbeiten.", "You can keep working.")
+            : _running ? F("{0} von {1} fertig. Du kannst nebenbei weiterarbeiten.", "{0} of {1} done. You can keep working.", succeeded, total)
             : isCancelled && missing.Count > 0 ? $"{count}."
             : missing.Count == 1 ? F("{0} fehlt noch.", "{0} is still missing.", missing[0].Name)
             : missing.Count > 1 ? F("{0} fehlen noch.", "{0} are still missing.", missing.Count)
             : _agentInstalled ? T("ThixInstall hält deine Apps ab jetzt aktuell.", "ThixInstall keeps your apps up to date from now on.")
             : T("Du kannst das Fenster schließen.", "You can close the window.");
 
-        // only a download has a number; an installer says nothing until it is finished
-        Now.IsVisible = _running;
-        NowText.Text = running?.RunningText ?? T("Einen Moment …", "One moment …");
-        NowDetail.Text = running?.Step.Progress is { } loaded ? F("{0} % geladen", "{0} % downloaded", (int)(Math.Clamp(loaded, 0, 1) * 100)) : "";
-        Bar.Show(succeeded, total, running is not null, running?.Step.Progress);
-
         CancelButton.IsVisible = _running;
         DoneButton.IsVisible = !_running;
         LogButton.IsVisible = !_running && _steps.Any(step => step.IsFailed);
+        Follow(running);
+    }
+
+    /// <summary>Behind many failed steps the running one would be out of sight; at the end the failed ones count.</summary>
+    private void Follow(BundleStepViewModel? running)
+    {
+        if (running is not null && running != _shown)
+        {
+            _shown = running;
+            UpdateLayout();
+            Steps.ContainerFromItem(running)?.BringIntoView();
+        }
+        else if (!_running && _shown is not null)
+        {
+            _shown = null;
+            Scroller.Offset = default;
+        }
+    }
+
+    /// <summary>A small bundle gets a small window, still in the middle of where it was.</summary>
+    private void Shrink(double height)
+    {
+        var target = Math.Max(MinHeight, height);
+        if (WindowState != WindowState.Normal || target >= Height)
+        {
+            return;
+        }
+
+        Position = Position.WithY(Position.Y + (int)((Height - target) / 2 * DesktopScaling));
+        Height = target;
     }
 
     /// <summary>Failed ones first, then what runs, what waits and what is finished; the rows keep their controls.</summary>
@@ -242,7 +270,7 @@ public partial class BundleWindow : ThemedWindow
         DoneButton.IsVisible = true;
         DoneLabel.Icon = Ui.Icon("Icon.Close");
         DoneLabel.Text = T("Schließen", "Close");
-        Height = Math.Min(Height, MessageHeight);
+        Shrink(MessageHeight);
     }
 
     private void LoadIcons(string cloudUrl)

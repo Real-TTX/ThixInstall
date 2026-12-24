@@ -5,7 +5,7 @@ using ThixInstall.Shared;
 namespace ThixInstall.Cloud.Pages.Bundles;
 
 /// <summary>
-/// The page of a bundle behind its link (anybody who has the link): the packed box with what is in it, the download per system, the link to pass on. It
+/// The page of a bundle behind its link (anybody who has the link): what is in it, the download per system, the link to pass on. It
 /// never starts a download by itself.
 /// </summary>
 public sealed class PublicModel : AppPageModel

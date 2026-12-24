@@ -69,13 +69,17 @@ async function matApps(browser, watch) {
   const launcher = 'matlauncher';
   const app = (key) => page.locator('.ti-app[data-key="' + key + '"]');
   const has = (key) => app(key).locator('input').isChecked();
-  const takeOut = async (key) => page.click('#pack-pile button[aria-label^="' + await app(key).getAttribute('data-name') + ' "]');
+  const takeOut = async (key) => {
+    await page.click('#pack-open');
+    await page.click('#pack-pile button[aria-label^="' + await app(key).getAttribute('data-name') + ' "]');
+    if (await page.locator('#pack-list').isVisible()) { await page.keyboard.press('Escape'); }
+  };
   const count = () => page.innerText('#pack-count');
   const along = page.locator('#pack-along');
 
   await app(first).click();
   check(await has(launcher) && await count() === '2 Apps', 'a click on the first Mat app brings MatLauncher along');
-  check(await along.isVisible() && await along.innerText() === 'MatLauncher hält deine Mat-Apps aktuell.', 'and the box says why');
+  check(await along.isVisible() && await along.innerText() === 'MatLauncher hält deine Mat-Apps aktuell.', 'and the bar says why');
   await app(second).click();
   await app(first).click();
   check(await has(launcher) && await has(second), 'it stays while there is a Mat app');
@@ -134,11 +138,11 @@ async function matApps(browser, watch) {
   check(await has(launcher), 'picked by hand it stays after the last Mat app');
   await page.click('#pack-empty');
 
-  // an empty box is a new package, also when it was emptied piece by piece
+  // an empty package is a new one, also when it was emptied piece by piece
   await app(launcher).click();
   await app(launcher).click();
   await app(first).click();
-  check(await has(launcher), 'taken out of a box that is empty then, it comes along with the next Mat app');
+  check(await has(launcher), 'taken out of a package that is empty then, it comes along with the next Mat app');
   await takeOut(launcher);
   await app(first).click();
   await app(second).click();
@@ -168,6 +172,8 @@ async function matApps(browser, watch) {
 
   // the section: the most important ones first, all of them behind the button
   const total = await page.locator('#mat-apps .ti-app').count();
+  check(await page.locator('#mat-apps .ti-app:visible').count() === total && await page.locator('#mat-more').isHidden(), 'a wide page shows all Mat apps');
+  await page.setViewportSize({ width: 600, height: 900 });
   const visible = () => page.locator('#mat-apps .ti-app:visible').count();
   const more = page.locator('#mat-more');
   if (await more.isVisible()) {
@@ -183,9 +189,12 @@ async function matApps(browser, watch) {
     await app(last).click();
     await more.click();
     check(await app(last).isVisible() && await visible() < total, 'folded again, a picked one stays');
-    await page.click('#pack-empty');
+    await page.click('#pack-open');
+    await page.click('#pack-clear');
     check(await app(last).isHidden(), 'until it is taken out');
   }
+
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // the install options: one closed row, only there with a Mat app that asks something
   const setup = page.locator('#mat-setup');
@@ -247,15 +256,21 @@ async function matApps(browser, watch) {
     await anon.goto(base + '/?os=windows');
     const box = (p) => p.locator('#paket').getAttribute('data-state');
     const count = (p) => p.locator('#pack-count').innerText();
-    check(await anon.locator('.ti-app').count() > 20, 'the catalog shows the apps as icons');
-    check(await box(anon) === 'empty' && await count(anon) === 'Klick auf eine App.', 'the box is empty and says what to do');
+    check(await anon.locator('.ti-app').count() > 20, 'the catalog lists the apps');
+    check(await box(anon) === 'empty' && await count(anon) === 'Klick auf eine App.', 'the package is empty and says what to do');
     await shot(anon, 'cloud-start');
     for (const key of ['firefox', 'vlc', '7zip']) {
       await anon.click('.ti-app[data-key="' + key + '"]');
     }
     await anon.locator('.ti-opt', { hasText: 'Dateiendungen anzeigen' }).click();
-    check(await count(anon) === '3 Apps, 1 Einstellung', 'three apps and a setting are in the box');
-    check(await anon.locator('#pack-pile li').count() === 4, 'the box shows each of them');
+    check(await count(anon) === '3 Apps, 1 Einstellung', 'three apps and a setting are in the package');
+    check(await anon.innerText('#pack-names') === 'Firefox, VLC media player, 7-Zip, Dateiendungen anzeigen', 'the bar names them in the order of the clicks');
+    check(await anon.locator('#pack-list').isHidden(), 'the list of the package is closed');
+    await anon.click('#pack-open');
+    check(await anon.locator('#pack-pile li:visible').count() === 4, 'opened it shows each of them');
+    await anon.screenshot({ path: path.join(shots, 'cloud-start-list.png') });
+    await anon.keyboard.press('Escape');
+    check(await anon.locator('#pack-list').isHidden(), 'and Escape closes it');
 
     await anon.evaluate(() => { document.activeElement && document.activeElement.blur(); });
     await anon.keyboard.press('/');
@@ -269,8 +284,10 @@ async function matApps(browser, watch) {
     }
     await anon.keyboard.press('Escape');
     check(await anon.locator('.ti-app:visible').count() > 20, 'Escape brings all apps back');
+    await anon.click('#pack-open');
     await anon.click('#pack-pile button[aria-label^="Spotify"]');
-    check(!await anon.isChecked('.ti-app[data-key="spotify"] input') && await count(anon) === '3 Apps, 1 Einstellung', 'a click in the box takes an app out');
+    check(!await anon.isChecked('.ti-app[data-key="spotify"] input') && await count(anon) === '3 Apps, 1 Einstellung', 'a click in the list takes an app out');
+    await anon.click('#pack-open');
 
     const set = anon.locator('.ti-set').first();
     await set.click();
@@ -292,10 +309,10 @@ async function matApps(browser, watch) {
     await anon.click('#pack-go');
     await anon.waitForSelector('#paket[data-state=ready]');
     const link = await anon.inputValue('#pack-link');
-    check(/\/b\/[0-9a-f]{32}$/.test(link), 'the closed box shows the link to pass on');
+    check(/\/b\/[0-9a-f]{32}$/.test(link), 'the result shows the link to pass on');
     const bundleToken = link.split('/').pop();
     const hasProgram = await anon.locator('#done-missing').isHidden();
-    check(await anon.innerText('#done-title') === (hasProgram ? 'Dein Paket ist fertig' : 'Dein Paket ist gespeichert'), 'the box says whether there is a download');
+    check(await anon.innerText('#done-title') === (hasProgram ? 'Dein Paket ist fertig' : 'Dein Paket ist gespeichert'), 'the result says whether there is a download');
     await anon.waitForTimeout(500);
     await anon.screenshot({ path: path.join(shots, 'cloud-start-done.png') });
     check(await anon.locator('#done-inside li').count() === 4, 'and shows what was packed');
@@ -435,15 +452,15 @@ async function matApps(browser, watch) {
     check(overflow <= 1, 'the start page fits a phone without sideways scrolling');
     check(!await mobile.locator('#pack-bar').isVisible(), 'without a pick there is no bar at the bottom');
     await mobile.tap('.ti-app[data-key="firefox"]');
-    check(await mobile.innerText('#bar-count') === '1 App', 'the bar at the bottom counts');
+    check(await mobile.innerText('#pack-count') === '1 App', 'the bar at the bottom counts');
     await mobile.waitForTimeout(700);
     await mobile.screenshot({ path: path.join(shots, 'cloud-phone-start.png') });
     await mobile.tap('#pack-open');
     await mobile.waitForTimeout(500);
-    check(await mobile.locator('#pack-pile li').isVisible(), 'and opens the box');
-    await mobile.screenshot({ path: path.join(shots, 'cloud-phone-box.png') });
+    check(await mobile.locator('#pack-pile li').isVisible(), 'and opens the list');
+    await mobile.screenshot({ path: path.join(shots, 'cloud-phone-list.png') });
     await mobile.tap('#pack-go');
-    await mobile.locator('.ti-panel[data-state="ready"]').waitFor();
+    await mobile.locator('#paket[data-state="ready"]').waitFor();
     await mobile.waitForTimeout(700);
     await mobile.screenshot({ path: path.join(shots, 'cloud-phone-ready.png') });
     await mobile.tap('#done-send');

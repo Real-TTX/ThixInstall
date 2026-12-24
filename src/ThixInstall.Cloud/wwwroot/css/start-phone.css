@@ -1,86 +1,66 @@
-/* ThixInstall.Cloud: the start page on a phone and in a window too narrow for the box beside the apps. The width is in the media attribute of the link (Pages/Index.cshtml):
-   beside the menu of a signed-in person the page is narrow sooner. js/start.js asks the same attribute. The box lies at the bottom edge and opens as a sheet. */
+/* ThixInstall.Cloud: the start page on a phone. The width is in the media attribute of the link (Pages/Index.cshtml), js/start.js asks the same attribute:
+   here the bar comes with the first pick, and its list and the result lie over the page, which is out of reach until they are closed. */
 
-.ti-start { display: block; padding-bottom: calc(118px + var(--mat-safe-bottom)); }
-.ti-side__in, .ti-start--in .ti-side__in { padding: 0 var(--mat-content-pad) 24px; }
+.ti-start, .ti-start--in { --ti-pad: 16px; --row: 46px; --s: 26px; }
+.ti-side__in { padding-bottom: 24px; }
 
 /* one row with the search and the system stays at the top, the name above it scrolls away */
-.ti-head { top: -48px; }
+.ti-head { top: -50px; }
 .ti-start--in .ti-head { top: var(--ti-top); }
-.ti-head.is-stuck { box-shadow: 0 1px 0 var(--mat-border); }
-.ti-head__in, .ti-start--in .ti-head__in { flex-wrap: wrap; gap: 2px 10px; padding: 8px var(--mat-content-pad); }
+.ti-head__in { flex-wrap: wrap; gap: 0 18px; padding-block: 6px 8px; }
 .ti-start:not(.ti-start--in) .ti-head__in::before { content: ""; order: 3; flex: 1 1 100%; }
-.ti-start--in .ti-head__in { padding-top: 4px; }
-.ti-head .ti-signin { min-height: 44px; }
-.ti-brand + .ti-os, .ti-os { order: 5; flex: none; margin: 0; padding: 2px; }
-.ti-os a { justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; }
-.ti-os svg { display: block; flex: none; }
-.ti-find { order: 4; flex: 1 1 0; min-width: 0; max-width: none; }
-.ti-find input { height: 48px; font-size: 16px; }
-.ti-find .mat-icon { top: 14px; }
-.ti-find kbd { display: none; }
-.ti-lead { padding-top: 10px; }
+.ti-find { order: 4; flex: 1 1 0; }
+.ti-find input { height: 44px; font-size: 16px; }
+.ti-find .mat-icon { top: 13px; }
+.ti-os { order: 5; gap: 16px; }
+.ti-os a { min-height: 44px; }
 
-.ti-lead h1 { font-size: clamp(21px, 6.65vw, 26px); }
-.ti-lead h1:focus { outline: none; box-shadow: none; }
-.ti-lead p { margin-top: 4px; font-size: 15px; }
+.ti-lead { display: block; padding: 10px 0 8px; }
+.ti-lead h1 { font-size: clamp(21px, 6.65vw, 27px); }
 .is-searching .ti-lead { display: none; }
-.ti-shelf .ti-label { margin-bottom: 4px; }
-.ti-shelf__head .ti-label { margin: 0; }
-.ti-label { font-size: 17px; line-height: 24px; font-weight: 650; letter-spacing: -.01em; color: var(--mat-text); }
-.ti-sets__row { grid-auto-columns: 158px; gap: 12px; margin-inline: calc(var(--mat-content-pad) * -1); padding: 0 var(--mat-content-pad) 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--mat-content-pad); scrollbar-width: none; }
-.ti-sets__row::-webkit-scrollbar { display: none; }
-.ti-set { scroll-snap-align: start; }
-.ti-set .ti-set__peek { --s: 38px; gap: 5px; }
-.ti-set .ti-set__front { padding: 0 13px; font-size: 15px; }
-.ti-shelf--own .ti-sets { grid-auto-columns: 178px; margin-block: 8px 0; }
-.ti-wall { margin-top: 12px; }
-@container side (max-width: 540px) { .ti-wall { --s: 64px; --spill: 14px; row-gap: 18px; } .ti-app { min-height: 0; padding: 7px 0; } .ti-app__name { margin-top: 8px; } .ti-os a:not([aria-current]) { gap: 0; font-size: 0; } .ti-app__name { font-size: 12.5px; line-height: 16px; } .ti-opts__row { grid-template-columns: 1fr; } }
-@container side (max-width: 330px) { .ti-app__name { font-size: 11.5px; } }
-.ti-tip { display: none; }
+.ti-label { font-size: 17px; line-height: 24px; }
+/* the sets in one line, more of them with the finger */
+.ti-sets { flex-wrap: nowrap; gap: 2px; margin-inline: calc(var(--ti-pad) * -1); padding-inline: calc(var(--ti-pad) - 8px); overflow-x: auto; scrollbar-width: none; }
+.ti-sets::-webkit-scrollbar { display: none; }
+.ti-sets__title { display: none; }
+.ti-lead .ti-sets { margin-top: 4px; }
+.ti-shelf__head .ti-sets { margin-right: calc(var(--in) * -1); }
+.ti-set, .ti-shelf__head .ti-set { flex: none; min-height: 44px; font-size: 15px; }
+.ti-shelf__head { display: block; }
+.ti-shelf__head .ti-label { margin-top: 6px; }
+.ti-app { gap: 14px; font-size: 16.5px; }
+.ti-app > .mat-icon { width: 20px; height: 20px; }
+.ti-shelf { padding-bottom: 18px; }
+.ti-opts__row { grid-template-columns: 1fr; }
+.ti-opt { gap: 14px; padding-block: 10px; }
+.ti-opt strong { font-size: 16.5px; line-height: 22px; }
+.ti-opt small { font-size: 14px; }
 
-/* ---- The bar at the bottom: it comes with the first pick. Signed in it is always there (a package of ThixInstall alone) ---- */
-.ti-start:not(.ti-start--in, :has([data-item] input:checked)) .ti-bar { display: none; }
-.ti-start:not(.ti-start--in, :has([data-item] input:checked)) { padding-bottom: var(--mat-safe-bottom); }
-.ti-start:not(:has([data-item] input:checked)) .ti-bar { padding-top: 0; }
-.ti-start:not(:has([data-item] input:checked)) .ti-bar__front { border-radius: 0; box-shadow: 0 -1px 0 var(--mat-border); }
-@keyframes ti-bar-in { from { opacity: 0; } }
-.ti-bar { position: fixed; z-index: 60; inset: auto 0 0; display: block; animation: ti-bar-in .2s; padding-top: 34px; border-radius: 20px 20px 0 0; background: linear-gradient(var(--ti-field), var(--ti-field-low)); }
-.ti-bar__stack { --s: 44px; position: absolute; left: 18px; right: 18px; top: 10px; display: flex; gap: 7px; height: 44px; overflow: hidden; }
-.ti-bar__stack .ti-stage { box-shadow: 0 2px 5px rgba(2, 30, 26, .35); }
-.ti-bar__front { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(10px + var(--mat-safe-bottom)) 18px; border-radius: 5px 5px 0 0; background: var(--ti-card); box-shadow: 0 -5px 10px -5px rgba(2, 39, 33, .5); }
-.ti-bar__open { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 52px; padding: 0; border: 0; background: none; color: var(--mat-text); font: inherit; text-align: left; cursor: pointer; }
-.ti-bar__open strong { display: block; font-size: 16px; font-weight: 650; line-height: 1.25; }
-.ti-bar__open small { display: block; font-size: 13px; color: var(--mat-text-muted); }
-.ti-bar__open .mat-icon { width: 20px; height: 20px; color: var(--mat-text-muted); }
-.ti-bar__open[aria-disabled="true"] { cursor: default; }
-.ti-bar__open[aria-disabled="true"] .mat-icon { display: none; }
-.ti-bar .ti-go { width: auto; height: 52px; padding: 0 18px; font-size: 16px; }
+/* ---- The bar: it comes with the first pick. Signed in it is always there (a package of ThixInstall alone) ---- */
+.ti-start:not(.ti-start--in, :has([data-item] input:checked)) .ti-dock { display: none; }
+.ti-start:not(.ti-start--in, :has([data-item] input:checked)) { padding-bottom: var(--mat-safe-bottom, 0px); }
+.ti-bar .ti-dock__in { grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; padding-block: 10px calc(10px + var(--mat-safe-bottom, 0px)); }
+.ti-bar .ti-along { grid-area: 4 / 1 / 5 / -1; margin: 6px 0 0; }
+.ti-bar .ti-bar__open { grid-row: 2 / span 2; display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: start; gap: 0 6px; width: 100%; min-height: 48px; align-content: center; }
+.ti-bar__open .mat-icon { grid-area: 1 / 2; }
+.ti-bar__names { grid-area: 2 / 1 / 3 / -1; max-width: 100%; font-size: 13.5px; }
+.ti-bar :is(.ti-bar__empty, .ti-bar__more) { display: none; }
+.ti-bar .ti-go { grid-column: 2; }
+.ti-bar .ti-go .mat-icon { display: none; }
+.ti-bar .ti-go { padding: 0 18px; }
+.ti-go__long { display: none; }
+.ti-go__short { display: inline; }
 
-/* ---- The box as a sheet: the page behind it stays where it is ---- */
+/* ---- The list and the result over the page ---- */
 :root:has(.ti-start.is-open), :root:has(.ti-start.is-open) .mat-main { overflow: hidden; }
-.ti-scrim { position: fixed; z-index: calc(var(--mat-z-topbar) + 10); inset: 0; display: block; background: var(--mat-overlay); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-.ti-panel, .ti-start--in .ti-panel { position: fixed; z-index: calc(var(--mat-z-topbar) + 20); inset: auto 0 0; height: min(88dvh, calc(var(--rows, 2) * 111px + var(--front, 318px))); padding: 14px 20px calc(18px + var(--mat-safe-bottom)); border-radius: 24px 24px 0 0; transform: translateY(102%); visibility: hidden; transition: transform .34s var(--mat-ease), visibility .34s; overflow: hidden auto; }
-.ti-start.is-open .ti-panel { transform: none; visibility: visible; transition: transform .34s var(--mat-ease); } /* visible at once: the focus goes in */
-.ti-start.is-open .ti-scrim { opacity: 1; visibility: visible; }
-.ti-shut { position: absolute; right: 12px; top: 12px; z-index: 5; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ti-on-field) 16%, transparent); color: var(--ti-on-field); cursor: pointer; }
-.ti-shut .mat-icon { width: 22px; height: 22px; }
-.ti-heap { top: 50px; }
-/* the narrowest phones: the words of the main button need the whole width, the sentence about MatLauncher two lines */
-@media (max-width: 359px) { .ti-panel { --front: 338px; } .ti-panel .ti-crate__open { padding-inline: 18px; } .ti-panel .ti-go, .ti-start--in .ti-panel .ti-go { gap: 8px; padding: 0 6px; font-size: 14.5px; } }
-.ti-panel[data-state="ready"] { height: auto; max-height: 94dvh; padding-top: 68px; }
-.ti-pile__out { width: 24px; height: 24px; }
-.ti-crate__send { margin-top: 20px; }
-.is-hand .ti-share { margin-top: 12px; }
-/* a phone on its side: the box beside its label, the bar without the icons */
-@media (max-height: 520px) {
-  .ti-bar { padding-top: 0; }
-  .ti-bar__stack { display: none; }
-  .ti-panel, .ti-start--in .ti-panel { flex-direction: row; align-items: stretch; gap: 20px; height: min(96dvh, 340px); }
-  .ti-panel:not([data-state="ready"]) .ti-crate { flex: 0 0 min(48%, 360px); align-self: flex-end; }
-  .ti-panel:not([data-state="ready"]) .ti-shut { right: auto; left: 12px; }
-  .ti-panel:not([data-state="ready"]) .ti-heap { top: 0; }
-  .ti-panel[data-state="ready"] { height: auto; padding-top: 14px; }
-  .ti-panel[data-state="ready"] .ti-crate { width: min(100%, 460px); }
-}
-@media (min-width: 900px) { .ti-start--in .ti-bar { left: var(--mat-nav-w); } .ti-panel, .ti-start--in .ti-panel { left: auto; right: 0; width: 420px; border-radius: 24px 0 0 0; } }
+.is-open .ti-scrim { position: fixed; z-index: calc(var(--mat-z-topbar) + 10); inset: 0; display: block; background: var(--mat-overlay); }
+.is-open .ti-dock { z-index: calc(var(--mat-z-topbar) + 20); }
+.ti-drawer { max-height: calc(80vh - 100px); max-height: calc(80dvh - 100px); }
+#pack-clear, .ti-drawer a.ti-text-btn { display: inline-flex; }
+.ti-pile { grid-template-columns: minmax(0, 1fr); --s: 26px; }
+.ti-pile button { min-height: 46px; gap: 14px; font-size: 16.5px; }
+.ti-done { max-height: 94vh; max-height: 94dvh; }
+.ti-done .ti-dock__in { display: block; padding-block: 24px calc(14px + var(--mat-safe-bottom, 0px)); }
+.ti-done .ti-steps { margin-top: 14px; }
+.ti-done .ti-share { margin-top: 12px; }
+.ti-done .ti-go { width: 100%; }

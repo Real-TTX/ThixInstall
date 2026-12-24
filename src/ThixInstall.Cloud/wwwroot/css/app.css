@@ -6,6 +6,16 @@
 /* The accent: the teal of the logo. White text on it reaches 4.5:1; links use the toolkit's derived text colour. */
 [data-app="thixinstall"] { --mat-app-accent: #0F7B6C; }
 
+/* ThixInstall is flat ("Die Liste", css/start.css): a white page, lines instead of shadows, no glow. Only what floats (menus, dialogs) keeps its shadow. */
+:root[data-app="thixinstall"][data-look] {
+  --mat-canvas: none; --mat-shadow-1: none; --mat-shadow-primary: none; --mat-shadow-logo: none; --mat-shadow-field: none;
+}
+:root[data-app="thixinstall"][data-look][data-theme="light"] { --mat-bg: #fff; --mat-bg-2: #f3f6f5; --mat-surface-2: #f6f8f7; --mat-surface-3: #eff3f2; --mat-border: rgba(15, 35, 30, .13); }
+@media not (prefers-color-scheme: dark) { :root[data-app="thixinstall"][data-look]:not([data-theme="dark"]) { --mat-bg: #fff; --mat-bg-2: #f3f6f5; --mat-surface-2: #f6f8f7; --mat-surface-3: #eff3f2; --mat-border: rgba(15, 35, 30, .13); } }
+@media (prefers-color-scheme: dark) { :root[data-app="thixinstall"][data-look]:not([data-theme="light"]) { --mat-canvas: none; --mat-shadow-1: none; --mat-shadow-primary: none; --mat-shadow-logo: none; } }
+:root[data-app="thixinstall"][data-look][data-theme="dark"] { --mat-canvas: none; --mat-shadow-1: none; --mat-shadow-primary: none; --mat-shadow-logo: none; }
+:is(.mat-card, .mat-toolbar, .mat-table-wrap, .mat-empty--framed, .mat-stats > .mat-stat, .mat-auth__card) { border-color: var(--mat-border); }
+
 /* ---- Shell ------------------------------------------------------------------------------------------------------- */
 .ti-brand { display: inline-flex; align-items: center; gap: var(--mat-space-2); color: inherit; text-decoration: none; }
 .ti-brand:hover { text-decoration: none; }

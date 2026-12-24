@@ -1,8 +1,8 @@
 @page "/"
 @model ThixInstall.Cloud.Pages.IndexModel
 @{
-    // The one special view of the app (MatDesign: an app may have a view of its own where the app needs it, built on the toolkit): the apps as icons on
-    // the left, the package as an open box on the right (css/start.css, js/start.js). Signed in it stands in the shell; visitors see it without a menu.
+    // The one special view of the app (MatDesign: an app may have a view of its own where the app needs it, built on the toolkit): all apps as
+    // names in columns, the package as a bar at the bottom (css/start.css, js/start.js). Signed in it stands in the shell; visitors see it without a menu.
     // No style attributes and no inline script: the policy of the cloud allows neither.
     Layout = Model.SignedIn ? "_Layout" : "_LayoutPublic";
     ViewData["Title"] = Model.SignedIn ? "Paket zusammenstellen" : Ui.AppName;
@@ -21,7 +21,7 @@
 }
 @section Head {
     <link rel="stylesheet" href="~/css/start.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/start-phone.css" asp-append-version="true" id="start-phone" media="(max-width: @(Model.SignedIn ? "1219px" : "999px"))" />
+    <link rel="stylesheet" href="~/css/start-phone.css" asp-append-version="true" id="start-phone" media="(max-width: 699px)" />
 }
 @section Scripts {
     <script src="~/js/start.js" asp-append-version="true"></script>
@@ -62,8 +62,20 @@
 
         <div class="ti-side__in">
             <div class="ti-lead">
+                <div>
                 <h1 id="start-title" tabindex="-1">Was soll auf @(Model.SignedIn ? "den" : "deinen") Rechner?</h1>
                 <p>Such dir Apps aus. Du bekommst ein Programm, das alle installiert.</p>
+                </div>
+                @if (Model.Sets.Count > 0)
+                {
+                    <div class="ti-sets" id="start-sets" role="group" aria-labelledby="sets-title">
+                        <span class="ti-sets__title" id="sets-title">Fertig gepackt</span>
+                        @foreach (var set in Model.Sets)
+                        {
+                            <partial name="_StartSet" model="set" />
+                        }
+                    </div>
+                }
             </div>
             <p class="ti-away" id="start-away" role="status" hidden></p>
 
@@ -83,41 +95,30 @@
                 </div>
             }
 
-            @if (Model.Sets.Count > 0)
-            {
-                <section class="ti-sets" id="start-sets" aria-labelledby="sets-title">
-                    <h2 class="ti-label" id="sets-title">Fertig gepackt</h2>
-                    <div class="ti-sets__row">
-                        @foreach (var set in Model.Sets)
-                        {
-                            <partial name="_StartSet" model="set" />
-                        }
-                    </div>
-                </section>
-            }
-
             <div class="ti-wall" id="start-wall">
                 @if (Model.MatApps.Count > 0)
                 {
-                    @* Our own apps: the most important ones in two rows, the rest behind the button (css/start.css counts them per width; without a script all stand there) *@
+                    @* Our own apps. Where there is only room for one or two columns the first ones stand there, the rest behind the button; without a script all do *@
                     <section class="ti-shelf ti-shelf--own is-folded" id="mat-apps" aria-labelledby="mat-title">
                         <div class="ti-shelf__head">
                             <h2 class="ti-label" id="mat-title">@MatAppCatalog.Category</h2>
-                            <button type="button" class="ti-text-btn ti-shelf__more" id="mat-more" aria-expanded="false" aria-controls="mat-apps"><span data-more="Alle @Model.MatApps.Count zeigen" data-less="Weniger zeigen">Alle @Model.MatApps.Count zeigen</span>@Ui.Icon("chevron-down")</button>
+                            @if (Model.MatSets.Count > 0)
+                            {
+                                <div class="ti-sets" role="group" aria-label="@MatAppCatalog.Category, fertig gepackt">
+                                    @foreach (var set in Model.MatSets)
+                                    {
+                                        <partial name="_StartSet" model="set" />
+                                    }
+                                </div>
+                            }
                         </div>
-                        @foreach (var p in Model.MatApps)
-                        {
-                            <partial name="_StartApp" model="new StartApp(p, Model.PackageIds.Contains(p.Id), IsCompanion: p.Id == Model.Companion?.Id)" />
-                        }
-                        @if (Model.MatSets.Count > 0)
-                        {
-                            <div class="ti-sets ti-sets__row" role="group" aria-label="@MatAppCatalog.Category, fertig gepackt">
-                                @foreach (var set in Model.MatSets)
-                                {
-                                    <partial name="_StartSet" model="set" />
-                                }
-                            </div>
-                        }
+                        <div class="ti-rows" id="mat-rows">
+                            @foreach (var p in Model.MatApps)
+                            {
+                                <partial name="_StartApp" model="new StartApp(p, Model.PackageIds.Contains(p.Id), IsCompanion: p.Id == Model.Companion?.Id)" />
+                            }
+                        </div>
+                        <button type="button" class="ti-text-btn ti-shelf__more" id="mat-more" aria-expanded="false" aria-controls="mat-rows"><span data-more="Alle @Model.MatApps.Count zeigen" data-less="Weniger zeigen">Alle @Model.MatApps.Count zeigen</span>@Ui.Icon("chevron-down")</button>
                         @if (setups.Count > 0)
                         {
                             @* The install options (SETUP-08), prefilled with the defaults of the apps: closed, and only there while a Mat app with options is picked *@
@@ -133,15 +134,20 @@
                         }
                     </section>
                 }
+                @if (Model.Shelves.Count > 0)
+                {
+                <div class="ti-shelves">
                 @foreach (var shelf in Model.Shelves)
                 {
-                    <section class="ti-shelf" data-n="@Math.Min(shelf.Columns, 12)" aria-label="@shelf.Category">
+                    <section class="ti-shelf" aria-label="@shelf.Category">
                         <h2 class="ti-label">@shelf.Category</h2>
                         @foreach (var p in shelf.Items)
                         {
                             <partial name="_StartApp" model="new StartApp(p, Model.PackageIds.Contains(p.Id))" />
                         }
                     </section>
+                }
+                </div>
                 }
             </div>
 
@@ -154,8 +160,9 @@
                         {
                             <label class="ti-opt" data-item="s@(s.Id)" data-key="@s.Key" data-name="@s.Name" data-find="@($"{s.Description} {s.Category} Einstellung Skript")">
                                 <input type="checkbox" name="ScriptIds" value="@s.Id" checked="@Model.ScriptIds.Contains(s.Id)" aria-label="@s.Name" aria-describedby="@(s.Description is null ? null : $"about-{s.Id}")" />
-                                @Ui.Stage(s, tick: true)
-                                <span class="ti-opt__text"><strong>@Ui.Soft(s.Name)</strong>@if (s.Description is not null) {<small id="about-@s.Id">@s.Description</small>}</span>
+                                @Ui.Stage(s)
+                                <span class="ti-opt__text"><strong>@s.Name</strong>@if (s.Description is not null) {<small id="about-@s.Id">@s.Description</small>}</span>
+                                @Ui.Icon("check")
                             </label>
                         }
                     </div>
@@ -185,71 +192,76 @@
         </div>
     </div>
 
-    @* The package: an open box with what was picked, after the main button the closed one with the next steps. The page script fills it. *@
-    <section class="ti-panel" id="paket" data-state="@(hasPicks ? "open" : "empty")" aria-label="Dein Paket" tabindex="-1">
-        <button type="button" class="ti-shut" id="pack-shut" aria-label="Paket schließen">@Ui.Icon("x")</button>
-        <div class="ti-room" id="pack-room">
-            <svg class="ti-flap" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><linearGradient id="ti-rim" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" /><stop offset=".5" /></linearGradient></defs><path d="M3 96 34 3H326L357 96Z" /></svg>
-            <div class="ti-seats" aria-hidden="true"><i></i><i></i><i></i></div>
-            <div class="ti-heap" id="pack-heap"><ul class="ti-pile" id="pack-pile"></ul></div>
-        </div>
-        <div class="ti-crate" id="pack-crate">
-            <div class="ti-crate__open">
-                <div class="ti-slot"></div>
-                <h2>Dein Paket</h2>
-                <div class="ti-line">
-                    <span id="pack-count">@(hasPicks ? contents : "Klick auf eine App.")</span>
-                    <button type="button" class="ti-text-btn" id="pack-empty" hidden>Leeren</button>
+    @* The package: a bar at the bottom edge. It says what is in it, opens the list of it, and after the main button what comes next. The page script fills it. *@
+    <div class="ti-scrim" id="pack-scrim"></div>
+    <section class="ti-dock" id="paket" data-state="@(hasPicks ? "open" : "empty")" aria-label="Dein Paket" tabindex="-1">
+        <div class="ti-drawer" id="pack-list" hidden>
+            <div class="ti-dock__in">
+                <div class="ti-drawer__head">
+                    <h2>Dein Paket</h2>
+                    <button type="button" class="ti-text-btn" id="pack-clear">Leeren</button>
+                    <button type="button" class="ti-shut" data-shut aria-label="Liste schließen">@Ui.Icon("x")</button>
                 </div>
+                <ul class="ti-pile" id="pack-pile"></ul>
+                @if (Model.SignedIn)
+                {
+                    <a class="ti-text-btn" href="#optionen" data-options>Name und Optionen</a>
+                }
+            </div>
+        </div>
+        <div class="ti-bar" id="pack-bar">
+            <div class="ti-dock__in">
+                <p class="ti-wrong" id="pack-error" role="alert" hidden></p>
+                <button type="button" class="ti-bar__open" id="pack-open" aria-expanded="false" aria-controls="pack-list">
+                    <strong id="pack-count">@(hasPicks ? contents : "Klick auf eine App.")</strong>
+                    <span class="ti-bar__names" id="pack-names"></span>
+                    @Ui.Icon("chevron-up")
+                </button>
                 @if (Model.Companion is { } companion)
                 {
                     <p class="ti-along" id="pack-along" hidden="@(!Model.HasMatApp || !Model.PackageIds.Contains(companion.Id))">@companion.Name hält deine Mat-Apps aktuell.</p>
                 }
-                <p class="ti-wrong" id="pack-error" role="alert" hidden></p>
-                <button type="submit" class="ti-go" id="pack-go">@Ui.Icon("download")<span>Für @(isWindows ? "Windows" : "Mac") herunterladen</span></button>
                 @if (Model.SignedIn)
                 {
-                    <a class="ti-text-btn ti-crate__more" href="#optionen" id="pack-more">Name und Optionen</a>
+                    <a class="ti-text-btn ti-bar__more" href="#optionen" data-options>Name und Optionen</a>
                 }
+                <button type="button" class="ti-text-btn ti-bar__empty" id="pack-empty" hidden>Leeren</button>
+                <button type="submit" class="ti-go" id="pack-go">@Ui.Icon("download")<span class="ti-go__long">Für @(isWindows ? "Windows" : "Mac") herunterladen</span><span class="ti-go__short">Herunterladen</span></button>
             </div>
-            <div class="ti-crate__done">
-                <div class="ti-lid"><i></i></div>
-                <h2 id="done-title" tabindex="-1">Dein Paket ist fertig</h2>
-                <p class="ti-crate__sub" id="done-sub">Der Download läuft.</p>
-                <div class="ti-chips" id="done-chips" hidden></div>
-                @* a phone or tablet cannot install anything: it hands the link over to the computer (js/start.js) *@
-                <button type="button" class="ti-go ti-crate__send" id="done-send" hidden>@Ui.Icon("share")<span>Link senden</span></button>
-                <p class="ti-wrong" id="done-missing" hidden>Das Programm für @Ui.OsName(Model.Os) fehlt in dieser Cloud noch.@if (Model.IsAdmin) { <text> </text><a href="/Admin/Settings?tab=desktop">Hochladen</a> }</p>
-                <ul class="ti-inside" id="done-inside"></ul>
+        </div>
+        <div class="ti-done" id="pack-done">
+            <div class="ti-dock__in">
+                <button type="button" class="ti-shut" data-shut aria-label="Schließen">@Ui.Icon("x")</button>
+                <div class="ti-done__what">
+                    <h2 id="done-title" tabindex="-1">Dein Paket ist fertig</h2>
+                    <p class="ti-sub" id="done-sub">Der Download läuft.</p>
+                    <div class="ti-chips" id="done-chips" hidden></div>
+                    @* a phone or tablet cannot install anything: it hands the link over to the computer (js/start.js) *@
+                    <button type="button" class="ti-go" id="done-send" hidden>@Ui.Icon("share")<span>Link senden</span></button>
+                    <p class="ti-wrong" id="done-missing" hidden>Das Programm für @Ui.OsName(Model.Os) fehlt in dieser Cloud noch.@if (Model.IsAdmin) { <text> </text><a href="/Admin/Settings?tab=desktop">Hochladen</a> }</p>
+                    <ul class="ti-inside" id="done-inside"></ul>
+                </div>
                 <ol class="ti-steps" id="done-steps">
                     @foreach (var step in Ui.Steps(Model.Os))
                     {
                         <li>@step</li>
                     }
                 </ol>
-                <div class="ti-share">
-                    <div>
-                        <label for="pack-link">Link zum Weitergeben</label>
-                        <button type="button" class="ti-text-btn" data-copy="#pack-link">@Ui.Icon("copy")<span>Kopieren</span></button>
+                <div class="ti-done__pass">
+                    <div class="ti-share">
+                        <div>
+                            <label for="pack-link">Link zum Weitergeben</label>
+                            <button type="button" class="ti-text-btn" data-copy="#pack-link">@Ui.Icon("copy")<span>Kopieren</span></button>
+                        </div>
+                        <input id="pack-link" readonly value="" />
                     </div>
-                    <input id="pack-link" readonly value="" />
-                </div>
-                <div class="ti-after">
-                    <button type="button" class="ti-text-btn" id="pack-again">Noch einmal laden</button>
-                    <button type="button" class="ti-text-btn" id="pack-edit">Paket ändern</button>
+                    <div class="ti-after">
+                        <button type="button" class="ti-text-btn" id="pack-again">Noch einmal laden</button>
+                        <button type="button" class="ti-text-btn" id="pack-edit">Paket ändern</button>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
-
-    @* Phones: the box lies at the bottom edge and opens as a sheet *@
-    <div class="ti-scrim" id="pack-scrim"></div>
-    <div class="ti-bar" id="pack-bar">
-        <div class="ti-bar__stack" id="pack-stack" aria-hidden="true"></div>
-        <div class="ti-bar__front">
-            <button type="button" class="ti-bar__open" id="pack-open" aria-expanded="false" aria-controls="paket"><span><strong>Dein Paket</strong><small id="bar-count">@(hasPicks ? contents : "Noch leer")</small></span>@Ui.Icon("chevron-up")</button>
-            <button type="submit" class="ti-go" id="bar-go"><span>Herunterladen</span></button>
-        </div>
-    </div>
     <div class="mat-sr-only" role="status" aria-live="polite" id="pack-say"></div>
 </form>

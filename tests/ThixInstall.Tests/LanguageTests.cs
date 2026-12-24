@@ -75,6 +75,11 @@ public sealed partial class LanguageTests : IDisposable
         async Task Look(Window on, string where)
         {
             await SettleAsync(on);
+            if (on is Bundle.BundleWindow)
+            {
+                UiTests.Save(on, $"en-{where.Replace(", ", "-").Replace(' ', '-').ToLowerInvariant()}");
+            }
+
             var data = DataTexts();
             foreach (var text in TextsOf(on))
             {

@@ -64,15 +64,14 @@ public static partial class Ui
     }
 
     /// <summary>
-    /// An app or a setting on its tile (start page, package page): the picture on white in the way it fits (<see cref="IconStyle.FitOf"/>), the first letter of
-    /// an app without one, the sign of a setting. <paramref name="tick"/> adds the mark of a chosen one.
+    /// The icon of an app or a setting (start page, package page): the picture in the way it fits (<see cref="IconStyle.FitOf"/>), the first letter of
+    /// an app without one, the sign of a setting.
     /// </summary>
-    public static IHtmlContent Stage(PickerItem item, bool tick = false)
+    public static IHtmlContent Stage(PickerItem item)
     {
-        var mark = tick ? $"<span class=\"ti-tick\">{Svg("check")}</span>" : string.Empty;
         if (item.IsScript)
         {
-            return new HtmlString($"<span class=\"ti-stage ti-stage--slip\" aria-hidden=\"true\">{Svg(ScriptIcon(item.Key, item.Category))}{mark}</span>");
+            return new HtmlString($"<span class=\"ti-stage ti-stage--slip\" aria-hidden=\"true\">{Svg(ScriptIcon(item.Key, item.Category))}</span>");
         }
 
         if (item.HasIcon)
@@ -83,30 +82,14 @@ public static partial class Ui
                 IconFit.Wide => " ti-stage--wide",
                 _ => string.Empty,
             };
-            return new HtmlString($"<span class=\"ti-stage{fit}\" aria-hidden=\"true\"><img src=\"/api/v1/packages/{item.Id}/icon\" alt=\"\" draggable=\"false\" />{mark}</span>");
+            return new HtmlString($"<span class=\"ti-stage{fit}\" aria-hidden=\"true\"><img src=\"/api/v1/packages/{item.Id}/icon\" alt=\"\" draggable=\"false\" /></span>");
         }
 
         // "The Unarchiver" is a U
         var name = item.Name.StartsWith("The ", StringComparison.Ordinal) ? item.Name[4..] : item.Name;
         var letter = System.Net.WebUtility.HtmlEncode(name.Length == 0 ? "?" : char.ToUpperInvariant(name[0]).ToString());
-        return new HtmlString($"<span class=\"ti-stage ti-stage--letter\" aria-hidden=\"true\"><b>{letter}</b>{mark}</span>");
+        return new HtmlString($"<span class=\"ti-stage ti-stage--letter\" aria-hidden=\"true\"><b>{letter}</b></span>");
     }
-
-    /// <summary>
-    /// A name with soft hyphens where a long word may break, for the narrow places of the start page (also the box, js/start.js takes it from there): between the
-    /// parts of "KommasKorrektus", else before the last consonant in front of a vowel ("Energiespar-plan").
-    /// </summary>
-    public static string Soft(string name) => LongWord().Replace(name, word =>
-        WordPart().Replace(word.Value, "\u00AD") is var parts && parts != word.Value ? parts : Syllable().Replace(word.Value, "$1\u00AD"));
-
-    [GeneratedRegex(@"\p{L}{12,}")]
-    private static partial Regex LongWord();
-
-    [GeneratedRegex(@"(?<=\p{Ll}{2})(?=\p{Lu}\p{Ll})")]
-    private static partial Regex WordPart();
-
-    [GeneratedRegex("(?<=\\p{L})([aeiouyäöü][^aeiouyäöü]*?)(?=(?:sch|sp|st|ch|ck|ph|th|[bfgkp][lr]|[dt]r|[^aeiouyäöü])[aeiouyäöü])", RegexOptions.IgnoreCase)]
-    private static partial Regex Syllable();
 
     /// <summary>The sign of a script on the start page: the seeded ones have their own, every other one gets the one of its category.</summary>
     public static string ScriptIcon(string key, string category) => key switch

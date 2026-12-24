@@ -50,16 +50,15 @@ public sealed partial class StartPageTests
     /* ---- the shelves, the tiles, the words ---- */
 
     [Fact]
-    public void TheShelvesFillTheRowsAndLoseNothing()
+    public void TheShelvesHaveTheirOrderAndLoseNothing()
     {
         var items = new[] { ("Browser", 4), ("Kommunikation", 6), ("Medien", 5), ("Bilder", 3), ("Eigenes", 1) }
             .SelectMany((c, at) => Enumerable.Range(0, c.Item2).Select(i => App((at * 100) + i + 1, $"{c.Item1}-{i}", c.Item1, featured: i == 2))).ToList();
         var shelves = IndexModel.Shelve(items);
-        // four browsers and five media apps are one row of nine, six and three the next
-        Assert.Equal(["Browser", "Medien", "Kommunikation", "Bilder", "Eigenes"], shelves.Select(s => s.Category));
+        // the order that fills the columns; a category of somebody's own comes last
+        Assert.Equal(["Browser", "Bilder", "Medien", "Kommunikation", "Eigenes"], shelves.Select(s => s.Category));
         Assert.Equal(items.Select(i => i.Id).Order(), shelves.SelectMany(s => s.Items).Select(i => i.Id).Order());
         Assert.All(shelves.Where(s => s.Items.Count > 2), s => Assert.True(s.Items[0].IsFeatured));
-        Assert.Equal(2, shelves[^1].Columns);
     }
 
     [Theory]

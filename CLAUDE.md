@@ -27,7 +27,7 @@ of SETUP-08, the device passes them to the quiet setup). That method says what a
 installer, and leaves packages an administrator changed or deleted alone (a resolve is no change: `AppDbContext.SaveUnattendedAsync`). Their channel is rolling, the
 file of a new release replaces the old one under the same address: they are resolved every 30 minutes, and `DownloadCache` reads the manifest before it fetches. The category "Mat-Apps" stands first on the start page and in the desktop catalog,
 in the order of that catalog (MatLauncher at the top).
-**MatLauncher is the companion:** on the start page the first Mat app picked brings it along, visibly; taken out it stays out (an empty box is a new package), and it leaves with the last
+**MatLauncher is the companion:** on the start page the first Mat app picked brings it along, visibly; taken out it stays out (an empty package is a new one), and it leaves with the last
 Mat app unless it was picked by hand. The browser's history entry keeps that state, so Back shows the same package. Only the page does that: the server adds nothing to a POST, a template shows the old package as it was, and the desktop catalog
 never adds an app.
 
@@ -132,15 +132,15 @@ src/ThixInstall          (Avalonia app)
                          with the categories side by side, or a list; toolbar: category, filter, sort, view; actions below; arrows move on the wall),
                          UpdatesPage, ScriptsPage, JobsPage (list + detail with output, cancel, retry), SettingsPage (tabs
                          Allgemein | Cloud | Updates | Erweitert), AboutPage
-  Bundle/                BundleWindow (the runner, "Die Kiste": a teal window with its own title bar; Refresh() draws everything from the steps),
-                         RisingIcons (the icons come out of the box; from 9 on smaller, then they slide to the running one), StepsBar (finished
-                         steps fill the bar; the running one is a pale piece that fills only with a download, whose size is known – never invent
-                         a number), BundleStepViewModel (a row: failed first, running, waiting, finished); "Protokoll öffnen" opens today's log, where BundleService
+  Bundle/                BundleWindow (the runner: a flat window with its own title bar and a plain list, look "Liste"; Refresh() draws everything from the steps and keeps
+                         the running row in sight; a small bundle gets a small window), BundleStepViewModel (a row: failed first, running, waiting, finished; the
+                         running one is a teal bar that fills only with a download, whose size is known – never invent a number – and is full and breathes
+                         while an installer works); "Protokoll öffnen" opens today's log, where BundleService
                          writes the end of every step (a failed one with exit code and the installer's output, never a script's)
   Setup/                 SetupWindow (Windows install / update / uninstall assistant; the questions and defaults from installer.json;
                          runs the work elevated with the options of SETUP-08, tails its log)
   Controls/              ONE code base per control: AppIcon (picture on a white stage, coloured letter, or the sign of a script; IconStyle says whether it
-                         fills the stage, so always bind Key and Publisher; PackageIcons.TileOf cuts the empty margin of a tile off), StatusChip, Toolbar, ActionBar,
+                         fills the stage, so always bind Key and Publisher; IsPlain: without the line around it, for lists; PackageIcons.TileOf cuts the empty margin of a tile off), StatusChip, Toolbar, ActionBar,
                          FormField, SettingRow, InfoBar, IconView, IconLabel
   ViewModels/            AppTileViewModel, ScriptRowViewModel, JobRowViewModel (ObservableObject)
   Tray/                  TrayIcon (open, running job, updates, update all, catalog, refresh, settings, update, quit), NotificationToast
@@ -166,7 +166,8 @@ tests/ThixInstall.Tests  desktop tests (see above); tests/ThixInstall.Cloud.Test
   does not apply; cards keep their distance; the about page opens from the version bottom left. Colours only from
   `Themes/Theme.axaml` via `DynamicResource` (light and dark; accent teal #0F7B6C). Icon-only buttons get
   `AutomationProperties.Name`. Several instances of a control on one page must work (no static state in controls).
-- **Cloud look:** the web pages use MatUi 0.13.0 (`wwwroot/matui`, copied). The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12).
+- **Cloud look:** the web pages use MatUi 0.13.0 (`wwwroot/matui`, copied). The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12), made flat in `css/app.css` (the owner's
+  choice, December 2026: no 3D): white page, lines instead of shadows, no glow. The start page is "Die Liste" (`css/start.css`): names in columns, a bar at the bottom.
 - **Avalonia:** ControlThemes cannot contain descendant selectors – put those styles on the page (`UserControl.Styles`).
 - **Platforms:** one code base; differences behind `OperatingSystem.IsWindows()/IsMacOS()` or Windows/macOS-only types.
   macOS cannot be checked from the Windows machine: CI builds and tests it, the owner tries it on a Mac (casks from the

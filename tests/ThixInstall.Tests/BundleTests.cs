@@ -170,24 +170,24 @@ public sealed class BundleTests
 
         // Firefox is there and current: no installer runs for it
         var vlc = player.Next(window, "VLC media player");
-        Assert.Equal("1 von 8 installiert", window.Headline.Text);
-        Assert.Equal("VLC media player wird installiert", window.NowText.Text);
-        Assert.Equal("", window.NowDetail.Text);
-        Assert.True(Row(window, "VLC media player").IsRunning);
+        var row = Row(window, "VLC media player");
+        Assert.Equal("Deine Apps werden installiert", window.Headline.Text);
+        Assert.StartsWith("1 von 8 fertig.", window.Subline.Text);
+        Assert.Equal((true, true, "wird installiert", 1d), (row.IsRunning, row.IsUnknown, row.StateText, Filled(row)));
         Assert.Equal("war schon da", Row(window, "Firefox").StateText);
         vlc.Report("Lade herunter …", 0.43);
-        UiTests.WaitUntil(window, () => window.NowDetail.Text == "43 % geladen");
-        Assert.Equal("VLC media player wird geladen", window.NowText.Text);
+        UiTests.WaitUntil(window, () => row.StateText == "43 % geladen");
+        Assert.Equal((false, 0.43), (row.IsUnknown, Filled(row)));
         UiTests.Save(window, $"runner-download-{theme}");
         vlc.Report("Installiere VLC media player …", null);
-        UiTests.WaitUntil(window, () => window.NowDetail.Text == "");
-        Assert.Equal("VLC media player wird installiert", window.NowText.Text);
+        UiTests.WaitUntil(window, () => row.IsUnknown);
+        Assert.Equal(("wird installiert", 1d), (row.StateText, Filled(row)));
         vlc.Succeed();
         player.Next(window, "Zoom").Fail("Der Download ist abgebrochen.");
         player.Next(window, "MatLauncher").Succeed();
         player.Next(window, "7-Zip").Succeed();
         var libreOffice = player.Next(window, "LibreOffice");
-        Assert.Equal("4 von 8 installiert", window.Headline.Text);
+        Assert.StartsWith("4 von 8 fertig.", window.Subline.Text);
         Assert.Equal(["Zoom", "LibreOffice", "MatPhoto", "Dateiendungen anzeigen", "Firefox", "VLC media player", "MatLauncher", "7-Zip"], Names(window));
         UiTests.Settle(window, 40);
         UiTests.Save(window, $"runner-running-{theme}");
@@ -217,7 +217,7 @@ public sealed class BundleTests
         player.Next(window, "Dateiendungen anzeigen").Succeed();
         UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);
         Assert.Equal("Alles drauf.", window.Headline.Text);
-        Assert.False(window.Now.IsVisible);
+        Assert.DoesNotContain(Rows(window), step => step.IsRunning);
         Assert.False(window.LogButton.IsVisible);
         UiTests.Settle(window, 40);
         UiTests.Save(window, $"runner-done-{theme}");
@@ -260,7 +260,7 @@ public sealed class BundleTests
     [AvaloniaTheory]
     [InlineData("light")]
     [InlineData("dark")]
-    public void Closing_during_the_run_cancels_it_and_many_icons_stay_in_the_window(string theme)
+    public void Closing_during_the_run_cancels_it_and_the_running_row_stays_in_sight(string theme)
     {
         using var data = new TestData();
         using var player = new StepPlayer();
@@ -268,18 +268,17 @@ public sealed class BundleTests
         var closed = 0;
         var many = AppNames.Take(7).Concat(MatApps).Concat(AppNames.Skip(7)).Take(24).ToDictionary();
         var window = Open(Bundle(Apps([.. many.Keys]), []), _ => closed++);
+        // the failed ones stand above: more than fit
         foreach (var name in many.Values.Take(12))
         {
-            player.Next(window, name).Succeed();
+            player.Next(window, name).Fail("Der Download ist abgebrochen.");
         }
 
         var current = player.Next(window, many.Values.ElementAt(12));
         UiTests.Settle(window, 40);
-        var icons = window.Icons;
-        Assert.Equal(24, icons.Children.Count);
-        var running = icons.Children[12];
-        var left = running.TranslatePoint(default, window)!.Value.X;
-        Assert.InRange(left, 40, window.Width - 40 - running.Bounds.Width);
+        var running = window.Steps.ContainerFromIndex(12)!;
+        Assert.True(((BundleStepViewModel)running.DataContext!).IsRunning);
+        Assert.InRange(running.TranslatePoint(default, window.Scroller)!.Value.Y, 1, window.Scroller.Bounds.Height - running.Bounds.Height);
         UiTests.Save(window, $"runner-many-{theme}");
 
         // the X does not close a running installation, it cancels; the running step still ends
@@ -292,12 +291,50 @@ public sealed class BundleTests
         current.Succeed();
         UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);
         Assert.Equal("Abgebrochen", window.Headline.Text);
-        Assert.Equal("13 von 24 installiert.", window.Subline.Text);
+        Assert.Equal("1 von 24 installiert.", window.Subline.Text);
         Assert.Equal(13, player.Started.Count);
+        Assert.Equal(0, window.Scroller.Offset.Y);
         UiTests.Settle(window, 40);
         UiTests.Save(window, $"runner-cancelled-{theme}");
         window.Close();
         Assert.Equal(1, closed);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("light")]
+    [InlineData("dark")]
+    public void A_large_package_scrolls_and_one_app_gets_a_small_window(string theme)
+    {
+        using var data = new TestData();
+        using var player = new StepPlayer();
+        using var look = new Look(theme);
+        var many = AppNames.Take(8).Concat(MatApps).Concat(AppNames.Skip(8)).Take(25).ToDictionary();
+        var window = Open(Bundle(Apps([.. many.Keys]), []), _ => { });
+        Assert.Equal(740, window.Height);
+        foreach (var name in many.Values.Take(9))
+        {
+            player.Next(window, name).Succeed();
+        }
+
+        var current = player.Next(window, many.Values.ElementAt(9));
+        current.Report("Lade herunter …", 0.7);
+        UiTests.WaitUntil(window, () => Rows(window).First().StateText == "70 % geladen");
+        Assert.True(window.Scroller.Extent.Height > window.Scroller.Viewport.Height);
+        UiTests.Save(window, $"runner-25-{theme}");
+        window.CancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        current.Succeed();
+        UiTests.WaitUntil(window, () => window.DoneButton.IsVisible);
+        window.Close();
+
+        var small = Open(Bundle(Apps("firefox"), []), _ => { });
+        var firefox = player.Next(small, "Firefox");
+        Assert.Equal("Deine App wird installiert", small.Headline.Text);
+        Assert.InRange(small.Height, small.MinHeight, 420);
+        Assert.InRange(small.Scroller.Extent.Height, 40, small.Scroller.Viewport.Height);
+        UiTests.Save(small, $"runner-one-{theme}");
+        firefox.Succeed();
+        UiTests.WaitUntil(small, () => small.DoneButton.IsVisible);
+        small.Close();
     }
 
     [AvaloniaFact]
@@ -475,6 +512,9 @@ public sealed class BundleTests
     }
 
     private static IEnumerable<BundleStepViewModel> Rows(BundleWindow window) => window.Steps.Items.OfType<BundleStepViewModel>();
+
+    /// <summary>The filled part of a running row.</summary>
+    private static double Filled(BundleStepViewModel row) => row.Fill.Value.M11;
 
     private static BundleStepViewModel Row(BundleWindow window, string name) => Rows(window).Single(row => row.Name == name);
 

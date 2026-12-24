@@ -1,15 +1,17 @@
 @model StartApp
 @{
-    // An app of the start page: a checkbox with the tile of its icon. data-mat marks our own apps (js/start.js: the companion comes with the first one).
+    // An app of the start page: a checkbox as a row with icon and name. data-mat marks our own apps (js/start.js: the companion comes with the first one).
+    // The description is read with the checkbox; the page script shows it beside the pointer.
     var p = Model.App;
     var mat = Model.IsCompanion ? "launcher" : p.IsMatApp ? "app" : null;
 }
 <label class="ti-app" data-item="p@(p.Id)" data-key="@p.Key" data-name="@p.Name" data-mat="@mat" data-find="@($"{p.Note} {p.Description} {p.Category}")">
     <input type="checkbox" id="pkg-@p.Id" name="PackageIds" value="@p.Id" checked="@Model.IsPicked" aria-label="@p.Name" aria-describedby="@(p.Description is null ? null : $"tip-{p.Id}")" />
-    @Ui.Stage(p, tick: true)
-    <span class="ti-app__name">@Ui.Soft(p.Name)</span>
+    @Ui.Stage(p)
+    <span class="ti-app__name">@p.Name</span>
+    @Ui.Icon("check")
     @if (p.Description is not null)
     {
-        <span class="ti-tip" id="tip-@p.Id">@p.Description</span>
+        <span class="mat-sr-only" id="tip-@p.Id">@p.Description</span>
     }
 </label>

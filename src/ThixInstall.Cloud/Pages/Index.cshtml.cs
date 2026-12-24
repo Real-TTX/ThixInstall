@@ -8,7 +8,7 @@ using ThixInstall.Shared;
 namespace ThixInstall.Cloud.Pages;
 
 /// <summary>
-/// The start page: the apps as icons to pick, the package beside them as an open box ("Die Kiste"). Anybody may put a bundle together from the public
+/// The start page: all apps as names in columns, the package as a bar at the bottom ("Die Liste"). Anybody may put a bundle together from the public
 /// apps and scripts (while the setting allows it); signed in, every item counts and ThixInstall itself and a profile can be added. The page script posts
 /// the form and gets the answer as JSON (<see cref="PackedAnswer"/>); without a script the same post leads to the page of the bundle.
 /// /?apps=firefox,vlc&amp;settings=win-dark-mode&amp;os=windows and /?from={token} arrive with something picked, but only what the visitor may see.
@@ -205,36 +205,16 @@ public sealed class IndexModel : AppPageModel
     private static string SettingName(string key)
         => key.StartsWith("win-", StringComparison.OrdinalIgnoreCase) || key.StartsWith("mac-", StringComparison.OrdinalIgnoreCase) ? key[4..] : key;
 
+    /// <summary>In this order the categories fill the columns of the page evenly (css/start.css: a small one follows a large one).</summary>
     private static readonly string[] ShelfOrder =
-        ["Browser", "Kommunikation", "Office", "Medien", "Bilder", "Sicherheit", "Cloud-Speicher", "Werkzeuge", "Entwicklung"];
+        ["Browser", "Bilder", "Medien", "Sicherheit", "Kommunikation", "Cloud-Speicher", "Office", "Werkzeuge", "Entwicklung"];
 
-    /// <summary>
-    /// The categories, the everyday ones first and the popular apps first in them. Categories that fit beside each other in one row of the page
-    /// (<paramref name="columns"/> icons) follow each other, so that rows are full and the page stays short.
-    /// </summary>
-    public static IReadOnlyList<Shelf> Shelve(IEnumerable<PickerItem> packages, int columns = 9)
-    {
-        var rest = packages.GroupBy(p => p.Category)
+    /// <summary>The categories in the order of <see cref="ShelfOrder"/>, unknown ones by name after them; the popular apps first in each.</summary>
+    public static IReadOnlyList<Shelf> Shelve(IEnumerable<PickerItem> packages)
+        => packages.GroupBy(p => p.Category)
             .OrderBy(g => Array.IndexOf(ShelfOrder, g.Key) is >= 0 and var at ? at : ShelfOrder.Length).ThenBy(g => g.Key, StringComparer.CurrentCulture)
             .Select(g => new Shelf(g.Key, g.OrderByDescending(p => p.IsFeatured).ThenBy(p => p.Name, StringComparer.CurrentCulture).ToList()))
             .ToList();
-        var shelves = new List<Shelf>();
-        while (rest.Count > 0)
-        {
-            var first = rest[0];
-            rest.RemoveAt(0);
-            shelves.Add(first);
-            var room = (columns - first.Columns % columns) % columns;
-            while (rest.Where(s => s.Columns <= room).MaxBy(s => s.Columns) is { } fitting)
-            {
-                rest.Remove(fitting);
-                shelves.Add(fitting);
-                room -= fitting.Columns;
-            }
-        }
-
-        return shelves;
-    }
 
     /// <summary>Whether a switch of a Thix app is on: what was posted (a page shown again after an error), else the default of the app.</summary>
     public bool IsOn(long packageId, string option, bool fallback)
@@ -268,11 +248,7 @@ public sealed class IndexModel : AppPageModel
 }
 
 /// <summary>A category of the start page.</summary>
-public sealed record Shelf(string Category, IReadOnlyList<PickerItem> Items)
-{
-    /// <summary>The icons it takes beside each other; one alone still needs room for the name of its category.</summary>
-    public int Columns => Math.Max(Items.Count, 2);
-}
+public sealed record Shelf(string Category, IReadOnlyList<PickerItem> Items);
 
 /// <summary>An app on the start page (Shared/_StartApp).</summary>
 public sealed record StartApp(PickerItem App, bool IsPicked, bool IsCompanion = false);

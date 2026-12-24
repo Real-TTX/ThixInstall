@@ -1,7 +1,7 @@
 @page "/b/{token}"
 @model ThixInstall.Cloud.Pages.Bundles.PublicModel
 @{
-    // The packed box: what is in it on the left, what to do with it on the right (css/start.css, the same box as on the start page).
+    // What is in the package on the left, what to do with it on the right (css/start.css).
     var b = Model.Bundle;
     var system = Ui.OsName(b.Os);
     var contents = Ui.Contents(b.Packages.Count, b.Scripts.Count);
@@ -17,71 +17,66 @@
     <link rel="stylesheet" href="~/css/start.css" asp-append-version="true" />
 }
 
-<div class="ti-counter">
-    <article class="ti-parcel" aria-labelledby="parcel-title">
-        <div class="ti-lid"><i></i></div>
-        <div class="ti-parcel__in">
-            <div class="ti-parcel__what">
-                <h1 id="parcel-title">@title</h1>
-                <p class="ti-crate__sub">@contents@(Model.IsNamed ? $" für {system}" : "")</p>
-                @if (b.Packages.Count + b.Scripts.Count > 0)
+<article class="ti-parcel" aria-labelledby="parcel-title">
+    <div class="ti-parcel__what">
+        <h1 id="parcel-title">@title</h1>
+        <p class="ti-sub">@contents@(Model.IsNamed ? $" für {system}" : "")</p>
+        @if (b.Packages.Count + b.Scripts.Count > 0)
+        {
+            <ul class="ti-goods">
+                @foreach (var item in b.Packages.Concat(b.Scripts))
                 {
-                    <ul class="ti-goods">
-                        @foreach (var item in b.Packages.Concat(b.Scripts))
-                        {
-                            <li>@Ui.Stage(item)<span class="ti-goods__name">@item.Name@if (!item.IsScript && item.Note is not null) {<small>@item.Note</small>}</span></li>
-                        }
-                    </ul>
+                    <li>@Ui.Stage(item)<span class="ti-goods__name">@item.Name@if (!item.IsScript && item.Note is not null) {<small>@item.Note</small>}</span></li>
                 }
-                @if (b.IncludesAgent)
-                {
-                    <p class="ti-parcel__agent">@Ui.Icon("monitor")<span>ThixInstall kommt mit und meldet den Rechner @(b.OwnerName is null ? "" : $"im Konto von {b.OwnerName} ")an@(b.ProfileName is null ? "" : $", Profil „{b.ProfileName}“").
-                        @if (!b.CanEnroll) { <strong>Das Paket ist älter als @ApiContract.BundleEnrollmentDays Tage und meldet keine Rechner mehr an.</strong> }</span></p>
-                }
-            </div>
+            </ul>
+        }
+        @if (b.IncludesAgent)
+        {
+            <p class="ti-parcel__agent">@Ui.Icon("monitor")<span>ThixInstall kommt mit und meldet den Rechner @(b.OwnerName is null ? "" : $"im Konto von {b.OwnerName} ")an@(b.ProfileName is null ? "" : $", Profil „{b.ProfileName}“").
+                @if (!b.CanEnroll) { <strong>Das Paket ist älter als @ApiContract.BundleEnrollmentDays Tage und meldet keine Rechner mehr an.</strong> }</span></p>
+        }
+    </div>
 
-            <div class="ti-parcel__do">
-                @if (Model.DownloadError is not null)
+    <div class="ti-parcel__do">
+        @if (Model.DownloadError is not null)
+        {
+            <p class="ti-wrong" role="alert">@Model.DownloadError</p>
+        }
+        @* No "download" attribute: the server sends the program as attachment anyway, and when it cannot (it redirects back here with
+           the error) the browser must show this page instead of saving it as an .htm file. *@
+        @if (Model.Available.Count == 0)
+        {
+            <p class="ti-wrong" role="status">Das Programm für @system fehlt in dieser Cloud noch.@if (Model.IsAdmin) { <text> </text><a href="/Admin/Settings?tab=desktop">Hochladen</a> }</p>
+        }
+        else
+        {
+            @if (Model.Available.Count > 1)
+            {
+                <p class="ti-parcel__ask">Welcher Chip steckt in deinem Mac?</p>
+            }
+            @foreach (var platform in Model.Available)
+            {
+                <a class="ti-go" href="@Model.DownloadUrl(platform)">@Ui.Icon("download")<span>@Ui.DownloadLabel(platform)</span></a>
+            }
+            <ol class="ti-steps">
+                @foreach (var step in Ui.Steps(b.Os))
                 {
-                    <p class="ti-wrong" role="alert">@Model.DownloadError</p>
+                    <li>@step</li>
                 }
-                @* No "download" attribute: the server sends the program as attachment anyway, and when it cannot (it redirects back here with
-                   the error) the browser must show this page instead of saving it as an .htm file. *@
-                @if (Model.Available.Count == 0)
-                {
-                    <p class="ti-wrong" role="status">Das Programm für @system fehlt in dieser Cloud noch.@if (Model.IsAdmin) { <text> </text><a href="/Admin/Settings?tab=desktop">Hochladen</a> }</p>
-                }
-                else
-                {
-                    @if (Model.Available.Count > 1)
-                    {
-                        <p class="ti-parcel__ask">Welcher Chip steckt in deinem Mac?</p>
-                    }
-                    @foreach (var platform in Model.Available)
-                    {
-                        <a class="ti-go" href="@Model.DownloadUrl(platform)">@Ui.Icon("download")<span>@Ui.DownloadLabel(platform)</span></a>
-                    }
-                    <ol class="ti-steps">
-                        @foreach (var step in Ui.Steps(b.Os))
-                        {
-                            <li>@step</li>
-                        }
-                    </ol>
-                }
-                <div class="ti-share">
-                    <div>
-                        <label for="bundle-link">Link zum Weitergeben</label>
-                        <button type="button" class="ti-text-btn" data-copy="#bundle-link">@Ui.Icon("copy")<span>Kopieren</span></button>
-                    </div>
-                    <input id="bundle-link" value="@Model.Link" readonly />
-                </div>
-                @if (b.Packages.Count + b.Scripts.Count > 0)
-                {
-                    <div class="ti-after">
-                        <a class="ti-text-btn" href="/?from=@b.Token">Als Vorlage nehmen</a>
-                    </div>
-                }
+            </ol>
+        }
+        <div class="ti-share">
+            <div>
+                <label for="bundle-link">Link zum Weitergeben</label>
+                <button type="button" class="ti-text-btn" data-copy="#bundle-link">@Ui.Icon("copy")<span>Kopieren</span></button>
             </div>
+            <input id="bundle-link" value="@Model.Link" readonly />
         </div>
-    </article>
-</div>
+        @if (b.Packages.Count + b.Scripts.Count > 0)
+        {
+            <div class="ti-after">
+                <a class="ti-text-btn" href="/?from=@b.Token">Als Vorlage nehmen</a>
+            </div>
+        }
+    </div>
+</article>

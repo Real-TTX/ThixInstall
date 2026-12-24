@@ -6,7 +6,7 @@ using ThixInstall.ViewModels;
 
 namespace ThixInstall.Bundle;
 
-/// <summary>One step of a bundle: a row of the list and an icon above the box.</summary>
+/// <summary>One step of a bundle: a row of the list.</summary>
 public sealed class BundleStepViewModel : ObservableObject
 {
     private JobRecord _step;
@@ -41,22 +41,17 @@ public sealed class BundleStepViewModel : ObservableObject
     /// <summary>The sign of a script; null for an app, which has a picture or a letter.</summary>
     public Geometry? Glyph => _step.Script is { } script ? Ui.ScriptIcon(script.Key) : null;
 
-    /// <summary>What happens now, above the bar.</summary>
-    public string RunningText => _step switch
-    {
-        { Script: not null } => Name,
-        { Progress: not null } => F("{0} wird geladen", "Downloading {0}", Name),
-        { Kind: ActionKind.Update } => F("{0} wird aktualisiert", "Updating {0}", Name),
-        _ => F("{0} wird installiert", "Installing {0}", Name),
-    };
-
     /// <summary>Why it failed; empty for every other state.</summary>
     public string Reason => IsFailed ? _step.Status ?? T("Fehlgeschlagen", "Failed") : "";
 
     public string StateText => _step switch
     {
         { State: ActionState.Pending } => T("wartet", "waiting"),
-        { State: ActionState.Running } => T("läuft", "running"),
+        // only a download has a number; an installer says nothing until it is finished
+        { State: ActionState.Running, Progress: { } loaded } => F("{0} % geladen", "{0} % downloaded", (int)(Math.Clamp(loaded, 0, 1) * 100)),
+        { State: ActionState.Running, Script: not null } => T("läuft", "running"),
+        { State: ActionState.Running, Kind: ActionKind.Update } => T("wird aktualisiert", "updating"),
+        { State: ActionState.Running } => T("wird installiert", "installing"),
         { State: ActionState.Cancelled } => T("abgebrochen", "canceled"),
         // it never started: the app was there and current
         { State: ActionState.Succeeded, StartedAt: null } => T("war schon da", "already there"),
@@ -72,6 +67,12 @@ public sealed class BundleStepViewModel : ObservableObject
     };
 
     public bool IsRunning => State == ActionState.Running;
+
+    /// <summary>It runs and nobody knows how far it is: the row is filled and breathes.</summary>
+    public bool IsUnknown => IsRunning && _step.Progress is null;
+
+    /// <summary>How far the row is filled: the loaded part of a download, else all of it.</summary>
+    public ITransform Fill => new ScaleTransform(IsRunning ? Math.Clamp(_step.Progress ?? 1, 0, 1) : 0, 1);
 
     public bool IsSucceeded => State == ActionState.Succeeded;
 
