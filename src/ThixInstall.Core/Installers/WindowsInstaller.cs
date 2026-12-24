@@ -161,8 +161,8 @@ internal static partial class WindowsInstaller
 
     /// <summary>
     /// A Thix app that comes as an .msi (ThixShot, MatTalk): msiexec knows nothing of the install options, so the installed program applies them
-    /// (<see cref="ThixAppSetup.ConfigureArguments"/>); an update keeps the choices. The Windows Installer closes the running app: afterwards it runs again,
-    /// and it starts right away when it is to start at sign-in (the setups of the other Thix apps do both themselves). Options that cannot be applied are
+    /// (<see cref="ThixAppSetup.ConfigureArguments"/>); an update keeps the choices. The Windows Installer closes the window of the running app: afterwards it runs again
+    /// (one that is only in the tray goes on in its old version until its next start, and the message says so), and it starts right away when it is to start at sign-in (the setups of the other Thix apps do both themselves). Options that cannot be applied are
     /// said in the message, but the app is installed: a second try would find it there and change nothing.
     /// </summary>
     private static async Task<JobOutcome> InstallThixMsiAsync(PackageDto package, InstallPlan plan, string file, bool isUpdate, JobContext context)
@@ -192,7 +192,13 @@ internal static partial class WindowsInstaller
             }
         }
 
-        if (starts && program is not null && !RunningApps.IsRunningNow(package))
+        if (RunningApps.IsRunningNow(package))
+        {
+            // the Windows Installer closes windows, not an app that is only in the tray; it may be recording, so nobody ends it by force
+            return isUpdate ? installed with { Message = F("{0} ist aktualisiert. Die neue Version läuft nach dem nächsten Start der App.", "{0} is updated. The new version runs after the next start of the app.", package.Name) } : installed;
+        }
+
+        if (starts && program is not null)
         {
             StartAsUser(program);
         }

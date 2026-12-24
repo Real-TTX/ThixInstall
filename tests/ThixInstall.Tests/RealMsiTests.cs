@@ -82,7 +82,8 @@ public sealed class RealMsiTests(ITestOutputHelper log)
             Assert.True(updated.Succeeded, updated.Output);
             Assert.True(AppVersion.IsNewer(now, entry.Version));
             Assert.NotEmpty(after);
-            Assert.DoesNotContain(after, before.Contains);
+            // only in the tray it goes on until its next start, and the message says so
+            Assert.Equal(after.Any(before.Contains), updated.Message is not null);
         }
 
         foreach (var process in Process.GetProcessesByName(App))
