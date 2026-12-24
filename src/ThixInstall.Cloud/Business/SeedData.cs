@@ -14,6 +14,9 @@ public static class SeedData
     private sealed record App(string Key, string Name, string Publisher, string Category, string Homepage, string Description,
         string? Winget, string? Choco, string? Detect, string? Cask, string? Formula = null, bool Featured = false);
 
+    /// <summary>Git alone: "Git" would also be "GitHub CLI", "Git LFS" and "Git Extensions".</summary>
+    private const string GitName = "^Git( version .*)?$";
+
     private static readonly App[] Apps =
     [
         new("firefox", "Firefox", "Mozilla", "Browser", "https://www.mozilla.org/firefox/", "Der freie Browser von Mozilla.", "Mozilla.Firefox", "firefox", "Mozilla Firefox", "firefox", Featured: true),
@@ -39,7 +42,7 @@ public static class SeedData
         new("sumatrapdf", "SumatraPDF", "Krzysztof Kowalczyk", "Office", "https://www.sumatrapdfreader.org/", "Schlanker PDF-Leser für Windows.", "SumatraPDF.SumatraPDF", "sumatrapdf", "SumatraPDF", null),
         new("notion", "Notion", "Notion Labs", "Office", "https://www.notion.so/", "Notizen, Wikis und Projekte.", "Notion.Notion", "notion", "Notion", "notion"),
         new("vscode", "Visual Studio Code", "Microsoft", "Entwicklung", "https://code.visualstudio.com/", "Der Code-Editor von Microsoft.", "Microsoft.VisualStudioCode", "vscode", "Microsoft Visual Studio Code", "visual-studio-code", Featured: true),
-        new("git", "Git", "The Git Project", "Entwicklung", "https://git-scm.com/", "Versionsverwaltung.", "Git.Git", "git", "Git", null, Formula: "git"),
+        new("git", "Git", "The Git Project", "Entwicklung", "https://git-scm.com/", "Versionsverwaltung.", "Git.Git", "git", GitName, null, Formula: "git"),
         new("notepadplusplus", "Notepad++", "Don Ho", "Entwicklung", "https://notepad-plus-plus.org/", "Texteditor für Windows.", "Notepad++.Notepad++", "notepadplusplus", "Notepad++", null, Featured: true),
         new("nodejs", "Node.js LTS", "OpenJS Foundation", "Entwicklung", "https://nodejs.org/", "JavaScript außerhalb des Browsers.", "OpenJS.NodeJS.LTS", "nodejs-lts", "Node.js", null, Formula: "node"),
         new("python", "Python 3.13", "Python Software Foundation", "Entwicklung", "https://www.python.org/", "Die Programmiersprache Python.", "Python.Python.3.13", "python313", "Python 3.13", null, Formula: "python@3.13"),
@@ -101,6 +104,7 @@ public static class SeedData
     public static async Task EnsureAsync(AppDbContext db, CancellationToken ct = default)
     {
         await EnsureCatalogAsync(db, ct);
+        await db.Packages.Where(p => p.Key == "git" && p.DetectDisplayName == "Git").ExecuteUpdateAsync(p => p.SetProperty(x => x.DetectDisplayName, GitName), ct);
         foreach (var (key, old) in OldTexts)
         {
             var script = Scripts.Single(s => s.Key == key);

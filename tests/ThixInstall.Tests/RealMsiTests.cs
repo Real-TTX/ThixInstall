@@ -10,7 +10,8 @@ namespace ThixInstall.Tests;
 /// <summary>
 /// Really installs, updates and removes an own app that comes as an .msi. It changes the computer, so it runs only on a throwaway runner of GitHub
 /// that asks for it (THIXINSTALL_REAL_MSI = "ThixShot" or "MatTalk", THIXINSTALL_REAL_MSI_OLDER = the tag of an older release to update from: the
-/// same .msi once more is no update for Windows); everywhere else it passes without doing anything.
+/// same .msi once more is no update for Windows); everywhere else it passes without doing anything. "Notion" does the same with an MSIX app of the
+/// live catalog, which only its package family names.
 /// </summary>
 public sealed class RealMsiTests(ITestOutputHelper log)
 {
@@ -21,7 +22,7 @@ public sealed class RealMsiTests(ITestOutputHelper log)
     [Fact]
     public async Task An_own_app_as_msi_is_installed_with_its_options_updated_and_removed()
     {
-        if (App is null || !OperatingSystem.IsWindows())
+        if (App is null or "Notion" || !OperatingSystem.IsWindows())
         {
             return;
         }
@@ -91,6 +92,44 @@ public sealed class RealMsiTests(ITestOutputHelper log)
         var removed = await RunAsync(context => WindowsInstaller.UninstallAsync(package, InventoryService.FindInstalled(package), context));
         Assert.True(removed.Succeeded, removed.Output);
         Assert.False(File.Exists(program));
+        Assert.Null(InventoryService.FindInstalled(package));
+    }
+
+    [Fact]
+    public async Task An_msix_app_is_recognised_by_its_family_and_removed()
+    {
+        if (App != "Notion" || !OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using var data = new TestData();
+        InventoryService.UseReaderForTests(null);
+        const string cloud = "https://install.matcloud.info";
+        using var http = new HttpClient();
+        using var catalog = System.Text.Json.JsonDocument.Parse(await http.GetStringAsync(cloud + "/api/v1/catalog?os=windows&arch=x64"));
+        var entry = catalog.RootElement.GetProperty("packages").EnumerateArray().Single(p => p.GetProperty("key").GetString() == "notion");
+        var package = System.Text.Json.JsonSerializer.Deserialize<PackageDto>(entry.GetRawText(), ApiContract.Json)!;
+        package = package with
+        {
+            Install = package.Install! with { DownloadUrl = cloud + package.Install.DownloadUrl },
+            Detection = new DetectionRule { DisplayName = "Notion", PackageFamilyName = "com.notion.app.desktop.notion_87smfmv0eebam" },
+        };
+        Assert.Equal(InstallerKind.Msix, package.Install.InstallerKind);
+        var context = new JobContext(null, null, (_, _) => { }, CancellationToken.None);
+        var installed = await WindowsInstaller.InstallAsync(package, isUpdate: false, context);
+        log.WriteLine($"{installed.Succeeded} {installed.ExitCode} {installed.Message}\n{installed.Output}\n");
+        Assert.True(installed.Succeeded);
+        InventoryService.Refresh();
+        var found = InventoryService.FindInstalled(package);
+        log.WriteLine($"{found}; catalog {package.LatestVersion}");
+        Assert.NotNull(found);
+        Assert.False(AppVersion.IsNewer(package.LatestVersion, found.Version));
+
+        var removed = await WindowsInstaller.UninstallAsync(package, found, context);
+        log.WriteLine($"{removed.Succeeded} {removed.ExitCode} {removed.Message}\n{removed.Output}\n");
+        Assert.True(removed.Succeeded);
+        InventoryService.Refresh();
         Assert.Null(InventoryService.FindInstalled(package));
     }
 }

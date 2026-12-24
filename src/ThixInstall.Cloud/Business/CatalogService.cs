@@ -150,7 +150,7 @@ public static class CatalogService
             {
                 DisplayName = string.IsNullOrWhiteSpace(p.DetectDisplayName) ? p.Name : p.DetectDisplayName,
                 ProductCode = release?.ProductCode,
-                PackageFamilyName = p.WindowsMethod == InstallMethod.MicrosoftStore ? p.StorePackageFamilyName : null,
+                PackageFamilyName = p.WindowsMethod is InstallMethod.MicrosoftStore or InstallMethod.Winget ? p.StorePackageFamilyName : null,
             }
             : new DetectionRule
             {

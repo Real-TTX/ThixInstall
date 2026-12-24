@@ -150,6 +150,7 @@ CacheMaxGigabytes, DesktopChannel, GitHubToken, Seeded).
   Plan ohne Download → das Gerät ruft `winget install` auf.
 - Casks: genau eine App in dmg/zip oder ein reines pkg → Download über den Cache; Links ins Terminal (`binary`) stören nicht; Installer-Skripte,
   Suites und Adressen ohne Dateiendung → `brew install --cask`. `sha256: no_check` → keine Prüfung, die Cloud merkt sich, was sie geladen hat.
+- winget, MSIX (Teams, Slack, Notion): die Paketfamilie des Manifests kommt in `StorePackageFamilyName`; nur daran erkennt ein Gerät die App.
 - Microsoft Store: `packageManifests/{id}` → Version (bei „Unknown“ keine: die App aktualisiert sich selbst) und Paketfamilie (Erkennung von
   MSIX-Apps); kein Download, das Gerät ruft `winget install --id <id> --source msstore` als angemeldeter Benutzer auf.
 - Chocolatey: die neueste Version aus `Packages()?$filter=Id eq '<id>' and IsLatestVersion` (Update-Anzeige); ist Chocolatey nicht erreichbar,

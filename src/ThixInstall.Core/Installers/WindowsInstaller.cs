@@ -63,6 +63,11 @@ internal static partial class WindowsInstaller
             return await RunCommandLineAsync(quiet, context);
         }
 
+        if (installed?.Source == "appx")
+        {
+            return await RemoveMsixAsync(installed.Key, context);
+        }
+
         var productCode = ProductCode(installed) ?? package.Detection?.ProductCode ?? plan?.ProductCode;
         if (productCode is not null)
         {
@@ -377,6 +382,20 @@ internal static partial class WindowsInstaller
             : result.ExitCode is { } code ? F("Fehlercode {0} (0x{0:X8}).", "Error code {0} (0x{0:X8}).", code)
             : T("Das Programm konnte nicht gestartet werden.", "The program could not be started.");
         return new JobOutcome(false, result.ExitCode, context.Combine(result.Output), reason);
+    }
+
+    /// <summary>Removes an MSIX app by its package family; the service, which provided it for all users, also takes it away from all.</summary>
+    private static async Task<JobOutcome> RemoveMsixAsync(string family, JobContext context)
+    {
+        context.Step(F("Entferne das MSIX-Paket {0}", "Removing the MSIX package {0}", family));
+        context.Report(T("Deinstalliere …", "Uninstalling …"));
+        var name = family.Replace("'", "''");
+        var command = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; " + (Elevation.IsLocalSystem
+            ? $"$n, $p = '{name}' -split '_(?=[^_]*$)'; Get-AppxProvisionedPackage -Online | Where-Object {{ $_.DisplayName -eq $n -and $_.PublisherId -eq $p }} | Remove-AppxProvisionedPackage -Online | Out-Null; " +
+              $"Get-AppxPackage -AllUsers | Where-Object PackageFamilyName -eq '{name}' | Remove-AppxPackage -AllUsers"
+            : $"Get-AppxPackage | Where-Object PackageFamilyName -eq '{name}' | Remove-AppxPackage");
+        var result = await ProcessRunner.RunAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command], InstallTimeout, context.Cancellation);
+        return Outcome(result, context, SuccessCodes);
     }
 
     private static string? ProductCode(InstalledEntry? installed)

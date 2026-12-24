@@ -114,7 +114,8 @@ src/ThixInstall.Core     (no UI)
   Infrastructure/        CloudClient (HTTP of the contract, downloads with SHA-256), JsonFile, SettingsStore, TokenStore
                          (DPAPI user/machine, Keychain), AppPaths (user data vs agent data), AppInfo, Log, ProblemReports,
                          CoreLanguage (T/F of the core; UseForRequest: the language of a request of the app to the service)
-  Platform/              ProcessRunner (output tail, timeout, kill tree), Elevation (runas, root), InstalledApps (registry,
+  Platform/              ProcessRunner (output tail, timeout, kill tree; finished when the program itself ends: a setup that starts its app hands it the output,
+                         so waiting for the end of the output would wait for the app), Elevation (runas, root), InstalledApps (registry,
                          Store packages by family (AppxAllUserStore), /Applications, brew), PackageManagers (winget also for LocalSystem, choco, brew), MachineInfo
                          (hardware id, OS version), WindowActivation, Windows/ShellLink (generated COM), Windows/MachineFolder (ACL)
 src/ThixInstall          (Avalonia app)
@@ -183,7 +184,9 @@ tests/ThixInstall.Tests  desktop tests (see above); tests/ThixInstall.Cloud.Test
   (test, publish osx-arm64 + osx-x64, `package-macos.sh` → dmg/zip), publish (manifest `thixinstall-update.json`, rolling
   releases `release-channel` / `nightly-channel`, versioned release `v<version>` on main). The cloud hands these packages
   out in bundles (it reads the manifest of its own channel).
-- `.github/workflows/real-msi.yml` (by hand): really installs ThixShot (with an update from an older release) and MatTalk on a throwaway Windows
+- `.github/workflows/real-msi.yml` (by hand, "Real installations"): really installs every app of the live start page in whole packages on throwaway Windows
+  machines (`tests/e2e/real-package.ps1`; `program=source` with the program of the branch), each package a second time (everything must be found
+  installed); with `msi=true` also ThixShot (with an update from an older release), MatTalk and the MSIX app Notion one by one. Run it after a change to installing
 - `.github/workflows/cloud.yml`: tests (with a Postgres service) and the multi-arch image `ghcr.io/real-ttx/thixinstall`
   (`:latest`/`:release`/`:<version>` from main, `:nightly`/`:<version>` from dev). Compose files: `docker-compose.yml`
   (release), `docker-compose.dev.yml` (nightly + pgAdmin), `docker-compose.local.yml` (build + pgAdmin + Postgres on 4957),

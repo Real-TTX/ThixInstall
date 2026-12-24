@@ -94,6 +94,31 @@ public sealed class UnitTests
         Assert.Null(zip.InstallerUrl);
     }
 
+    [Fact]
+    public void AnMsixOfWingetNamesThePackageFamilyADeviceRecognisesItBy()
+    {
+        const string yaml = """
+            PackageIdentifier: Example.Chat
+            PackageVersion: 4.5.0
+            Installers:
+            - Architecture: x64
+              InstallerType: exe
+              Scope: user
+              InstallerUrl: https://example.com/chat.exe
+              InstallerSha256: 1111111111111111111111111111111111111111111111111111111111111111
+            - Architecture: x64
+              InstallerType: msix
+              PackageFamilyName: com.example.chat_8yrtsj140pw4g
+              InstallerUrl: https://example.com/chat.msix
+              InstallerSha256: 2222222222222222222222222222222222222222222222222222222222222222
+            """;
+        var chat = WingetResolver.FromManifest(yaml, "Example.Chat", "1", CpuArchitecture.X64);
+        Assert.Equal((InstallerKind.Msix, "com.example.chat_8yrtsj140pw4g"), (chat.Kind!.Value, chat.PackageFamilyName));
+
+        // another kind of installer is recognised by its name
+        Assert.Null(WingetResolver.FromManifest(yaml.Replace("InstallerType: exe", "InstallerType: inno").Replace("Scope: user", "Scope: machine"), "Example.Chat", "1", CpuArchitecture.X64).PackageFamilyName);
+    }
+
     [Theory]
     [InlineData("msi", null, null, "/qn /norestart")]
     [InlineData("wix", null, "ALLUSERS=1", "/qn /norestart ALLUSERS=1")]

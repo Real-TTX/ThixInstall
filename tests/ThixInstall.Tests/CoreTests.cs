@@ -105,6 +105,17 @@ public sealed class CoreTests
         Assert.True(InventoryService.Matches(new DetectionRule { AppBundleName = "Firefox.app" }, app));
         Assert.True(InventoryService.Matches(new DetectionRule { BrewName = "git" }, brew));
         Assert.False(InventoryService.Matches(new DetectionRule { DisplayName = "[" + "unclosed" }, firefox));
+
+        // whole words, and the rule of the catalog for Git
+        InstalledEntry Named(string name) => new(name, "2.0", null, "registry", name);
+        Assert.False(InventoryService.Matches(new DetectionRule { DisplayName = "Git" }, Named("GitHub CLI")));
+        Assert.True(InventoryService.Matches(new DetectionRule { DisplayName = "Notepad++" }, Named("Notepad++ (64-bit x64)")));
+        Assert.True(InventoryService.Matches(new DetectionRule { DisplayName = "Audacity" }, Named("Audacity4")));
+        var git = new DetectionRule { DisplayName = "^Git( version .*)?$" };
+        Assert.True(InventoryService.Matches(git, Named("Git")));
+        Assert.True(InventoryService.Matches(git, Named("Git version 2.33.0")));
+        Assert.False(InventoryService.Matches(git, Named("Git LFS version 3.7.0")));
+        Assert.False(InventoryService.Matches(git, Named("GitHub CLI")));
     }
 
     [Fact]

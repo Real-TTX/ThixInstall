@@ -16,7 +16,9 @@ public sealed record ResolvedRelease(
     string? ProductCode = null,
     string? AppBundleName = null,
     string? FileName = null,
-    string? Note = null);
+    string? Note = null,
+    // an MSIX of winget: the package family, the only thing a device can recognise it by
+    string? PackageFamilyName = null);
 
 /// <summary>
 /// winget: the manifests of <c>microsoft/winget-pkgs</c> on GitHub. The folder of a package id ("Mozilla.Firefox" → manifests/m/Mozilla/Firefox)
@@ -106,7 +108,7 @@ public static class WingetResolver
                 }
 
                 return new ResolvedRelease(InstallMethod.Winget, version, candidate.Url, candidate.Sha256?.ToLowerInvariant(), mapped.Kind, mapped.Arguments,
-                    candidate.ProductCode, FileName: fileName);
+                    candidate.ProductCode, FileName: fileName, PackageFamilyName: mapped.Kind == InstallerKind.Msix ? candidate.PackageFamilyName : null);
             }
         }
 
@@ -214,6 +216,8 @@ public static class WingetResolver
         public string? Sha256 { get; } = Scalar(installer, "InstallerSha256");
 
         public string? ProductCode { get; } = Scalar(installer, "ProductCode") ?? Scalar(root, "ProductCode");
+
+        public string? PackageFamilyName { get; } = Scalar(installer, "PackageFamilyName") ?? Scalar(root, "PackageFamilyName");
 
         public string? Silent { get; } = Switch(installer, root, "Silent");
 

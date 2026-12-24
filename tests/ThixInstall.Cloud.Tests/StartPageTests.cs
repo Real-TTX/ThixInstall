@@ -317,12 +317,17 @@ public sealed partial class StartPageTests
         var before = await test.NewContext().Scripts.ToDictionaryAsync(s => s.Key, s => s.Description);
         await test.NewContext().Scripts.Where(s => s.Key == "win-high-performance").ExecuteUpdateAsync(s => s.SetProperty(x => x.Description, "Aktiviert den Energiesparplan Höchstleistung.").SetProperty(x => x.Name, "Energiesparplan „Höchstleistung“"));
         await test.NewContext().Scripts.Where(s => s.Key == "win-update-scan").ExecuteUpdateAsync(s => s.SetProperty(x => x.Description, "Von uns geschrieben."));
+        await test.NewContext().Packages.Where(p => p.Key == "git").ExecuteUpdateAsync(p => p.SetProperty(x => x.DetectDisplayName, "Git"));
+        await test.NewContext().Packages.Where(p => p.Key == "slack").ExecuteUpdateAsync(p => p.SetProperty(x => x.DetectDisplayName, "Von uns"));
         await SeedData.EnsureAsync(test.NewContext());
         var after = await test.NewContext().Scripts.ToDictionaryAsync(s => s.Key, s => s.Description);
         Assert.Equal(before["win-high-performance"], after["win-high-performance"]);
         Assert.NotEqual("Aktiviert den Energiesparplan Höchstleistung.", after["win-high-performance"]);
         Assert.Equal("Höchstleistung", (await test.NewContext().Scripts.SingleAsync(s => s.Key == "win-high-performance")).Name);
         Assert.Equal("Von uns geschrieben.", after["win-update-scan"]);
+        // "Git" would also be "GitHub CLI"
+        Assert.Equal("^Git( version .*)?$", (await test.NewContext().Packages.SingleAsync(p => p.Key == "git")).DetectDisplayName);
+        Assert.Equal("Von uns", (await test.NewContext().Packages.SingleAsync(p => p.Key == "slack")).DetectDisplayName);
     }
 
     [DbFact]

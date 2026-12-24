@@ -142,7 +142,10 @@ public static class InventoryService
                     }
                 }
 
-                return entry.Name.StartsWith(rule.DisplayName.Trim(), StringComparison.OrdinalIgnoreCase);
+                // whole words: "Git" is not "GitHub CLI"
+                var name = rule.DisplayName.Trim();
+                return entry.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase) &&
+                       (entry.Name.Length == name.Length || !char.IsLetter(entry.Name[name.Length]) || !char.IsLetter(name[^1]));
 
             case "app":
                 return rule.AppBundleName is { Length: > 0 } bundle &&

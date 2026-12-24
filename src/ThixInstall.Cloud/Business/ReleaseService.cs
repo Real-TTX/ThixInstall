@@ -182,7 +182,9 @@ public static class ReleaseService
             case InstallMethod.ThixApp when ThixAppResolver.IsValidRepository(package.ThixRepository):
                 return ThixAppResolver.ReleasesFor(await thixManifest(), package.ThixRepository!, AppBundleOf(package), TargetOs.Windows);
             case InstallMethod.Winget when !string.IsNullOrWhiteSpace(package.WingetId):
-                return await WingetResolver.ResolveAsync(package.WingetId!, gitHubToken, ct);
+                var winget = await WingetResolver.ResolveAsync(package.WingetId!, gitHubToken, ct);
+                package.StorePackageFamilyName = Text.Clean(winget.Values.Select(release => release.PackageFamilyName).FirstOrDefault(family => family is not null), 200);
+                return winget;
             case InstallMethod.Chocolatey when !string.IsNullOrWhiteSpace(package.ChocoId):
                 return Both(await ChocolateyAsync(package, ct));
             case InstallMethod.MicrosoftStore when !string.IsNullOrWhiteSpace(package.StoreId):
