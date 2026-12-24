@@ -82,42 +82,69 @@ internal static class InstalledApps
     }
 
     /// <summary>
-    /// Store apps (MSIX): the packages Windows keeps per user under AppxAllUserStore\&lt;SID&gt; (the service sees every user, the app
-    /// only its own) and the ones provisioned for everybody. Key = the package family ("Name_PublisherId"), source "appx"; they only count
-    /// for apps of the catalog (the report leaves the others out: Windows has dozens).
+    /// Store apps (MSIX): the ones of the user (<see cref="ReadUserPackages"/>; the service reads every signed-in user), and the ones only provisioned
+    /// for everybody (AppxAllUserStore\Applications: they carry the version of their bundle, "3001.25…" for 1.25; its lists per user miss most apps and
+    /// keep replaced versions). Key = the package family ("Name_PublisherId"), source "appx"; they only count for apps of the catalog (the report leaves
+    /// the others out: Windows has dozens).
     /// </summary>
     [SupportedOSPlatform("windows")]
     private static void ReadStorePackages(Dictionary<string, InstalledEntry> entries)
     {
-        const string storePath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore";
         try
         {
             using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var store = machine.OpenSubKey(storePath);
-            if (store is null)
+            using var everybody = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Applications");
+            foreach (var entry in StorePackages(ReadUserPackages(), everybody?.GetSubKeyNames() ?? []))
             {
-                return;
-            }
-
-            var ownSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
-            var folders = store.GetSubKeyNames()
-                .Where(name => name == "Applications" || (name.StartsWith("S-1-5-21-", StringComparison.Ordinal) && (Elevation.IsLocalSystem || name == ownSid)));
-            foreach (var folder in folders)
-            {
-                using var packages = store.OpenSubKey(folder);
-                foreach (var fullName in packages?.GetSubKeyNames() ?? [])
-                {
-                    if (StorePackage(fullName) is { } entry)
-                    {
-                        entries.TryAdd("appx|" + fullName, entry);
-                    }
-                }
+                entries.TryAdd($"appx|{entry.Key}|{entry.Version}", entry);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
             Log.Warning($"The Store apps could not be read: {exception.Message}");
         }
+    }
+
+    /// <summary>The packages of the users, and the provisioned ones no user has yet.</summary>
+    internal static IReadOnlyList<InstalledEntry> StorePackages(IEnumerable<string> ofUsers, IEnumerable<string> provisioned)
+    {
+        var own = ofUsers.Select(StorePackage).OfType<InstalledEntry>().ToList();
+        var families = own.Select(entry => entry.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. own, .. provisioned.Select(StorePackage).OfType<InstalledEntry>().Where(entry => !families.Contains(entry.Key))];
+    }
+
+    /// <summary>
+    /// The full names of the packages registered for a user. The list in the user's registry also keeps old versions and removed apps: for its own user
+    /// Windows itself is asked which ones are there, the service (which cannot ask for others) takes those whose folder still exists.
+    /// </summary>
+    [SupportedOSPlatform("windows")]
+    private static List<string> ReadUserPackages()
+    {
+        const string packagesPath = @"Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+        if (!Elevation.IsLocalSystem)
+        {
+            using var user = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64);
+            using var own = user.OpenSubKey(@"Software\Classes\" + packagesPath);
+            return (own?.GetSubKeyNames() ?? []).Select(StorePackage).OfType<InstalledEntry>().Select(entry => entry.Key).Distinct(StringComparer.OrdinalIgnoreCase)
+                .SelectMany(Windows.PackageFamily.InstalledPackages).ToList();
+        }
+
+        var found = new List<string>();
+        using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
+        foreach (var classes in users.GetSubKeyNames().Where(name => name.StartsWith("S-1-5-21-", StringComparison.Ordinal) && name.EndsWith("_Classes", StringComparison.Ordinal)))
+        {
+            using var packages = users.OpenSubKey(classes + @"\" + packagesPath);
+            foreach (var fullName in packages?.GetSubKeyNames() ?? [])
+            {
+                using var package = packages!.OpenSubKey(fullName);
+                if (package?.GetValue("PackageRootFolder") is string folder && Directory.Exists(folder))
+                {
+                    found.Add(fullName);
+                }
+            }
+        }
+
+        return found;
     }
 
     /// <summary>"Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe" → family "Microsoft.WindowsTerminal_8wekyb3d8bbwe", version 1.25.3131.0.</summary>

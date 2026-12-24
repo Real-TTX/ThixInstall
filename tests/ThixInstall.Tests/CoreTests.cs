@@ -126,6 +126,15 @@ public sealed class CoreTests
         Assert.Equal(("Microsoft.WindowsTerminal_8wekyb3d8bbwe", "1.25.3131.0", "appx"), (terminal.Key, terminal.Version, terminal.Source));
         Assert.Null(InstalledApps.StorePackage("NotAPackageName"));
         Assert.True(InventoryService.Matches(new DetectionRule { PackageFamilyName = "microsoft.windowsterminal_8wekyb3d8bbwe" }, terminal));
+        // a provisioned app counts only while no user has it: its version is the one of the bundle
+        var packages = InstalledApps.StorePackages(["Microsoft.WindowsTerminal_1.25.3131.0_x64__8wekyb3d8bbwe"],
+            ["Microsoft.WindowsTerminal_3001.25.3131.0_neutral_~_8wekyb3d8bbwe", "MSTeams_26334.1.2.3_neutral_~_8wekyb3d8bbwe"]);
+        Assert.Equal(["Microsoft.WindowsTerminal 1.25.3131.0", "MSTeams 26334.1.2.3"], packages.Select(entry => $"{entry.Name} {entry.Version}"));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Empty(ThixInstall.Core.Platform.Windows.PackageFamily.InstalledPackages("com.example.nothing_8wekyb3d8bbwe"));
+        }
+
         Assert.False(InventoryService.Matches(new DetectionRule { DisplayName = "Microsoft.WindowsTerminal" }, terminal));
 
         using var data = new TestData();

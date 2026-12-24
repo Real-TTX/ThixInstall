@@ -116,7 +116,7 @@ src/ThixInstall.Core     (no UI)
                          CoreLanguage (T/F of the core; UseForRequest: the language of a request of the app to the service)
   Platform/              ProcessRunner (output tail, timeout, kill tree; finished when the program itself ends: a setup that starts its app hands it the output,
                          so waiting for the end of the output would wait for the app), Elevation (runas, root), InstalledApps (registry,
-                         Store packages by family (AppxAllUserStore), /Applications, brew), PackageManagers (winget also for LocalSystem, choco, brew), MachineInfo
+                         Store packages by family (the user's packages, asked from Windows; of AppxAllUserStore only the provisioned ones: its lists per user miss most), /Applications, brew), PackageManagers (winget also for LocalSystem, choco, brew), MachineInfo
                          (hardware id, OS version), WindowActivation, Windows/ShellLink (generated COM), Windows/MachineFolder (ACL)
 src/ThixInstall          (Avalonia app)
   Program / App          start modes: --service, --agent-console, --self-test, the setup commands of SETUP-05/08 (Windows
