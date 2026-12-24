@@ -69,6 +69,7 @@ public sealed record InstallChoices(bool? DesktopShortcut = null, bool? Autostar
 /// (only the options the app offers) and <c>--start</c> when autostart was chosen.</item>
 /// <item>Windows update: <c>--update</c> (the installed app keeps its choices). An app whose manifest has no <c>installer</c> block (an older
 /// build) is installed with <c>--update</c> too: that is the silent install every Thix app has understood from the start.</item>
+/// <item>Windows, an app that comes as an .msi: msiexec first, then the installed program with <c>--configure &lt;options&gt;</c>.</item>
 /// <item>macOS: after the bundle was placed, <c>&lt;App&gt;.app/Contents/MacOS/&lt;App&gt; --configure &lt;options&gt;</c>.</item>
 /// </list>
 /// Exit code <see cref="RefusedExitCode"/>: the app refused the options (an unknown option or value) and installed nothing.
@@ -77,6 +78,10 @@ public static partial class ThixAppSetup
 {
     public const string QuietArgument = "--quiet";
     public const string UpdateArgument = "--update";
+
+    /// <summary>What msiexec gets for a Thix app that comes as an .msi (never the options of the app).</summary>
+    public const string MsiQuietArguments = "/qn /norestart";
+
     public const string ConfigureArgument = "--configure";
     public const string StartArgument = "--start";
     public const string DesktopShortcutOption = "--desktop-shortcut";
@@ -172,10 +177,10 @@ public static partial class ThixAppSetup
     }
 
     /// <summary>
-    /// The arguments for the app's own program after its bundle was placed on macOS (<c>--configure</c> with the options); null when there is
-    /// nothing to configure (an update keeps the choices, an app without a config offers none).
+    /// The arguments for the app's own program after its bundle was placed on macOS or its .msi was installed on Windows (<c>--configure</c> with the
+    /// options); null when there is nothing to configure (an update keeps the choices, an app without a config offers none).
     /// </summary>
-    public static IReadOnlyList<string>? MacConfigureArguments(InstallerConfig? config, InstallChoices? choices, bool isUpdate)
+    public static IReadOnlyList<string>? ConfigureArguments(InstallerConfig? config, InstallChoices? choices, bool isUpdate)
     {
         if (isUpdate || config is null)
         {

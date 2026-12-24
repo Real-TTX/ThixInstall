@@ -135,12 +135,12 @@ internal static class MacInstaller
 
     /// <summary>
     /// Copies the app to /Applications; a Thix app is then told its install options (SETUP-08): its own program with "--configure" and the
-    /// options (<see cref="ThixAppSetup.MacConfigureArguments"/>). Exit code 2 = the app refused them.
+    /// options (<see cref="ThixAppSetup.ConfigureArguments"/>). Exit code 2 = the app refused them.
     /// </summary>
     private static async Task<JobOutcome> PlaceAppAsync(PackageDto package, InstallPlan plan, bool isUpdate, string? app, JobContext context)
     {
         var copied = await CopyAppAsync(app, context);
-        var arguments = plan.Method == InstallMethod.ThixApp ? ThixAppSetup.MacConfigureArguments(package.Installer, plan.Choices, isUpdate) : null;
+        var arguments = plan.Method == InstallMethod.ThixApp ? ThixAppSetup.ConfigureArguments(package.Installer, plan.Choices, isUpdate) : null;
         if (!copied.Succeeded || app is null || arguments is null)
         {
             return copied;
@@ -153,22 +153,7 @@ internal static class MacInstaller
             return JobOutcome.Fail(context, F("In {0} fehlt das Programm: die Installationsoptionen konnten nicht angewandt werden.", "The program is missing in {0}: the installation options could not be applied.", Path.GetFileName(bundle)));
         }
 
-        context.Step($"{Path.GetFileName(bundle)}/Contents/MacOS/{Path.GetFileName(program)} {string.Join(' ', arguments)}");
-        context.Report(F("Richte {0} ein …", "Setting up {0} …", package.Name));
-        var result = await ProcessRunner.RunAsync(program, arguments, TimeSpan.FromMinutes(2), context.Cancellation);
-        if (result.Cancelled)
-        {
-            return new JobOutcome(false, null, context.Combine(result.Output), T("Abgebrochen.", "Canceled."), Cancelled: true);
-        }
-
-        if (result.ExitCode == ThixAppSetup.RefusedExitCode)
-        {
-            return JobOutcome.Fail(context, ThixAppInstall.RefusedMessage(package, result.Output), result.Output, result.ExitCode);
-        }
-
-        return result.Succeeded()
-            ? new JobOutcome(true, 0, context.Combine(result.Output))
-            : JobOutcome.Fail(context, F("Die Installationsoptionen konnten nicht angewandt werden (Code {0}).", "The installation options could not be applied (code {0}).", result.ExitCode?.ToString() ?? "–"), result.Output, result.ExitCode);
+        return await ThixAppInstall.ConfigureAsync(package, program, $"{Path.GetFileName(bundle)}/Contents/MacOS/{Path.GetFileName(program)}", arguments, context);
     }
 
     /// <summary>Copies an app bundle to /Applications, replacing an older one (which comes back if the copy fails).</summary>

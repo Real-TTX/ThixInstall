@@ -151,16 +151,16 @@ public sealed class InstallOptionsTests : IDisposable
     {
         Assert.Equal(new[] { "--update" }, ThixAppSetup.WindowsArguments(Fred, new InstallChoices(true), isUpdate: true));
         Assert.Equal(new[] { "--update" }, ThixAppSetup.WindowsArguments(null, null, isUpdate: false));
-        Assert.Null(ThixAppSetup.MacConfigureArguments(Fred, null, isUpdate: true));
-        Assert.Null(ThixAppSetup.MacConfigureArguments(null, null, isUpdate: false));
-        Assert.Null(ThixAppSetup.MacConfigureArguments(new InstallerConfig(), null, isUpdate: false));
+        Assert.Null(ThixAppSetup.ConfigureArguments(Fred, null, isUpdate: true));
+        Assert.Null(ThixAppSetup.ConfigureArguments(null, null, isUpdate: false));
+        Assert.Null(ThixAppSetup.ConfigureArguments(new InstallerConfig(), null, isUpdate: false));
     }
 
     [Fact]
     public void On_macos_the_placed_bundle_is_configured_by_its_own_program()
     {
         Assert.Equal("--configure --autostart=no --file-types=.md,.txt",
-            string.Join(' ', ThixAppSetup.MacConfigureArguments(Note, new InstallChoices(FileTypes: [".TXT", ".md"]), isUpdate: false)!));
+            string.Join(' ', ThixAppSetup.ConfigureArguments(Note, new InstallChoices(FileTypes: [".TXT", ".md"]), isUpdate: false)!));
 
         var bundle = Path.Combine(_data.Folder, "ThixNote.app");
         Assert.Null(ThixAppInstall.MacExecutable(bundle));
@@ -169,6 +169,19 @@ public sealed class InstallOptionsTests : IDisposable
         Assert.Equal(Path.Combine(bundle, "Contents", "MacOS", "Helper"), ThixAppInstall.MacExecutable(bundle));
         File.WriteAllText(Path.Combine(bundle, "Contents", "MacOS", "ThixNote"), "");
         Assert.Equal(Path.Combine(bundle, "Contents", "MacOS", "ThixNote"), ThixAppInstall.MacExecutable(bundle));
+    }
+
+    [Fact]
+    public void An_msi_app_is_found_in_the_programs_of_the_user()
+    {
+        var programs = Path.Combine(_data.Folder, "Programs");
+        Assert.Null(ThixAppInstall.WindowsProgram(programs, null, "ThixShot"));
+        Directory.CreateDirectory(Path.Combine(programs, "ThixShot"));
+        var program = Path.Combine(programs, "ThixShot", "ThixShot.exe");
+        File.WriteAllText(program, "");
+        Assert.Equal(program, ThixAppInstall.WindowsProgram(programs, null, "ThixShot"));
+        Assert.Equal(program, ThixAppInstall.WindowsProgram(programs, "ThixShot", "Bildschirmfotos")); // renamed in the catalog
+        Assert.Null(ThixAppInstall.WindowsProgram(programs, "..", @"..\Programs\ThixShot", "", " "));
     }
 
     [Fact]

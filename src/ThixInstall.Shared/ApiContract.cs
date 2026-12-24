@@ -29,12 +29,16 @@ public static class ApiContract
     /// <summary>
     /// What a device can read beyond <see cref="ProtocolVersion"/>, comma separated (a request header). A device without
     /// <see cref="ThixAppsFeature"/> does not know <see cref="InstallMethod.ThixApp"/>: the cloud leaves Thix apps out of its catalog and
-    /// sends them without a plan in actions, so an older ThixInstall still reads every answer.
+    /// sends them without a plan in actions, so an older ThixInstall still reads every answer. A device without <see cref="ThixMsiFeature"/> would
+    /// hand the options of a setup to msiexec: the apps that come as an .msi are left out for it in the same way.
     /// </summary>
     public const string FeaturesHeader = "X-ThixInstall-Features";
 
     /// <summary>The device installs Thix apps with their install options (<see cref="InstallMethod.ThixApp"/>, SETUP-08).</summary>
     public const string ThixAppsFeature = "thix-apps";
+
+    /// <summary>The device also installs the Thix apps that come as an .msi (ThixShot, MatTalk): msiexec, then the app's own "--configure".</summary>
+    public const string ThixMsiFeature = "thix-msi";
 
     // ---- public -------------------------------------------------------------------------------------------------------
 

@@ -73,13 +73,14 @@ never adds an app.
 
 ```
 src/ThixInstall.Shared   the contract: ApiContract (routes, limits, JSON; the header X-ThixInstall-Features: "thix-apps" – without it
-                         the cloud leaves our own apps out, an older ThixInstall cannot read InstallMethod.ThixApp), DTOs (catalog, plans, bundles, devices, actions),
+                         the cloud leaves our own apps out, an older ThixInstall cannot read InstallMethod.ThixApp; "thix-msi" –
+                         without it only those that come as an .msi: `CatalogService.ForDevice`), DTOs (catalog, plans, bundles, devices, actions),
                          BundleTicket (the trailer of a bundle program / .thixinstall file), AppVersion (version compare),
                          IconStyle (FitOf(key, publisher): how an icon stands on its tile – THE one list, for the start page and the desktop app;
                          everything of the publisher "Matthias Schmoldt" is a tile of its own and fills it, also an app this build does not know),
                          InstallerOptions.cs (SETUP-08 of MatDesign, one contract for every Thix app: InstallerConfig = installer.json
                          / the "installer" block of an update manifest, InstallChoices, ThixAppSetup = THE command line ThixInstall
-                         passes to a Thix app: Windows "--quiet <options> [--start]" or "--update", macOS "--configure <options>")
+                         passes to a Thix app: Windows "--quiet <options> [--start]" or "--update"; macOS, and Windows after an .msi, "--configure <options>")
 src/ThixInstall.Core     (no UI)
   Models/                AppSettings (per user: look, window), AgentSettings (+ CloudConnection), JobRecord, AgentStatus,
                          CatalogApp/CatalogSnapshot (Categories, ByCategory: our own apps first, in the cloud's order), JobRequest, ConnectRequest, AgentSettingsChange, AgentCaller, BusinessException,
@@ -104,7 +105,8 @@ src/ThixInstall.Core     (no UI)
                          refuses or that has a wrong checksum is a failed way like any other, the next one follows),
                          WindowsInstaller (cached download → MSI/EXE/MSIX, winget/choco (installs Chocolatey when missing)/msstore; silent uninstall), MacInstaller
                          (DMG/ZIP → /Applications, PKG via installer, else brew), ScriptRunner, Downloads, JobContext/JobOutcome,
-                         ThixAppInstall (a Thix app: Windows runs its setup with ThixAppSetup's arguments, macOS copies the bundle and
+                         ThixAppInstall (a Thix app: Windows runs its setup with ThixAppSetup's arguments, or for an .msi – ThixShot, MatTalk – msiexec and then the
+                         installed %LocalAppData%/Programs/<App>/<App>.exe --configure; macOS copies the bundle and
                          runs <App>.app/Contents/MacOS/<App> --configure; exit code 2 = options refused; on Windows these jobs run as
                          the user like Store apps – Thix apps install per user)
   Agent/                 AgentClient (the app's way to the agent: in-process or named pipe "ThixInstall.Agent"), AgentProtocol,

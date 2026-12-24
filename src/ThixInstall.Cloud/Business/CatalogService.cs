@@ -175,12 +175,16 @@ public static class CatalogService
         ContentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s.Content))).ToLowerInvariant(),
     };
 
-    /// <summary>For a device before the Thix apps (<see cref="ApiContract.FeaturesHeader"/>): the list without them (it cannot read their method).</summary>
-    public static List<PackageDto> WithoutThixApps(IEnumerable<PackageDto> packages) => packages.Where(p => p.Install?.Method != InstallMethod.ThixApp).ToList();
+    /// <summary>The apps a device can install (<paramref name="features"/>: <see cref="ApiContract.FeaturesHeader"/>); an older ThixInstall gets the list without the others.</summary>
+    public static List<PackageDto> ForDevice(IEnumerable<PackageDto> packages, IReadOnlyCollection<string> features) => packages.Where(p => CanInstall(p, features)).ToList();
 
-    /// <summary>For a device before the Thix apps: a Thix app without its plan (the job fails with a message instead of the whole answer).</summary>
-    public static PackageDto? WithoutThixApp(PackageDto? package) =>
-        package?.Install?.Method == InstallMethod.ThixApp ? package with { Install = null, Installer = null } : package;
+    /// <summary>The app of an action: without its plan when the device cannot install it (the job fails with a message instead of the whole answer).</summary>
+    public static PackageDto? ForDevice(PackageDto? package, IReadOnlyCollection<string> features) =>
+        package is null || CanInstall(package, features) ? package : package with { Install = null, Installer = null };
+
+    private static bool CanInstall(PackageDto package, IReadOnlyCollection<string> features) =>
+        package.Install is not { Method: InstallMethod.ThixApp } plan
+        || (features.Contains(ApiContract.ThixAppsFeature) && (plan.InstallerKind != InstallerKind.Msi || features.Contains(ApiContract.ThixMsiFeature)));
 
     /// <summary>The start page: the apps and scripts of a system, as tiles. Anonymous: public ones only.</summary>
     public static async Task<(IReadOnlyList<PickerItem> Packages, IReadOnlyList<PickerItem> Scripts)> PickerAsync(AppDbContext db, Actor? actor, TargetOs os, CancellationToken ct = default)

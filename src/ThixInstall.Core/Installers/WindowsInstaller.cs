@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using ThixInstall.Core.Business;
@@ -113,6 +114,11 @@ internal static partial class WindowsInstaller
             context.Report(F("Installiere {0} …", "Installing {0} …", package.Name));
             // a Thix app: its setup with the install options (SETUP-08), the same command line for every Thix app
             var isThixApp = plan.Method == InstallMethod.ThixApp;
+            if (isThixApp && plan.InstallerKind == InstallerKind.Msi)
+            {
+                return await InstallThixMsiAsync(package, plan, file, isUpdate, context);
+            }
+
             var arguments = isThixApp ? string.Join(' ', ThixAppSetup.WindowsArguments(package.Installer, plan.Choices, isUpdate)) : plan.SilentArguments ?? "";
             ProcessResult result;
             switch (plan.InstallerKind)
@@ -146,6 +152,59 @@ internal static partial class WindowsInstaller
         finally
         {
             Downloads.Remove(file);
+        }
+    }
+
+    /// <summary>
+    /// A Thix app that comes as an .msi (ThixShot, MatTalk): msiexec knows nothing of the install options, so the installed program applies them
+    /// (<see cref="ThixAppSetup.ConfigureArguments"/>). An update keeps the choices; the Windows Installer closes the running app for it, afterwards it
+    /// runs again (as the setups of the other Thix apps do it themselves).
+    /// </summary>
+    private static async Task<JobOutcome> InstallThixMsiAsync(PackageDto package, InstallPlan plan, string file, bool isUpdate, JobContext context)
+    {
+        var wasRunning = isUpdate && RunningApps.IsRunningNow(package);
+        context.Step($"msiexec /i {Path.GetFileName(file)} {ThixAppSetup.MsiQuietArguments}");
+        var result = await ProcessRunner.RunAsync("msiexec.exe", null, InstallTimeout, context.Cancellation, rawArguments: $"/i {Elevation.Quote(file)} {ThixAppSetup.MsiQuietArguments}");
+        var installed = Outcome(result, context, SuccessCodes);
+        var arguments = ThixAppSetup.ConfigureArguments(package.Installer, plan.Choices, isUpdate);
+        if (!installed.Succeeded || (arguments is null && !wasRunning))
+        {
+            return installed;
+        }
+
+        InventoryService.Refresh();
+        var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+        var program = ThixAppInstall.WindowsProgram(programs, InventoryService.FindInstalled(package)?.Name, package.Name);
+        if (arguments is null)
+        {
+            if (program is not null && !RunningApps.IsRunningNow(package))
+            {
+                StartAsUser(program);
+            }
+
+            return installed;
+        }
+
+        if (program is null)
+        {
+            return JobOutcome.Fail(context, F("Das Programm von {0} wurde nicht gefunden: die Installationsoptionen konnten nicht angewandt werden.", "The program of {0} was not found: the installation options could not be applied.", package.Name));
+        }
+
+        var configured = await ThixAppInstall.ConfigureAsync(package, program, Path.GetFileName(program), arguments, context);
+        // "a restart is needed" of the installation stays the message
+        return configured.Succeeded ? installed with { Output = configured.Output } : configured;
+    }
+
+    /// <summary>Starts a program through the shell, so that it does not inherit administrator rights. It is only a courtesy: a failure is no failure of the job.</summary>
+    private static void StartAsUser(string program)
+    {
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), Elevation.Quote(program)) { UseShellExecute = false });
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
+        {
+            Infrastructure.Log.Warning($"Could not start {program}: {exception.Message}");
         }
     }
 

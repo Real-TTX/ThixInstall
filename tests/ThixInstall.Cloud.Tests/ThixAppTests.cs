@@ -63,6 +63,22 @@ public sealed class ThixAppTests
     }
 
     [Fact]
+    public void AnMsiIsInstalledByMsiexecWithoutTheOptionsOfTheApp()
+    {
+        var manifest = ThixAppResolver.Parse("""
+            { "version": "0.2.58-20261222", "installer": { "autostart": { "default": true }, "fileTypes": [] }, "packages": {
+              "win-x64": { "file": "ThixShot-win-x64.msi", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" },
+              "osx-arm64": { "file": "ThixShot.msi", "sha256": "2222222222222222222222222222222222222222222222222222222222222222" } } }
+            """);
+        Assert.Equal("win-x64", Assert.Single(manifest.Packages).Key); // an .msi is nothing for a Mac
+        var windows = ThixAppResolver.ReleasesFor(manifest, "Real-TTX/ThixShot", "ThixShot.app", TargetOs.Windows);
+        var release = windows[CpuArchitecture.X64];
+        Assert.Equal((InstallerKind.Msi, "/qn /norestart", "ThixShot-win-x64.msi"), (release.Kind!.Value, release.SilentArguments, release.FileName));
+        Assert.Same(release, windows[CpuArchitecture.Arm64]);
+        Assert.True(manifest.Installer!.Autostart!.Default);
+    }
+
+    [Fact]
     public void AManifestWithoutInstallerBlockOffersNothingAndAnOldOneNamesTheSetupOnly()
     {
         var manifest = ThixAppResolver.Parse("""{"version":"0.1.3-20261101","setup":"ThixClipSetup.exe","sha256":"AB"}""");
@@ -173,6 +189,8 @@ public sealed class ThixAppTests
         await using var test = await TestDatabase.CreateAsync();
         var anna = await test.AddUserAsync("anna", password: "anna-password");
         var fred = await test.AddMatAppAsync("thixfred", 0);
+        var shot = await test.AddMatAppAsync("thixshot", 1);
+        await test.Db.Releases.Where(r => r.PackageId == shot.Id && r.Os == TargetOs.Windows).ExecuteUpdateAsync(s => s.SetProperty(r => r.InstallerKind, InstallerKind.Msi));
         await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
         {
             b.UseEnvironment("Testing");
@@ -182,21 +200,27 @@ public sealed class ThixAppTests
         var client = app.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(ApiContract.Catalog + "?os=windows")).StatusCode);
 
-        async Task<IReadOnlyList<PackageDto>> CatalogAsync(bool feature)
+        async Task<IReadOnlyList<PackageDto>> CatalogAsync(string? features)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, ApiContract.Catalog + "?os=windows&arch=x64");
-            if (feature)
+            if (features is not null)
             {
-                request.Headers.Add(ApiContract.FeaturesHeader, ApiContract.ThixAppsFeature);
+                request.Headers.Add(ApiContract.FeaturesHeader, features);
             }
 
             using var response = await client.SendAsync(request);
             return (await response.Content.ReadFromJsonAsync<CatalogResponse>(ApiContract.Json))!.Packages;
         }
 
-        Assert.Contains(await CatalogAsync(feature: true), p => p.Key == "thixfred" && p.Install!.Method == InstallMethod.ThixApp);
-        var older = await CatalogAsync(feature: false);
-        Assert.DoesNotContain(older, p => p.Key == "thixfred");
+        // the first one with Thix apps would start an .msi with the options of a setup: it does not get those apps
+        var first = await CatalogAsync(ApiContract.ThixAppsFeature);
+        Assert.Contains(first, p => p.Key == "thixfred" && p.Install!.Method == InstallMethod.ThixApp);
+        Assert.DoesNotContain(first, p => p.Key == "thixshot");
+        var today = await CatalogAsync($"{ApiContract.ThixAppsFeature}, {ApiContract.ThixMsiFeature}");
+        Assert.Equal(InstallerKind.Msi, Assert.Single(today, p => p.Key == "thixshot").Install!.InstallerKind);
+        Assert.Contains(today, p => p.Key == "thixfred");
+        var older = await CatalogAsync(null);
+        Assert.DoesNotContain(older, p => p.Key is "thixfred" or "thixshot");
         Assert.Contains(older, p => p.Key == "firefox");
 
         // an action for a Thix app reaches an older device without its plan (the job fails there with a message)

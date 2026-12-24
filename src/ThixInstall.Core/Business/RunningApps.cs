@@ -22,7 +22,10 @@ internal static partial class RunningApps
 
     /// <summary>The app is protected, installed (as the inventory knows it) and runs right now. A first installation is never refused.</summary>
     public static bool IsLeftAlone(PackageDto package) =>
-        IsProtected(package) && InventoryService.FindInstalled(package) is { } installed && _isRunning(package, installed);
+        IsProtected(package) && IsRunningNow(package);
+
+    /// <summary>The app is installed (as the inventory knows it) and runs.</summary>
+    public static bool IsRunningNow(PackageDto package) => InventoryService.FindInstalled(package) is { } installed && _isRunning(package, installed);
 
     /// <summary>Why nothing was installed, with what to do.</summary>
     public static string Message(PackageDto package) =>
