@@ -1,5 +1,5 @@
-# Really installs the own apps that come as an .msi on a throwaway Windows (tests/ThixInstall.Tests/RealMsiTests.cs). By hand only: it downloads their releases.
-name: Real msi
+# Real installations on a throwaway Windows, by hand only: the own apps that come as an .msi (tests/ThixInstall.Tests/RealMsiTests.cs) and a whole package of the live start page (tests/e2e/real-package.ps1).
+name: Real installations
 on:
   workflow_dispatch:
 permissions:
@@ -23,3 +23,17 @@ jobs:
         env:
           THIXINSTALL_REAL_MSI: ${{ matrix.app }}
           THIXINSTALL_REAL_MSI_OLDER: ${{ matrix.older }}
+  # a whole package of the live start page: packed, downloaded, installed, started a second time
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./tests/e2e/real-package.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: package-test
+          path: package-test
+          retention-days: 3
