@@ -227,14 +227,19 @@ internal static partial class WindowsInstaller
         }
     }
 
-    /// <summary>Starts a program through the shell, so that it does not inherit administrator rights. It is only a courtesy: a failure is no failure of the job.</summary>
+    /// <summary>
+    /// Starts a Thix app as at sign-in ("--autostart": in the tray, not with its window on top of this one), through the shell, so that it does not inherit
+    /// administrator rights; the shell takes arguments only from a shortcut. It is only a courtesy: a failure is no failure of the job.
+    /// </summary>
     private static void StartAsUser(string program)
     {
         try
         {
-            using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), Elevation.Quote(program)) { UseShellExecute = false });
+            var link = Path.Combine(Path.GetTempPath(), $"ThixInstall-{Path.GetFileNameWithoutExtension(program)}.lnk");
+            Platform.Windows.ShellLink.Write(link, program, Path.GetDirectoryName(program)!, "", program, "--autostart");
+            using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), Elevation.Quote(link)) { UseShellExecute = false });
         }
-        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
             Infrastructure.Log.Warning($"Could not start {program}: {exception.Message}");
         }

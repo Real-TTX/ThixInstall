@@ -66,6 +66,8 @@ public sealed class RealMsiTests(ITestOutputHelper log)
         // it starts at sign-in, so it runs right away; an update closes it and starts it again, also when nothing was read about the computer yet
         await Task.Delay(TimeSpan.FromSeconds(8));
         Assert.True(RunningApps.IsRunningNow(package), "does not run");
+        // quietly, as at sign-in: no window on the screen
+        Assert.All(Process.GetProcessesByName(App), process => Assert.True(process.MainWindowHandle == 0 || App == "MatTalk", "opened its window"));
         if (Older is not null)
         {
             InventoryService.UseReaderForTests(() => []);

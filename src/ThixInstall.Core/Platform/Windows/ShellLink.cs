@@ -14,7 +14,7 @@ internal static partial class ShellLink
     private static readonly Guid ShellLinkClass = new("00021401-0000-0000-C000-000000000046");
     private static readonly StrategyBasedComWrappers Wrappers = new();
 
-    public static void Write(string path, string target, string workingDirectory, string description, string iconPath)
+    public static void Write(string path, string target, string workingDirectory, string description, string iconPath, string? arguments = null)
     {
         var interfaceId = typeof(IShellLinkW).GUID;
         Marshal.ThrowExceptionForHR(CoCreateInstance(ShellLinkClass, IntPtr.Zero, 1 /* CLSCTX_INPROC_SERVER */, interfaceId, out var instance));
@@ -25,6 +25,11 @@ internal static partial class ShellLink
             link.SetWorkingDirectory(workingDirectory);
             link.SetDescription(description);
             link.SetIconLocation(iconPath, 0);
+            if (arguments is not null)
+            {
+                link.SetArguments(arguments);
+            }
+
             ((IPersistFile)link).Save(path, true);
         }
         finally
