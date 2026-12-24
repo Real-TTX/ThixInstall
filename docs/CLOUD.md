@@ -46,7 +46,7 @@ Business/  (statische Klassen, jede Prüfung mit Actor)
                         Cask/Formel; fällige Mat-Apps zuerst); InstallPlan für Geräte (ohne Datei für das System kein Plan: die App fehlt dort)
   WingetResolver        winget-pkgs auf GitHub → neueste Version → Installer je Architektur/Scope/Sprache → Art + stille Parameter
   MatAppCatalog         die eigenen Apps (Mat und Thix) samt Logo, Reihenfolge und Zusammenstellungen aus dem Live-Katalog des MatLaunchers
-  ThixAppResolver       die Quelle „Thix-App“: das Update-Manifest des Release-Kanals auf GitHub → Version, Setup bzw. Zip je Prozessor, der Block
+  ThixAppResolver       die Quelle „Thix-App“: das Update-Manifest des Release-Kanals auf GitHub → Version, Setup oder .msi bzw. Zip je Prozessor, der Block
                         "installer" (SETUP-08, bereinigt: nur schlichte Endungen) → Package.InstallerOptions
   BrewResolver          formulae.brew.sh: Cask (dmg/zip mit einer App, pkg) oder Formel; Intel nimmt die passende "variation"
   DownloadCache         /api/v1/downloads/{id}: einmal laden, SHA-256 prüfen, in /data/cache ablegen, LRU über der eingestellten Größe;
@@ -72,7 +72,7 @@ Controls/               ti-field, ti-buttons, ti-table, ti-tabs (je eine Code-Ba
 Pages/                  Index (Startseite „Die Kiste“), Bundles/Public (/b/{token}, das gepackte Paket), Devices (Liste, Detail mit Tabs, Push), Actions, Bundles,
                         Catalog/Packages + Catalog/Scripts (Admin), Profiles (Admin), Admin/Users, Admin/Cache, Admin/Settings, Account, About, Error
 wwwroot/                matui/ (Kopie), css/app.css (Akzent #0F7B6C, Präfix ti-), css/start.css (Startseite + Paketseite, Farben --ti-*),
-                        css/start-phone.css (Kiste als Leiste unten; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Begleiter, Packen), offline.js, pwa.js, sw.js,
+                        css/start-phone.css (Kiste als Leiste unten, die mit der ersten App kommt; die Breite steht im media-Attribut), js/start.js (Kiste, Suche, Begleiter, Packen), offline.js, pwa.js, sw.js,
                         manifest.webmanifest, offline.html, robots.txt, llms.txt, img/ (Logos aus tools/render-icons.js, app-icons.svg: windows, apple)
 ```
 
@@ -110,7 +110,8 @@ Eine App gehört dazu, wenn sie aus der Quelle `ThixApp` kommt, auch wenn ein Ad
 Windows startet der eine Download, beim Mac wählt man den Chip, ohne Programm sagt die Kiste das. Ohne Skript führt derselbe POST zu `/b/{token}`.
 Die Ankreuzfelder des Formulars sind die Wahrheit, das Skript malt die Kiste dazu; ohne Skript sagt sie nur, dass zählt, was angehakt ist. Solange gepackt wird, ist die
 Auswahl gesperrt; jede Änderung danach (auch Name und Optionen) öffnet die Kiste wieder. Enter in einem Feld nimmt den ersten Absende-Knopf des Formulars,
-das ist ein unsichtbarer für das Paket, nie „Nur ThixInstall herunterladen“. Farben und Maße der Kiste nur über CSS und das DOM: die
+das ist ein unsichtbarer für das Paket, nie „Nur ThixInstall herunterladen“. Handys und Tablets (iOS, iPadOS, Android) können nichts installieren: dort wird
+gepackt statt geladen, und „Link senden“ gibt den Link über das Teilen-Menü an den Rechner weiter (`is-hand`). Farben und Maße der Kiste nur über CSS und das DOM: die
 Sicherheitsrichtlinie (CSP) verbietet `style`-Attribute und Inline-Skripte.
 
 ## API
@@ -121,11 +122,12 @@ Startseite öffentlich ist), `GET /api/v1/packages/{id}/icon`, `GET /api/v1/down
 `PUT /api/v1/device/inventory` (409 ohne Sync), `GET /api/v1/device/actions/wait`, `GET /api/v1/device/actions` (leer ohne Sync),
 `POST …/{id}/start` (409 wenn abgebrochen/gestartet), `POST …/{id}/finish`, `POST /api/v1/device/actions/report`, `POST /api/v1/devices/logout`.
 
-Geräte nennen im Kopf `X-ThixInstall-Features`, was sie über das Protokoll hinaus lesen (`thix-apps`: die Quelle `ThixApp`). Fehlt `thix-apps`
+Geräte nennen im Kopf `X-ThixInstall-Features`, was sie über das Protokoll hinaus lesen (`thix-apps`: die Quelle `ThixApp`; `thix-msi`: auch
+solche, die als `.msi` kommen – ein älteres Gerät gäbe msiexec die Optionen eines Setups). Fehlt `thix-apps`
 (ein älteres ThixInstall), lässt die Cloud Thix-Apps aus Katalog und Paket weg und schickt sie in Aufträgen ohne Plan – so liest jedes ältere
 Gerät weiter jede Antwort (der Auftrag schlägt dort mit einer Meldung fehl), bis es sich aktualisiert hat.
 
-**Das heruntergeladene Paket trägt seine ganze Konfiguration.** `/b/{token}/download` baut das `BundleTicket` mit `Bundle` = genau dem
+**Das heruntergeladene Paket trägt seine ganze Konfiguration** (Ausnahme: ein Windows-Paket mit einer Mat-App als `.msi`, das Ticket hat dann kein `Bundle`). `/b/{token}/download` baut das `BundleTicket` mit `Bundle` = genau dem
 `BundleDto`, das `GET /api/v1/bundles/{token}?arch=<Architektur der Plattform>` liefern würde (Apps mit Installationsplänen, Skripte mit Inhalt,
 `IncludesAgent`, `CanEnroll`, Profilname): Windows hängt es an das Setup an (ein schon vorhandenes Ticket der Datei wird weggelassen), macOS legt es als
 `<Name>.thixinstall` neben die App ins Zip (Unix-Rechte der App bleiben erhalten). Die Download-URLs im Plan zeigen weiter auf den Cache dieser Cloud.
@@ -169,7 +171,7 @@ CacheMaxGigabytes, DesktopChannel, GitHubToken, Seeded).
   und vor allen anderen auf. Welche App nie aktualisiert werden darf, während sie läuft
   (`leaveAloneWhileRunning`, Einstellung `MatAppsLeftAlone`), steht im Katalog für die Geräte. Ohne Netz (oder mit `THIXINSTALL_RESOLVE=off`) gibt es keine Mat-Apps und der Abschnitt fehlt.
 - Quelle Thix-App: `https://github.com/<repo>/releases/download/release-channel/<manifest>` (leer: Repository-Name in Kleinbuchstaben + `-update.json`);
-  Windows nimmt `packages.win-x64` (oder `setup`) für x64 und Arm, macOS `osx-arm64`/`osx-x64` (Zip mit `<Name>.app`). Der Block `installer` wird bei
+  Windows nimmt `packages.win-x64` (oder `setup`; `.exe` oder `.msi`) für x64 und Arm, macOS `osx-arm64`/`osx-x64` (Zip mit `<Name>.app`). Der Block `installer` wird bei
   jedem Auflösen neu gelesen (unbekannte Fragen darin bleiben unbeachtet); ist GitHub nicht erreichbar, bleiben Release und Optionen.
 - Der Kanal der Mat-Apps rollt: ein neues Release ersetzt die Datei unter derselben Adresse. Darum werden sie alle 30 Minuten aufgelöst, und was nicht im
   Cache liegt, holt `DownloadCache` mit der Prüfsumme des Manifests von jetzt (scheitert das, liest er es noch einmal). Ein Gerät mit einem älteren Plan
@@ -179,7 +181,8 @@ CacheMaxGigabytes, DesktopChannel, GitHubToken, Seeded).
 
 ## Bekannte Grenzen
 
-- Mat-Apps, die für Windows nur ein `.msi` veröffentlichen (heute ThixShot und MatTalk), fehlen dort: die Quelle Thix-App startet nur ein `Setup.exe`.
+- Mat-Apps, die für Windows ein `.msi` veröffentlichen (heute ThixShot und MatTalk), bekommt nur ein Gerät mit dem Feature `thix-msi` (ThixInstall ab 24.12.2026);
+  ein älteres sieht sie nicht im Katalog, ein Auftrag kommt dort ohne Plan an.
 - Chocolatey, Homebrew-Formeln und der Microsoft Store laufen immer über die Kommandozeile des Geräts (kein Cache).
 - Beim ersten Abruf einer Datei lädt die Cloud sie ganz von der Quelle, bevor das Gerät das erste Byte bekommt (mit „winget/Chocolatey/Homebrew
   zuerst“ lädt das Gerät selbst beim Hersteller).

@@ -423,12 +423,17 @@ async function matApps(browser, watch) {
     await night.goto(base + '/Devices/Detail?id=' + deviceId);
     await shot(night, 'cloud-device-dark');
 
-    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'de-DE' });
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'de-DE',
+      userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36' });
+    await phone.addInitScript(() => { navigator.share = async data => { window.shared = data; }; });
     const mobile = await phone.newPage();
     watch(mobile);
+    let loaded = 0;
+    mobile.on('download', () => loaded++);
     await mobile.goto(base + '/?os=windows');
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 1, 'the start page fits a phone without sideways scrolling');
+    check(!await mobile.locator('#pack-bar').isVisible(), 'without a pick there is no bar at the bottom');
     await mobile.tap('.ti-app[data-key="firefox"]');
     check(await mobile.innerText('#bar-count') === '1 App', 'the bar at the bottom counts');
     await mobile.waitForTimeout(700);
@@ -437,6 +442,13 @@ async function matApps(browser, watch) {
     await mobile.waitForTimeout(500);
     check(await mobile.locator('#pack-pile li').isVisible(), 'and opens the box');
     await mobile.screenshot({ path: path.join(shots, 'cloud-phone-box.png') });
+    await mobile.tap('#pack-go');
+    await mobile.locator('.ti-panel[data-state="ready"]').waitFor();
+    await mobile.waitForTimeout(700);
+    await mobile.screenshot({ path: path.join(shots, 'cloud-phone-ready.png') });
+    await mobile.tap('#done-send');
+    const shared = await mobile.evaluate(() => window.shared);
+    check(shared && shared.url === await mobile.inputValue('#pack-link') && loaded === 0, 'a phone sends the link to the computer and downloads nothing');
     await mobile.goto(base + '/b/' + bundleToken);
     await shot(mobile, 'cloud-phone-bundle');
     await signIn(mobile, admin);

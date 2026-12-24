@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
 using ThixInstall.Core.Business;
@@ -67,7 +68,7 @@ internal static partial class WindowsInstaller
         {
             context.Step(F("Deinstalliere das MSI-Paket {0}", "Uninstalling the MSI package {0}", productCode));
             context.Report(T("Deinstalliere …", "Uninstalling …"));
-            var result = await ProcessRunner.RunAsync("msiexec.exe", ["/x", productCode, "/qn", "/norestart"], InstallTimeout, context.Cancellation);
+            var result = await MsiexecAsync($"/x {productCode} /qn /norestart", context);
             return Outcome(result, context, SuccessCodes);
         }
 
@@ -113,14 +114,18 @@ internal static partial class WindowsInstaller
             context.Report(F("Installiere {0} …", "Installing {0} …", package.Name));
             // a Thix app: its setup with the install options (SETUP-08), the same command line for every Thix app
             var isThixApp = plan.Method == InstallMethod.ThixApp;
+            if (isThixApp && plan.InstallerKind == InstallerKind.Msi)
+            {
+                return await InstallThixMsiAsync(package, plan, file, isUpdate, context);
+            }
+
             var arguments = isThixApp ? string.Join(' ', ThixAppSetup.WindowsArguments(package.Installer, plan.Choices, isUpdate)) : plan.SilentArguments ?? "";
             ProcessResult result;
             switch (plan.InstallerKind)
             {
                 case InstallerKind.Msi:
                     context.Step($"msiexec /i {Path.GetFileName(file)} {DefaultIfEmpty(arguments, "/qn /norestart")}");
-                    result = await ProcessRunner.RunAsync("msiexec.exe", null, InstallTimeout, context.Cancellation,
-                        rawArguments: $"/i {Elevation.Quote(file)} {DefaultIfEmpty(arguments, "/qn /norestart")}");
+                    result = await MsiexecAsync($"/i {Elevation.Quote(file)} {DefaultIfEmpty(arguments, "/qn /norestart")}", context);
                     break;
                 case InstallerKind.Msix:
                     context.Step(Elevation.IsLocalSystem ? T("Stelle das MSIX-Paket für alle Benutzer bereit", "Provisioning the MSIX package for all users") : T("Installiere das MSIX-Paket", "Installing the MSIX package"));
@@ -146,6 +151,87 @@ internal static partial class WindowsInstaller
         finally
         {
             Downloads.Remove(file);
+        }
+    }
+
+    /// <summary>
+    /// A Thix app that comes as an .msi (ThixShot, MatTalk): msiexec knows nothing of the install options, so the installed program applies them
+    /// (<see cref="ThixAppSetup.ConfigureArguments"/>); an update keeps the choices. The Windows Installer closes the running app: afterwards it runs again,
+    /// and it starts right away when it is to start at sign-in (the setups of the other Thix apps do both themselves). Options that cannot be applied are
+    /// said in the message, but the app is installed: a second try would find it there and change nothing.
+    /// </summary>
+    private static async Task<JobOutcome> InstallThixMsiAsync(PackageDto package, InstallPlan plan, string file, bool isUpdate, JobContext context)
+    {
+        // the app that runs a job for the service has not read the inventory yet
+        await Task.Run(InventoryService.Refresh, context.Cancellation);
+        var starts = RunningApps.IsRunningNow(package)
+            || (!isUpdate && package.Installer is { } offered && ThixAppSetup.Effective(offered, plan.Choices).Autostart == true);
+        context.Step($"msiexec /i {Path.GetFileName(file)} {ThixAppSetup.MsiQuietArguments}");
+        var installed = Outcome(await MsiexecAsync($"/i {Elevation.Quote(file)} {ThixAppSetup.MsiQuietArguments}", context), context, SuccessCodes);
+        var arguments = ThixAppSetup.ConfigureArguments(package.Installer, plan.Choices, isUpdate);
+        if (!installed.Succeeded || (arguments is null && !starts))
+        {
+            return installed;
+        }
+
+        InventoryService.Refresh();
+        var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+        var program = ThixAppInstall.WindowsProgram(programs, InventoryService.FindInstalled(package)?.Name, package.Name);
+        if (arguments is not null)
+        {
+            var result = program is null ? null : await ThixAppInstall.RunConfigureAsync(package, program, Path.GetFileName(program), arguments, context);
+            installed = installed with { Output = context.Combine(result?.Output) };
+            if (result?.Succeeded() != true)
+            {
+                installed = installed with { Message = F("{0} ist installiert, aber die Optionen wurden nicht übernommen. Stelle sie in der App ein.", "{0} is installed, but the options were not applied. Set them in the app.", package.Name) };
+            }
+        }
+
+        if (starts && program is not null && !RunningApps.IsRunningNow(package))
+        {
+            StartAsUser(program);
+        }
+
+        return installed;
+    }
+
+    /// <summary>
+    /// Runs the Windows Installer. It does one installation at a time and refuses a second one (1618): the service and the app of the user can meet there,
+    /// or another setup is at work, so this waits up to ten minutes for its turn.
+    /// </summary>
+    private static async Task<ProcessResult> MsiexecAsync(string arguments, JobContext context)
+    {
+        const int AnotherInstallation = 1618;
+        for (var attempt = 0; ; attempt++)
+        {
+            var result = await ProcessRunner.RunAsync("msiexec.exe", null, InstallTimeout, context.Cancellation, rawArguments: arguments);
+            if (result.ExitCode != AnotherInstallation || attempt == 60)
+            {
+                return result;
+            }
+
+            context.Report(T("Wartet auf eine andere Installation …", "Waiting for another installation …"));
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), context.Cancellation);
+            }
+            catch (OperationCanceledException)
+            {
+                return result with { Cancelled = true };
+            }
+        }
+    }
+
+    /// <summary>Starts a program through the shell, so that it does not inherit administrator rights. It is only a courtesy: a failure is no failure of the job.</summary>
+    private static void StartAsUser(string program)
+    {
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), Elevation.Quote(program)) { UseShellExecute = false });
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or IOException)
+        {
+            Infrastructure.Log.Warning($"Could not start {program}: {exception.Message}");
         }
     }
 

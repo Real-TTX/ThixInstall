@@ -62,7 +62,7 @@
 
         <div class="ti-side__in">
             <div class="ti-lead">
-                <h1>Was soll auf @(Model.SignedIn ? "den" : "deinen") Rechner?</h1>
+                <h1 id="start-title" tabindex="-1">Was soll auf @(Model.SignedIn ? "den" : "deinen") Rechner?</h1>
                 <p>Such dir Apps aus. Du bekommst ein Programm, das alle installiert.</p>
             </div>
             <p class="ti-away" id="start-away" role="status" hidden></p>
@@ -217,6 +217,8 @@
                 <h2 id="done-title" tabindex="-1">Dein Paket ist fertig</h2>
                 <p class="ti-crate__sub" id="done-sub">Der Download läuft.</p>
                 <div class="ti-chips" id="done-chips" hidden></div>
+                @* a phone or tablet cannot install anything: it hands the link over to the computer (js/start.js) *@
+                <button type="button" class="ti-go ti-crate__send" id="done-send" hidden>@Ui.Icon("share")<span>Link senden</span></button>
                 <p class="ti-wrong" id="done-missing" hidden>Das Programm für @Ui.OsName(Model.Os) fehlt in dieser Cloud noch.@if (Model.IsAdmin) { <text> </text><a href="/Admin/Settings?tab=desktop">Hochladen</a> }</p>
                 <ul class="ti-inside" id="done-inside"></ul>
                 <ol class="ti-steps" id="done-steps">

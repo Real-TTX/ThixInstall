@@ -11,7 +11,7 @@ public sealed record ThixAppManifest(string Version, IReadOnlyDictionary<string,
 /// <summary>
 /// A Thix app (<see cref="InstallMethod.ThixApp"/>): the update manifest its CI publishes in the rolling release of its channel,
 /// <c>https://github.com/&lt;repository&gt;/releases/download/release-channel/&lt;manifest&gt;</c> (the same file MatLauncher and the app itself
-/// read). It names the version, the package of every platform ("win-x64": the setup, "osx-arm64"/"osx-x64": the zipped bundle) with its
+/// read). It names the version, the package of every platform ("win-x64": the setup or an .msi, "osx-arm64"/"osx-x64": the zipped bundle) with its
 /// SHA-256 and - since SETUP-08 - the block "installer": what the setup offers. Windows on Arm takes the x64 setup.
 /// </summary>
 public static partial class ThixAppResolver
@@ -63,7 +63,7 @@ public static partial class ThixAppResolver
         {
             foreach (var entry in list.EnumerateObject())
             {
-                if (entry.Value.ValueKind == JsonValueKind.Object && StringOf(entry.Value, "file") is { } file && IsSafeFileName(file))
+                if (entry.Value.ValueKind == JsonValueKind.Object && StringOf(entry.Value, "file") is { } file && IsPackageFile(entry.Name, file))
                 {
                     packages[entry.Name] = (file, StringOf(entry.Value, "sha256"));
                 }
@@ -71,7 +71,7 @@ public static partial class ThixAppResolver
         }
 
         // older manifests name the Windows setup only at the top
-        if (!packages.ContainsKey("win-x64") && StringOf(root, "setup") is { } setup && IsSafeFileName(setup))
+        if (!packages.ContainsKey("win-x64") && StringOf(root, "setup") is { } setup && IsPackageFile("win-x64", setup))
         {
             packages["win-x64"] = (setup, StringOf(root, "sha256"));
         }
@@ -85,7 +85,7 @@ public static partial class ThixAppResolver
         return new ThixAppManifest(version.Trim(), packages, installer);
     }
 
-    /// <summary>The releases of one system: Windows the setup (x64 and Arm), macOS the zipped bundle per processor.</summary>
+    /// <summary>The releases of one system: Windows the setup or the .msi (x64 and Arm), macOS the zipped bundle per processor.</summary>
     public static IReadOnlyDictionary<CpuArchitecture, ResolvedRelease> ReleasesFor(ThixAppManifest manifest, string repository, string appBundleName, TargetOs os)
     {
         var releases = new Dictionary<CpuArchitecture, ResolvedRelease>();
@@ -93,9 +93,9 @@ public static partial class ThixAppResolver
         {
             if (manifest.Packages.TryGetValue("win-x64", out var setup))
             {
-                var release = Release(setup, InstallerKind.Exe, ThixAppSetup.QuietArgument, null);
+                var release = WindowsRelease(setup);
                 releases[CpuArchitecture.X64] = release;
-                releases[CpuArchitecture.Arm64] = manifest.Packages.TryGetValue("win-arm64", out var arm) ? Release(arm, InstallerKind.Exe, ThixAppSetup.QuietArgument, null) : release;
+                releases[CpuArchitecture.Arm64] = manifest.Packages.TryGetValue("win-arm64", out var arm) ? WindowsRelease(arm) : release;
             }
         }
         else
@@ -117,6 +117,11 @@ public static partial class ThixAppResolver
 
         return releases;
 
+        // an .msi takes the switches of msiexec; the options of the app come after it (the device: ThixAppSetup.ConfigureArguments)
+        ResolvedRelease WindowsRelease((string File, string? Sha256) package) => package.File.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)
+            ? Release(package, InstallerKind.Msi, ThixAppSetup.MsiQuietArguments, null)
+            : Release(package, InstallerKind.Exe, ThixAppSetup.QuietArgument, null);
+
         ResolvedRelease Release((string File, string? Sha256) package, InstallerKind kind, string? arguments, string? bundle) =>
             new(InstallMethod.ThixApp, manifest.Version, FileUrl(repository, package.File), package.Sha256, kind, arguments, AppBundleName: bundle, FileName: package.File);
     }
@@ -124,9 +129,13 @@ public static partial class ThixAppResolver
     private static string? StringOf(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString()) ? value.GetString()!.Trim() : null;
 
-    private static bool IsSafeFileName(string file) =>
-        file.Length is > 0 and < 200 && !file.Contains('/') && !file.Contains('\\') && !file.Contains("..", StringComparison.Ordinal) &&
-        (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".dmg", StringComparison.OrdinalIgnoreCase));
+    /// <summary>A plain file name with an ending its system can install.</summary>
+    private static bool IsPackageFile(string platform, string file)
+    {
+        string[] endings = platform.StartsWith("win-", StringComparison.Ordinal) ? [".exe", ".msi"] : [".zip", ".dmg"];
+        return file.Length is > 0 and < 200 && !file.Contains('/') && !file.Contains('\\') && !file.Contains("..", StringComparison.Ordinal)
+            && endings.Any(ending => file.EndsWith(ending, StringComparison.OrdinalIgnoreCase));
+    }
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$")]
     private static partial Regex RepositoryRegex();

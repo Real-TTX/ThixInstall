@@ -4,24 +4,30 @@
 .ti-start { display: block; padding-bottom: calc(118px + var(--mat-safe-bottom)); }
 .ti-side__in, .ti-start--in .ti-side__in { padding: 0 var(--mat-content-pad) 24px; }
 
-/* the search stays at the top, the rows above it scroll away */
-.ti-head { top: -122px; }
-.ti-start--in .ti-head { top: calc(var(--ti-top) - 60px); }
-.ti-head__in, .ti-start--in .ti-head__in { flex-wrap: wrap; gap: 0 12px; padding: 10px var(--mat-content-pad) 8px; }
+/* one row with the search and the system stays at the top, the name above it scrolls away */
+.ti-head { top: -48px; }
+.ti-start--in .ti-head { top: var(--ti-top); }
+.ti-head.is-stuck { box-shadow: 0 1px 0 var(--mat-border); }
+.ti-head__in, .ti-start--in .ti-head__in { flex-wrap: wrap; gap: 2px 10px; padding: 8px var(--mat-content-pad); }
+.ti-start:not(.ti-start--in) .ti-head__in::before { content: ""; order: 3; flex: 1 1 100%; }
 .ti-start--in .ti-head__in { padding-top: 4px; }
 .ti-head .ti-signin { min-height: 44px; }
-.ti-brand + .ti-os, .ti-os { order: 4; flex: 1 1 100%; margin: 10px 0; }
-.ti-start--in .ti-os { margin-top: 0; }
-.ti-os a { flex: 1; justify-content: center; height: 44px; }
-.ti-os svg { display: block; }
-.ti-find { order: 5; flex: 1 1 100%; max-width: none; }
+.ti-brand + .ti-os, .ti-os { order: 5; flex: none; margin: 0; padding: 2px; }
+.ti-os a { justify-content: center; min-width: 44px; height: 44px; padding: 0 12px; }
+.ti-os svg { display: block; flex: none; }
+.ti-find { order: 4; flex: 1 1 0; min-width: 0; max-width: none; }
 .ti-find input { height: 48px; font-size: 16px; }
 .ti-find .mat-icon { top: 14px; }
 .ti-find kbd { display: none; }
-.ti-lead { padding-top: 14px; }
+.ti-lead { padding-top: 10px; }
 
-.ti-lead h1 { font-size: 27px; }
-.ti-lead p { margin-top: 6px; font-size: 15px; }
+.ti-lead h1 { font-size: clamp(21px, 6.65vw, 26px); }
+.ti-lead h1:focus { outline: none; box-shadow: none; }
+.ti-lead p { margin-top: 4px; font-size: 15px; }
+.is-searching .ti-lead { display: none; }
+.ti-shelf .ti-label { margin-bottom: 4px; }
+.ti-shelf__head .ti-label { margin: 0; }
+.ti-label { font-size: 17px; line-height: 24px; font-weight: 650; letter-spacing: -.01em; color: var(--mat-text); }
 .ti-sets__row { grid-auto-columns: 158px; gap: 12px; margin-inline: calc(var(--mat-content-pad) * -1); padding: 0 var(--mat-content-pad) 14px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--mat-content-pad); scrollbar-width: none; }
 .ti-sets__row::-webkit-scrollbar { display: none; }
 .ti-set { scroll-snap-align: start; }
@@ -29,12 +35,17 @@
 .ti-set .ti-set__front { padding: 0 13px; font-size: 15px; }
 .ti-shelf--own .ti-sets { grid-auto-columns: 178px; margin-block: 8px 0; }
 .ti-wall { margin-top: 12px; }
-@container side (max-width: 540px) { .ti-wall { --s: 64px; --spill: 14px; row-gap: 10px; } .ti-app { min-height: calc(var(--s) + 55px); } .ti-app__name { font-size: 12.5px; line-height: 16px; } .ti-opts__row { grid-template-columns: 1fr; } }
+@container side (max-width: 540px) { .ti-wall { --s: 64px; --spill: 14px; row-gap: 18px; } .ti-app { min-height: 0; padding: 7px 0; } .ti-app__name { margin-top: 8px; } .ti-os a:not([aria-current]) { gap: 0; font-size: 0; } .ti-app__name { font-size: 12.5px; line-height: 16px; } .ti-opts__row { grid-template-columns: 1fr; } }
 @container side (max-width: 330px) { .ti-app__name { font-size: 11.5px; } }
 .ti-tip { display: none; }
 
-/* ---- The bar at the bottom ---- */
-.ti-bar { position: fixed; z-index: 60; inset: auto 0 0; display: block; padding-top: 34px; border-radius: 20px 20px 0 0; background: linear-gradient(var(--ti-field), var(--ti-field-low)); }
+/* ---- The bar at the bottom: it comes with the first pick. Signed in it is always there (a package of ThixInstall alone) ---- */
+.ti-start:not(.ti-start--in, :has([data-item] input:checked)) .ti-bar { display: none; }
+.ti-start:not(.ti-start--in, :has([data-item] input:checked)) { padding-bottom: var(--mat-safe-bottom); }
+.ti-start:not(:has([data-item] input:checked)) .ti-bar { padding-top: 0; }
+.ti-start:not(:has([data-item] input:checked)) .ti-bar__front { border-radius: 0; box-shadow: 0 -1px 0 var(--mat-border); }
+@keyframes ti-bar-in { from { opacity: 0; } }
+.ti-bar { position: fixed; z-index: 60; inset: auto 0 0; display: block; animation: ti-bar-in .2s; padding-top: 34px; border-radius: 20px 20px 0 0; background: linear-gradient(var(--ti-field), var(--ti-field-low)); }
 .ti-bar__stack { --s: 44px; position: absolute; left: 18px; right: 18px; top: 10px; display: flex; gap: 7px; height: 44px; overflow: hidden; }
 .ti-bar__stack .ti-stage { box-shadow: 0 2px 5px rgba(2, 30, 26, .35); }
 .ti-bar__front { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(10px + var(--mat-safe-bottom)) 18px; border-radius: 5px 5px 0 0; background: var(--ti-card); box-shadow: 0 -5px 10px -5px rgba(2, 39, 33, .5); }
@@ -59,4 +70,17 @@
 @media (max-width: 359px) { .ti-panel { --front: 338px; } .ti-panel .ti-crate__open { padding-inline: 18px; } .ti-panel .ti-go, .ti-start--in .ti-panel .ti-go { gap: 8px; padding: 0 6px; font-size: 14.5px; } }
 .ti-panel[data-state="ready"] { height: auto; max-height: 94dvh; padding-top: 68px; }
 .ti-pile__out { width: 24px; height: 24px; }
+.ti-crate__send { margin-top: 20px; }
+.is-hand .ti-share { margin-top: 12px; }
+/* a phone on its side: the box beside its label, the bar without the icons */
+@media (max-height: 520px) {
+  .ti-bar { padding-top: 0; }
+  .ti-bar__stack { display: none; }
+  .ti-panel, .ti-start--in .ti-panel { flex-direction: row; align-items: stretch; gap: 20px; height: min(96dvh, 340px); }
+  .ti-panel:not([data-state="ready"]) .ti-crate { flex: 0 0 min(48%, 360px); align-self: flex-end; }
+  .ti-panel:not([data-state="ready"]) .ti-shut { right: auto; left: 12px; }
+  .ti-panel:not([data-state="ready"]) .ti-heap { top: 0; }
+  .ti-panel[data-state="ready"] { height: auto; padding-top: 14px; }
+  .ti-panel[data-state="ready"] .ti-crate { width: min(100%, 460px); }
+}
 @media (min-width: 900px) { .ti-start--in .ti-bar { left: var(--mat-nav-w); } .ti-panel, .ti-start--in .ti-panel { left: auto; right: 0; width: 420px; border-radius: 24px 0 0 0; } }

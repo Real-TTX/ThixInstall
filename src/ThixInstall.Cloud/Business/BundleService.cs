@@ -398,7 +398,9 @@ public static partial class BundleService
         // the program carries the whole configuration: exactly what GET /api/v1/bundles/{token}?arch= answers for this platform
         var architecture = platformKey.EndsWith("arm64", StringComparison.Ordinal) ? CpuArchitecture.Arm64 : CpuArchitecture.X64;
         var dto = await DtoAsync(db, bundle.Token.ToString("N"), architecture, ct);
-        var ticket = new BundleTicket(cloudUrl.TrimEnd('/'), bundle.Token.ToString("N"), dto);
+        // the program may be older than the .msi apps (an uploaded one): such a package is fetched by the program itself, which says what it can install
+        var asksItself = dto?.Packages.Any(p => p.Install is { Method: InstallMethod.ThixApp, InstallerKind: InstallerKind.Msi }) == true;
+        var ticket = new BundleTicket(cloudUrl.TrimEnd('/'), bundle.Token.ToString("N"), asksItself ? null : dto);
         var slug = Text.Slug(bundle.Name, 40);
         var baseName = "ThixInstall" + (slug.Length == 0 ? string.Empty : "-" + slug);
         bundle.DownloadCount++;

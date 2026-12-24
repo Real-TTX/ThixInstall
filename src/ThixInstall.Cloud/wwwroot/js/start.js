@@ -9,6 +9,7 @@
    - Windows / macOS: the address takes the keys along (apps, settings). What the other system does not have is named there and comes back with it.
    - While the package is made nothing can be changed; a change after it opens the box again, so that the result always shows what was packed.
    - The main button posts the form (Accept: application/json) and gets the link and the downloads; Windows starts at once, a Mac asks for the chip.
+   - A phone or tablet cannot install what it packs: there the package is not downloaded, its link goes to the computer (the share sheet of the phone).
    Styles are set through the DOM only: the policy of the cloud blocks style attributes. */
 (() => {
   'use strict';
@@ -18,6 +19,8 @@
   const $ = id => document.getElementById(id);
   const all = (selector, root) => [...(root || form).querySelectorAll(selector)];
   const phone = matchMedia($('start-phone').media);
+  // an iPad calls itself a Mac; a Windows tablet can install and does not count
+  const hand = /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const system = form.dataset.os === 'macos' ? 'macOS' : 'Windows';
   const icon = name => '<svg class="mat-icon" aria-hidden="true" focusable="false"><use href="#mat-i-' + name + '"></use></svg>';
@@ -29,6 +32,18 @@
   const crate = $('pack-crate');
   const search = $('picker-search');
   const go = $('pack-go');
+
+  if (hand) {
+    form.classList.add('is-hand');
+    go.innerHTML = icon('box') + '<span></span>';
+    go.lastChild.textContent = 'Für ' + (system === 'macOS' ? 'Mac' : system) + ' packen';
+    $('bar-go').firstElementChild.textContent = 'Packen';
+    $('pack-again').textContent = 'Hier laden';
+    if (!navigator.share) {
+      $('done-send').innerHTML = icon('copy') + '<span>Link kopieren</span>';
+      form.querySelector('[data-copy="#pack-link"]').hidden = true; // one button for it is enough
+    }
+  }
 
   /* ---- what can be picked ---- */
   const items = new Map(all('[data-item]').map(element => [element.dataset.item, {
@@ -357,11 +372,12 @@
     $('pack-link').value = answer.link;
     $('done-title').textContent = downloads.length ? 'Dein Paket ist fertig' : 'Dein Paket ist gespeichert';
     $('done-sub').hidden = !downloads.length;
-    $('done-sub').textContent = downloads.length > 1 ? 'Welcher Chip steckt in deinem Mac?' : 'Der Download läuft.';
+    $('done-sub').textContent = hand ? 'Öffne den Link an deinem Rechner.' : downloads.length > 1 ? 'Welcher Chip steckt in deinem Mac?' : 'Der Download läuft.';
     $('done-missing').hidden = downloads.length > 0;
-    $('done-steps').hidden = !downloads.length;
+    $('done-steps').hidden = hand || !downloads.length;
+    $('done-send').hidden = !hand || !downloads.length;
     $('pack-again').hidden = downloads.length !== 1;
-    $('done-chips').hidden = downloads.length < 2;
+    $('done-chips').hidden = hand || downloads.length < 2;
     $('done-chips').replaceChildren(...(downloads.length < 2 ? [] : downloads.map(download => {
       const link = document.createElement('a');
       link.className = 'ti-go';
@@ -393,7 +409,7 @@
     if (phone.matches) { sheet(true); }
     $('done-title').focus({ preventScroll: true });
     say($('done-title').textContent + '. ' + ($('done-sub').hidden ? $('done-missing').textContent : $('done-sub').textContent));
-    if (downloads.length === 1) { location.assign(downloads[0].url); }
+    if (downloads.length === 1 && !hand) { location.assign(downloads[0].url); }
   }
 
   function morph(change) {
@@ -414,7 +430,8 @@
     reach();
     if (isPhone) {
       fit();
-      if (open) { $('pack-shut').focus({ preventScroll: true }); } else { $('pack-open').focus({ preventScroll: true }); }
+      // the bar is gone while nothing is picked
+      (open ? $('pack-shut') : $('pack-open').offsetWidth ? $('pack-open') : $('start-title')).focus({ preventScroll: true });
     }
   }
 
@@ -466,13 +483,14 @@
   all('[data-os-link]').forEach(link => link.addEventListener('click', keepNames));
   $('skip-pack').addEventListener('click', event => {
     event.preventDefault();
-    if (!phone.matches) { panel.focus(); } else if (picked.length) { sheet(true); } else { $('pack-open').focus(); }
+    if (!phone.matches) { panel.focus(); } else if (picked.length) { sheet(true); } else { search.focus(); }
   });
   pile.addEventListener('click', event => {
     const li = event.target.closest('li');
     if (!li) { return; }
     const next = li.nextElementSibling || li.previousElementSibling;
     take([li.dataset.id]);
+    if (phone.matches && !picked.length) { sheet(false); return; }
     (next ? next.querySelector('button') : go).focus({ preventScroll: true, focusVisible: false });
   });
   $('mat-more')?.addEventListener('click', () => setMore(wall.classList.contains('is-folded')));
@@ -485,6 +503,16 @@
   form.addEventListener('submit', event => { event.preventDefault(); pack(event.submitter); });
   $('pack-edit').addEventListener('click', () => { morph(reopen); go.focus({ preventScroll: true }); });
   $('pack-again').addEventListener('click', () => { say('Der Download läuft.'); location.assign(answer.downloads[0].url); });
+  $('done-send').addEventListener('click', async () => {
+    if (!navigator.share) {
+      form.querySelector('[data-copy="#pack-link"]').click();
+      const label = $('done-send').lastElementChild;
+      label.textContent = 'Kopiert';
+      setTimeout(() => { label.textContent = 'Link kopieren'; }, 2000);
+      return;
+    }
+    try { await navigator.share({ title: 'Dein Paket für ' + system, url: answer.link }); } catch { /* closed without a choice: the link stands under it */ }
+  });
   $('pack-open').addEventListener('click', () => { if (picked.length) { sheet(true); } });
   [$('pack-shut'), $('pack-scrim')].forEach(element => element.addEventListener('click', () => { if (ready) { reopen(); } sheet(false); }));
   $('pack-more')?.addEventListener('click', () => { if (phone.matches) { sheet(false); } });

@@ -48,7 +48,7 @@ src/ThixInstall.Cloud    Server (Docker, Port 4955): Razor Pages + MatUi, API /a
      `winget install --id <Store-Id> --source msstore` als angemeldeter Benutzer auf (Store-Apps gehören einem Benutzer).
    - **Direkt**: URL + stille Parameter aus dem Katalog, SHA-256 optional; macOS dmg/zip (mit dem Namen der App) oder pkg.
    - **Thix-App** (die eigenen Mat- und Thix-Apps; welche es gibt, sagt der Live-Katalog des MatLaunchers): das Update-Manifest des Release-Kanals der App auf GitHub
-     (`<repo>/releases/download/release-channel/<app>-update.json`): Version, Setup (Windows, auch für Arm) bzw. gezipptes Bundle je
+     (`<repo>/releases/download/release-channel/<app>-update.json`): Version, Setup oder `.msi` (Windows, auch für Arm) bzw. gezipptes Bundle je
      Prozessor (macOS) mit SHA-256, über den Cache. Dazu der Block `installer` (MatDesign SETUP-08): was das Setup anbietet –
      Desktop-Verknüpfung, Autostart, automatische Updates, Dateitypen, je mit Vorgabe; die Cloud speichert ihn bei der App.
    - **Eigene Datei**: ein Administrator lädt den Installer hoch (Windows msi/exe/msix, macOS dmg/pkg/zip, bis 2 GB); er liegt in
@@ -80,7 +80,10 @@ Startseite; Server, Paket und Vertrag kennen keinen Begleiter und ergänzen nich
 die Antworten speichert das Paket (`BundleItem.InstallChoices`, nur was die App anbietet) und gibt sie im Plan mit (`InstallPlan.Choices`). Das
 Gerät baut daraus die Kommandozeile (`ThixAppSetup` im Vertrag): Windows `<App>Setup.exe --quiet --desktop-shortcut=yes|no --autostart=yes|no
 --automatic-updates=yes|no --file-types=.a,.b|none` (nur angebotene Optionen) und `--start`, wenn Autostart gewählt ist; ein Update ruft `--update`
-(die App behält ihre Wahl), eine App ohne `installer`-Block ebenfalls `--update`. macOS kopiert das Bundle nach /Programme und ruft
+(die App behält ihre Wahl), eine App ohne `installer`-Block ebenfalls `--update`. Kommt die App als `.msi` (ThixShot,
+MatTalk), läuft `msiexec /i … /qn /norestart` und danach bei der ersten Installation `%LocalAppData%\Programs\<App>\<App>.exe --configure <Optionen>`; ein Update ruft
+nur msiexec. Danach startet die App, wenn sie vorher lief oder mit Windows starten soll. Ein Paket mit so einer App trägt seine Konfiguration nicht in sich: das Programm holt sie
+beim Start aus der Cloud und sagt dabei, was es installieren kann. macOS kopiert das Bundle nach /Programme und ruft
 `<App>.app/Contents/MacOS/<App> --configure <Optionen>`. Exit-Code 2 = die App hat die Optionen abgelehnt und nichts geändert (der Auftrag schlägt
 mit ihrer Meldung fehl). Ohne Auswahl (Katalog auf dem Gerät, Aufträge, Profile) gelten die Vorgaben der App. Mat-Apps installieren pro Benutzer:
 unter Windows führt sie – wie Store-Apps – die App in der Sitzung des Benutzers aus, nicht der Dienst.
