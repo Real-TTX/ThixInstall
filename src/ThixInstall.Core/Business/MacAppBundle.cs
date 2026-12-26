@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using ThixInstall.Core.Infrastructure;
 using ThixInstall.Core.Models;
@@ -52,6 +53,17 @@ public static class MacAppBundle
         Log.Info($"Installed ThixInstall into {target}");
         return Path.Combine(target, "Contents", "MacOS", "ThixInstall");
     }
+
+    /// <summary>
+    /// Whether this person may replace the bundle: its folder and the bundle itself are writable. Not so for an app an administrator installed for a standard
+    /// user, one started from the disk image, and one macOS runs from a read-only copy (a download that was never moved).
+    /// </summary>
+    internal static bool CanReplace(string? bundle, Func<string, bool> isWritable) =>
+        bundle is not null && Path.GetDirectoryName(bundle) is { Length: > 0 } folder && isWritable(folder) && isWritable(bundle);
+
+    /// <summary>What the system answers for this person: rights, access lists and read-only volumes. Nothing is written to find out.</summary>
+    [SupportedOSPlatform("macos")]
+    internal static bool IsWritable(string path) => Access(path, WriteAccess) == 0;
 
     [SupportedOSPlatform("macos")]
     internal static void StartReplacement(string zipFile)
@@ -109,6 +121,11 @@ public static class MacAppBundle
         })!;
         shell.WaitForExit();
     }
+
+    private const int WriteAccess = 2; // W_OK
+
+    [DllImport("libc", EntryPoint = "access")]
+    private static extern int Access([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int mode);
 
     internal static string Quote(string value) => "'" + value.Replace("'", "'\\''") + "'";
 

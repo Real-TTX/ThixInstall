@@ -309,7 +309,7 @@ public static class AgentHost
                 _ = Task.Run(async () =>
                 {
                     var result = await UpdateService.CheckAsync();
-                    if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && SettingsStore.ReadAgent().InstallUpdatesAutomatically &&
+                    if (result is { IsUpdateAvailable: true, Manifest: { } manifest } && SettingsStore.ReadAgent().InstallUpdatesAutomatically && UpdateService.MayInstallAutomatically(manifest) &&
                         JobService.Current is null)
                     {
                         Log.Info($"Installing update {manifest.Version} automatically");

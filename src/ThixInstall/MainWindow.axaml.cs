@@ -141,10 +141,14 @@ public partial class MainWindow : ThemedWindow
 
     public void ShowAbout() => ShowPage(_about.Value, null);
 
+    /// <summary>The person closes the window. Not so when ThixInstall ends, and when the system logs off or restarts: a window that stays open would refuse that for the whole computer.</summary>
+    internal static bool HidesInsteadOfClosing(WindowCloseReason reason, bool isExiting) =>
+        !isExiting && reason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown);
+
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         // The X (and Alt+F4) only hides: ThixInstall keeps running in the tray / menu bar.
-        if (!IsExiting)
+        if (HidesInsteadOfClosing(e.CloseReason, IsExiting))
         {
             e.Cancel = true;
             Hide();
