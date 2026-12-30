@@ -79,6 +79,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet test tests/ThixInstall.Tests/ThixInstall.Tests.csproj -c Release --filter "FullyQualifiedName~RealMsiTests" --logger "console;verbosity=detailed" --blame-hang-timeout 12m
+        timeout-minutes: 20
         env:
           THIXINSTALL_REAL_MSI: ${{ matrix.app }}
           THIXINSTALL_REAL_MSI_OLDER: ${{ matrix.older }}
