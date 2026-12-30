@@ -41,6 +41,11 @@ never adds an app.
   MatLauncher, `src/MatLauncher/Assets/apps`). `BundleTests` drives the
   runner's window through every state with `StepPlayer` (BundleService.UseStepRunnerForTests), no installer runs. Tests never touch the real data, registry values, Keychain or LaunchAgents (`TestData`: own folder,
   own inventory reader, token store in memory, no policies).
+- **UI tests** (`[AvaloniaFact]`) run on the UI thread, so the app goes on only when the test lets it: through `Settle`, `WaitUntil` and `RunFor` of `UiLoop`
+  (`using static ThixInstall.Tests.UiLoop;`), never through a pump of their own. `Dispatcher.RunJobs` looks at the timers only after a job it ran: in a window
+  at rest no `DispatcherTimer` fired. `TestData` begins and ends every test: it waits until the app of the UI test before is gone, and closes the windows a
+  test left (`UiTestApp`; `UiTestAppTests` holds both). Every step that runs tests has `timeout-minutes` and `--blame-hang-timeout` (`WorkflowTests`): a test
+  that hangs is named and ends the job.
 - `dotnet test tests/ThixInstall.Cloud.Tests` – see docs/CLOUD.md (with `THIXINSTALL_TEST_DB` also against PostgreSQL);
   browser checks: `cd tests/e2e && npm install && node run.js http://localhost:4955`.
 - **Run the cloud: always rebuild and redeploy the stack:** `./scripts/redeploy.ps1` (`-Clean` drops the volumes).

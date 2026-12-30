@@ -15,19 +15,9 @@ using ThixInstall.Core.Models;
 using ThixInstall.Pages;
 using ThixInstall.Shared;
 using ThixInstall.ViewModels;
-
-[assembly: AvaloniaTestApplication(typeof(ThixInstall.Tests.UiTestApp))]
+using static ThixInstall.Tests.UiLoop;
 
 namespace ThixInstall.Tests;
-
-/// <summary>The real app (App.axaml, themes, pages) rendered headless with Skia: real pixels, no screen needed.</summary>
-public static class UiTestApp
-{
-    public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<App>()
-            .UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
-}
 
 /// <summary>
 /// The main window with a sample catalog, driven like a user would, and screenshots of every page in light and dark
@@ -354,7 +344,7 @@ public sealed class UiTests
         {
             Dispatcher.UIThread.RunJobs();
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Thread.Sleep(20);
+            RunFor(TimeSpan.FromMilliseconds(20));
         }
 
         Dispatcher.UIThread.RunJobs();
