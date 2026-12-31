@@ -106,7 +106,8 @@ jobs:
         env:
           THIXINSTALL_TEST_DB: Host=localhost;Port=5432;Database=postgres;Username=thixinstall;Password=thixinstall
         # The GitHubActions logger shows every failed test as an annotation of the run (and in the summary of a pull request).
-        run: dotnet test tests/ThixInstall.Cloud.Tests/ThixInstall.Cloud.Tests.csproj -c Release --no-build --verbosity normal --logger GitHubActions
+        timeout-minutes: 25
+        run: dotnet test tests/ThixInstall.Cloud.Tests/ThixInstall.Cloud.Tests.csproj -c Release --no-build --verbosity normal --logger GitHubActions --blame-hang-timeout 8m
 
       - name: Resolve version string
         id: appver
